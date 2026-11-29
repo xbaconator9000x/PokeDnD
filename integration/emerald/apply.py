@@ -259,19 +259,20 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
     replay_map = upstream / "data/maps/OldaleTown/map.json"
     if field_replay:
         map_modified = authored_replay_map(replay_map.read_text(encoding="utf-8"))
+    # Heap accounting is required by both native ELF audit paths.
+    heap_target = upstream / "src/malloc.c"
+    heap_modified = instrument_heap(heap_target.read_text(encoding="utf-8"))
     if field_replay:
-        heap_target = upstream / "src/malloc.c"
-        heap_modified = instrument_heap(heap_target.read_text(encoding="utf-8"))
         stack_target = upstream / "src/crt0.s"
         linker_target = upstream / "ld_script_modern.ld"
         stack_modified, linker_modified = instrument_stack(stack_target.read_text(), linker_target.read_text())
     if check_only:
         print("PASS: upstream SHA, hook anchors and replay warp verified")
         return
+    heap_target.write_text(heap_modified, encoding="utf-8")
     if field_replay:
         stack_target.write_text(stack_modified)
         linker_target.write_text(linker_modified)
-        heap_target.write_text(heap_modified, encoding="utf-8")
         replay_target.write_text(replay_modified, encoding="utf-8")
         replay_map.write_text(map_modified, encoding="utf-8")
     target.write_text(content.replace(include_anchor, include_replacement, 1)
