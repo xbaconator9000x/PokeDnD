@@ -25,7 +25,7 @@ class NativeStackLinkerBoundsTests(unittest.TestCase):
             "__pokednd_irq_top <= ORIGIN(IWRAM) + LENGTH(IWRAM)",
             "(__pokednd_irq_top & 3) == 0",
             "__pokednd_irq_top - __pokednd_irq_low == 352",
-            "__pokednd_stack_top - __pokednd_stack_low >= 1024",
+            "__pokednd_stack_top - __pokednd_stack_low >= 1280",
         )
         for expression in required:
             with self.subTest(expression=expression):
