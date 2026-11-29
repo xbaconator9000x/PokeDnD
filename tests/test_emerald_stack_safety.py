@@ -26,7 +26,7 @@ class StackSafetyTests(unittest.TestCase):
         self.assertIn("__pokednd_stack_low = ALIGN(ADDR(.iwram.bss)", linker)
         self.assertIn("__pokednd_stack_top = ORIGIN(IWRAM)", linker)
         self.assertIn("__pokednd_irq_top = ORIGIN(IWRAM)", linker)
-        self.assertIn('ASSERT(__pokednd_stack_top - __pokednd_stack_low >= 1024', linker)
+        self.assertIn('ASSERT(__pokednd_stack_top - __pokednd_stack_low >= 1280', linker)
         self.assertNotIn("strlo", startup)
         self.assertNotIn("0xA55A3CC3", startup)
 
