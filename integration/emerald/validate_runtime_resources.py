@@ -75,7 +75,7 @@ def validate_stack_samples(directory, labels):
     for row in trace:
         low, top, peak, count, invalid = (int(row[k]) for k in
             ("low", "top", "peak", "samples", "invalid"))
-        if not (0x03000000 <= low <= top - 1024 and top == 0x03007E40
+        if not (0x03000000 <= low <= top - 1280 and top == 0x03007E40
                 and low % 4 == 0 and peak % 4 == 0
                 and 0 < peak <= top - low - 256 and 0 < count < 0xFFFFFFFF
                 and invalid == 0):
@@ -104,7 +104,7 @@ def validate_watermark(directory, labels):
     for row in trace:
         low, top, used, untouched = (int(row[k]) for k in
                                      ("low", "top", "used", "untouched"))
-        if not (0x03000000 <= low <= top - 1024
+        if not (0x03000000 <= low <= top - 1280
                 and top == 0x03007E40 and low % 4 == 0
                 and used % 4 == 0 and untouched % 4 == 0
                 and used >= 0 and untouched >= 256

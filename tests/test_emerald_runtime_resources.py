@@ -190,6 +190,26 @@ class ResourceTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             resources.validate(self.root, require_heap=True)
 
+    def test_system_stack_capacity_matches_linker(self):
+        top = 0x03007E40
+        for capacity in (1024, 1276, 1280):
+            low = top - capacity
+            self.write("runtime-stack-samples.csv",
+                       "label,low,top,peak,samples,invalid\n"
+                       f"a,{low},{top},256,1,0\nb,{low},{top},512,2,0\n")
+            self.write("runtime-watermark.csv",
+                       "label,low,top,used,untouched\n"
+                       f"a,{low},{top},256,{capacity-256}\n"
+                       f"b,{low},{top},512,{capacity-512}\n")
+            for flag in ("require_stack_samples", "require_watermark"):
+                with self.subTest(capacity=capacity, flag=flag):
+                    if capacity < 1280:
+                        with self.assertRaises(ValueError):
+                            resources.validate(self.root, **{flag: True})
+                    else:
+                        report = resources.validate(self.root, **{flag: True})
+                        self.assertEqual(report["system_stack_capacity_bytes"], 1280)
+
     def test_watermark_peak_retained(self):
         self.write("runtime-watermark.csv", "label,low,top,used,untouched\na,50362432,50363968,256,1280\nb,50362432,50363968,512,1024\n")
         report = resources.validate(self.root, require_watermark=True)
