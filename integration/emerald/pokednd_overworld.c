@@ -92,7 +92,7 @@ static void PokeDnD_SampleSystemStack(void)
         /* Reserve 256 bytes for transient frames below the observed SP.
          * A sample crossing this guard poisons the replay immediately;
          * host-side validation must not be the first line of defence. */
-        top - low < 1024u ||
+        top - low < 1280u ||
         sp - low < 256u ||
         gPokeDnDStackSamplePeak > top - low - 256u ||
         (gPokeDnDStackSampleCount == 0u &&

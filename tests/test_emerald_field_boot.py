@@ -67,7 +67,7 @@ class EmeraldFieldBootTests(TestCase):
         self.assertNotIn("0xA5", patched)
         self.assertIn("bl InitializeWorkingMemory", patched)
         self.assertIn("SIZEOF(.iwram.bss)", linker)
-        self.assertIn(">= 1024", linker)
+        self.assertIn("__pokednd_stack_top - __pokednd_stack_low >= 1280", linker)
         with self.assertRaises(RuntimeError):
             apply.instrument_stack(startup.replace("0x1c0", "0x200"), "    /* BEGIN ROM DATA */")
 

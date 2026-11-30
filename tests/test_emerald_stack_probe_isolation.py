@@ -51,7 +51,8 @@ class StackProbeBuildIsolationTests(unittest.TestCase):
             "sp < low", "sp > top", "(sp & 3u)",
             "gPokeDnDStackSampleCount == 0xFFFFFFFFu",
             "gPokeDnDStackSamplePeak > top - low",
-            "gPokeDnDStackSampleCount == 0u && gPokeDnDStackSamplePeak != 0u",
+            "gPokeDnDStackSampleCount == 0u &&",
+            "(gPokeDnDStackSamplePeak != 0u || gPokeDnDStackSampleMinFree != 0u)",
         ):
             self.assertIn(guard, probe)
         self.assertLess(probe.index("gPokeDnDStackSampleInvalid = 1;"),
