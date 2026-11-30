@@ -17,12 +17,12 @@ class NativeStackReserveTests(unittest.TestCase):
         sampler = source[start:end]
         self.assertIn('mov %0, sp', sampler)
         self.assertIn("sp < low || sp > top", sampler)
-        self.assertIn("top - low < 1024u", sampler)
+        self.assertIn("top - low < 1280u", sampler)
         self.assertIn("sp - low < 256u", sampler)
         self.assertIn("gPokeDnDStackSamplePeak > top - low - 256u", sampler)
         self.assertLess(sampler.index("sp < low || sp > top"),
                         sampler.index("sp - low < 256u"))
-        self.assertLess(sampler.index("top - low < 1024u"),
+        self.assertLess(sampler.index("top - low < 1280u"),
                         sampler.index("gPokeDnDStackSamplePeak > top - low - 256u"))
         self.assertIn("gPokeDnDStackSampleInvalid = 1;", sampler)
         self.assertNotIn("strlo", sampler)
