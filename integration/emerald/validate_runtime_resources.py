@@ -49,7 +49,7 @@ def validate_heap(directory, labels):
         current, peak, failures, capacity, epoch = (
             int(row[k]) for k in ("current", "peak", "failures", "capacity", "epoch"))
         if not (0 <= current <= peak <= capacity <= 0x40000
-                and capacity > 0 and epoch > 0 and failures == 0):
+                and capacity > 0 and 0 < epoch < 0xFFFFFFFF and failures == 0):
             raise ValueError("invalid heap accounting or allocation failure")
         if previous and (epoch != previous[4] or capacity != previous[3]
                          or peak < previous[1]):
