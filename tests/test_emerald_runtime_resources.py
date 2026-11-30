@@ -175,6 +175,16 @@ class ResourceTests(unittest.TestCase):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 resources.validate(self.root, require_heap=True)
 
+    def test_heap_epoch_terminal_and_overflow_rejected(self):
+        for epoch in (0, 0xFFFFFFFF, 0x100000000):
+            self.write("runtime-heap.csv",
+                       "label,current,peak,failures,capacity,epoch\n"
+                       f"a,200,300,0,1000,{epoch}\n"
+                       f"b,100,400,0,1000,{epoch}\n")
+            with self.subTest(epoch=epoch), self.assertRaisesRegex(
+                    ValueError, "invalid heap accounting"):
+                resources.validate(self.root, require_heap=True)
+
     def test_heap_required(self):
         (self.root / "runtime-heap.csv").unlink()
         with self.assertRaises(FileNotFoundError):
