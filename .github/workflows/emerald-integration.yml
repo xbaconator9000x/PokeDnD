@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "integration/emerald/pokednd_overworld.c"
+      - "integration/emerald/pokednd_hud.c"
       - "integration/emerald/pokednd_overworld.h"
       - "integration/emerald/apply.py"
       - "integration/emerald/audit_gba_memory.py"
@@ -20,6 +21,8 @@ on:
       - "tools/pokednd_copilot_queue.py"
       - ".github/pokednd-coding-tasks.json"
       - "integration/emerald/pokednd_overworld.c"
+      - "integration/emerald/pokednd_hud.c"
+      - "tests/test_emerald_runtime_resources.py"
       - "integration/emerald/pokednd_overworld.h"
       - "integration/emerald/apply.py"
       - "integration/emerald/audit_gba_memory.py"
