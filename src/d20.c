@@ -72,7 +72,8 @@ int d20_add(D20Battle *b, D20Role role, int owner, int x, int y, bool deployed)
 {
     int humans = 0, owned = 0, id;
     D20Unit *u;
-    if (!b || b->started || b->count >= D20_MAX || !inside(x, y)) return -1;
+    if (!b || b->started || b->count >= D20_MAX || !inside(x, y) ||
+        role < HUMAN || role > ENEMY) return -1;
     for (int i = 0; i < b->count; i++) {
         humans += b->units[i].role == HUMAN;
         owned += b->units[i].role == POKEMON && b->units[i].owner == owner;
@@ -81,7 +82,7 @@ int d20_add(D20Battle *b, D20Role role, int owner, int x, int y, bool deployed)
     if (role == POKEMON && (deployed || owner < 0 || owner >= b->count ||
                             b->units[owner].role != HUMAN || owned >= b->max_pokemon_per_trainer)) return -1;
     if (role == ENEMY && (!deployed || owner != -1)) return -1;
-    if (role > ENEMY || (deployed && !free_tile(b, x, y, -1))) return -1;
+    if (deployed && !free_tile(b, x, y, -1)) return -1;
     id = b->count++; u = &b->units[id]; memset(u, 0, sizeof(*u));
     u->x = (int8_t)x; u->y = (int8_t)y; u->owner = (int8_t)owner;
     u->role = (uint8_t)role; u->team = role == ENEMY ? 1 : 0; u->deployed = deployed;
@@ -111,12 +112,13 @@ static void insert_turn(D20Battle *b, int id)
 }
 bool d20_start(D20Battle *b)
 {
-    int allies = 0, foes = 0;
+    int humans = 0, foes = 0;
     if (!b || b->started) return false;
     for (int i = 0; i < b->count; i++) if (b->units[i].deployed && b->units[i].hp > 0) {
-        if (b->units[i].team) foes++; else allies++;
+        if (b->units[i].team) foes++;
+        else if (b->units[i].role == HUMAN) humans++;
     }
-    if (!allies || !foes) return false;
+    if (!humans || !foes) return false;
     /* d20_next increments the round when wrapping from cursor -1 to 0.
      * Start at zero so the first initiative turn belongs to round one. */
     b->round = 0; b->cursor = -1; b->started = 1;
@@ -295,7 +297,7 @@ D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
     D20Stat stat;
     if (!b || actor < 0 || actor >= b->count ||
         d20_actor(b) != actor || target < 0 || target >= b->count ||
-        move > SLEEP_POWDER) return result;
+        move < TACKLE || move > SLEEP_POWDER) return result;
     a = &b->units[actor]; t = &b->units[target];
     if (!a->action || a->hp <= 0 || !t->deployed || t->hp <= 0 || a->team == t->team) return result;
     range = move == THUNDERBOLT ? 5 : move == SLEEP_POWDER ? 4 : 1;
