@@ -49,6 +49,9 @@ static void test_party_limits(void)
 {
     D20Battle b;int h[3];
     d20_init(&b,1);
+    CHECK(d20_add(&b,(D20Role)-1,-1,0,0,true)==-1);
+    CHECK(d20_add(&b,(D20Role)3,-1,0,0,true)==-1);
+    CHECK(b.count==0);
     for(int i=0;i<3;i++) {
         h[i]=d20_add(&b,HUMAN,-1,i,0,true);
         CHECK(h[i]>=0);
@@ -60,6 +63,21 @@ static void test_party_limits(void)
     CHECK(d20_add(&b,POKEMON,h[0],0,0,false)==-1);
     CHECK(d20_add(&b,ENEMY,-1,0,0,true)==-1);
     CHECK(!d20_start(&b));
+}
+static void test_uncommandable_roster(void)
+{
+    D20Battle b;
+    int h, p, e;
+    d20_init(&b,1);
+    h=d20_add(&b,HUMAN,-1,1,1,true);
+    p=d20_add(&b,POKEMON,h,1,1,false);
+    e=d20_add(&b,ENEMY,-1,3,1,true);
+    CHECK(h>=0 && p>=0 && e>=0);
+    b.units[h].hp=0;
+    b.units[p].deployed=1;
+    b.units[p].x=2;
+    CHECK(!d20_start(&b));
+    CHECK(!b.started && b.order_count==0);
 }
 static void test_initiative_deploy_and_command(void)
 {
@@ -132,6 +150,9 @@ static void test_human_attack_consumes_action(void)
     D20Attack r;
     setup(&b,&h,&p,&e);
     CHECK(seek(&b,h));
+    CHECK(!d20_attack(&b,h,e,(D20Move)-1).legal);
+    CHECK(!d20_attack(&b,h,e,(D20Move)4).legal);
+    CHECK(b.units[h].action==1);
     CHECK(!d20_attack(&b,h,e,TACKLE).legal);
     CHECK(b.units[h].action==1);
     CHECK(d20_walk(&b,h,4,4));
@@ -464,6 +485,7 @@ int main(void)
     test_dash_rejects_invalid_movement_without_action_loss();
     test_ability_and_dice();
     test_party_limits();
+    test_uncommandable_roster();
     test_configurable_campaign_party_policy();
     test_creator_actor_templates();
     test_initiative_deploy_and_command();
@@ -479,6 +501,6 @@ int main(void)
     test_first_round_and_deployment_cooldown();
     test_real_victory_requires_a_landed_attack();
     test_real_defeat_requires_enemy_knockout();
-    printf("PASS: PokeDnD trainer-initiative D20 core (%d assertions, 13 scenarios)\n", assertions);
+    printf("PASS: PokeDnD trainer-initiative D20 core (%d assertions, 14 scenarios)\n", assertions);
     return 0;
 }
