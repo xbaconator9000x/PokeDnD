@@ -10,14 +10,14 @@
 #include "text.h"
 #include "window.h"
 
-/* BG0 tile pool 0x40..0xe7, disjoint from Emerald's persistent dialogue
+/* BG0 tile pool 0x40..0x13b, disjoint from Emerald's persistent dialogue
  * window at 0x194. This overlay exists only with field input owned by D20. */
 static const struct WindowTemplate sHudWindow = {
     .bg = 0,
     .tilemapLeft = 1,
     .tilemapTop = 0,
     .width = 28,
-    .height = 6,
+    .height = 9,
     .paletteNum = 15,
     .baseBlock = 0x40
 };
@@ -35,9 +35,14 @@ static const u8 sTxtP[]         = _("  P ");
 static const u8 sTxtR[]         = _("  R ");
 static const u8 sTxtSlash[]     = _("/");
 static const u8 sTxtStowed[]    = _("STOWED");
-static const u8 sTxtDeploy[]    = _("A:DEPLOY L+START:DASH B:END");
-static const u8 sTxtTrainer[]   = _("R:CMD L+START:DASH B:END");
-static const u8 sTxtPokemonAct[]= _("A:BOLT R:QUICK L+START:DASH");
+static const u8 sTxtDeploy[]    = _("A:DEPLOY START:HIT B:END");
+static const u8 sTxtTrainer[]   = _("START:HIT B:END");
+static const u8 sTxtPokemonAct[]= _("A:BOLT R:QUICK B:HUMAN");
+static const u8 sTxtTrainerExtra[] = _("L:ACTION R:BONUS L+ST:DASH");
+static const u8 sTxtPokemonExtra[] = _("L+START:DASH SELECT:EXIT");
+static const u8 sTxtEnemyExtra[] = _("SELECT:EXIT");
+static const u8 sTxtAction[] = _(" ACT:");
+static const u8 sTxtBonus[] = _(" BON:");
 static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtFinish[]    = _("A/B: RETURN TO FIELD");
 static const u8 sTxtBegin[]     = _("ROCKET ENCOUNTER");
@@ -124,17 +129,29 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     AppendHp(line, rocket);
     PrintLine(line, 12);
 
+    StringCopy(line, sTxtAction);
+    AppendNumber(line, human->action);
+    StringAppend(line, sTxtBonus);
+    AppendNumber(line, human->bonus);
+    if (pokemon->deployed && pokemon->dodging)
+        StringAppend(line, _(" P:DODGE"));
+    PrintLine(line, 24);
+
     if (battle->outcome != FIGHTING)
-        PrintLine(sTxtFinish, 24);
+        PrintLine(sTxtFinish, 36);
     else if (d20_current(battle) == sEnemyId)
-        PrintLine(sTxtEnemyTurn, 24);
+        PrintLine(sTxtEnemyTurn, 36);
     else if (actor == sPokemonId)
-        PrintLine(sTxtPokemonAct, 24);
+        PrintLine(sTxtPokemonAct, 36);
     else if (!pokemon->deployed)
-        PrintLine(sTxtDeploy, 24);
+        PrintLine(sTxtDeploy, 36);
     else
-        PrintLine(sTxtTrainer, 24);
-    PrintLine(sHudMessage, 36);
+        PrintLine(sTxtTrainer, 36);
+    if (battle->outcome == FIGHTING && d20_current(battle) != sEnemyId)
+        PrintLine(actor == sPokemonId ? sTxtPokemonExtra : sTxtTrainerExtra, 48);
+    else
+        PrintLine(sTxtEnemyExtra, 48);
+    PrintLine(sHudMessage, 60);
     CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
 }
 
