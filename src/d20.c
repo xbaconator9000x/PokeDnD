@@ -73,7 +73,7 @@ int d20_add(D20Battle *b, D20Role role, int owner, int x, int y, bool deployed)
     int humans = 0, owned = 0, id;
     D20Unit *u;
     if (!b || b->started || b->count >= D20_MAX || !inside(x, y) ||
-        role < HUMAN || role > ENEMY) return -1;
+        (unsigned int)role > (unsigned int)ENEMY) return -1;
     for (int i = 0; i < b->count; i++) {
         humans += b->units[i].role == HUMAN;
         owned += b->units[i].role == POKEMON && b->units[i].owner == owner;
@@ -336,7 +336,7 @@ D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
     D20Stat stat;
     if (!b || actor < 0 || actor >= b->count ||
         d20_actor(b) != actor || target < 0 || target >= b->count ||
-        move < TACKLE || move > SLEEP_POWDER) return result;
+        (unsigned int)move > (unsigned int)SLEEP_POWDER) return result;
     a = &b->units[actor]; t = &b->units[target];
     if (!a->action || a->hp <= 0 || !t->deployed || t->hp <= 0 || a->team == t->team) return result;
     range = move == THUNDERBOLT ? 5 : move == SLEEP_POWDER ? 4 : 1;
