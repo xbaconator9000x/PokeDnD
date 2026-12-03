@@ -655,72 +655,11 @@ static void EnemyPhase(void)
         (void)d20_next(&sBattle);
         return;
     }
-    if (DistanceTo(sUnits.enemy,target) > 1) {
-        /* Breadth-first pursuit navigates around terrain rather than getting
-         * trapped by a wall when no immediately closer tile is available.
-         * Work on the bounded tactical grid, not the full Emerald map. */
-        static const int stepX[4] = { 0, 1, 0, -1 };
-        static const int stepY[4] = { -1, 0, 1, 0 };
-        int distances[D20_H][D20_W];
-        int queueX[D20_W * D20_H], queueY[D20_W * D20_H];
-        int head = 0, tail = 0, best = -1;
-        D20Unit *enemy = &sBattle.units[sUnits.enemy];
-        D20Unit *victim = &sBattle.units[target];
-        for (int y = 0; y < D20_H; y++)
-            for (int x = 0; x < D20_W; x++)
-                distances[y][x] = -1;
-        distances[victim->y][victim->x] = 0;
-        queueX[tail] = victim->x;
-        queueY[tail++] = victim->y;
-        while (head < tail) {
-            int x = queueX[head], y = queueY[head++];
-            for (int i = 0; i < 4; i++) {
-                int nx = x + stepX[i], ny = y + stepY[i];
-                bool occupied = false;
-                if (nx < 0 || nx >= D20_W || ny < 0 || ny >= D20_H ||
-                    sBattle.map[ny][nx] == '#' || distances[ny][nx] >= 0)
-                    continue;
-                for (int j = 0; j < sBattle.count; j++) {
-                    D20Unit *other = &sBattle.units[j];
-                    if (j != sUnits.enemy && j != target && other->deployed &&
-                        other->hp > 0 && other->x == nx && other->y == ny) {
-                        occupied = true;
-                        break;
-                    }
-                }
-                if (occupied) continue;
-                distances[ny][nx] = distances[y][x] + 1;
-                queueX[tail] = nx;
-                queueY[tail++] = ny;
-            }
-        }
-        /* A neighbour may increase Manhattan distance while still being the
-         * first step of the shortest navigable route around a wall. */
-        int bestDistance = D20_W * D20_H + 1;
-        for (int i = 0; i < 4; i++) {
-            int x = enemy->x + stepX[i], y = enemy->y + stepY[i];
-            if (x < 0 || x >= D20_W || y < 0 || y >= D20_H ||
-                distances[y][x] < 0 || distances[y][x] >= bestDistance)
-                continue;
-            bool occupied = false;
-            for (int j = 0; j < sBattle.count; j++) {
-                D20Unit *other = &sBattle.units[j];
-                if (j != sUnits.enemy && other->deployed && other->hp > 0 &&
-                    other->x == x && other->y == y) {
-                    occupied = true;
-                    break;
-                }
-            }
-            if (!occupied) {
-                bestDistance = distances[y][x];
-                best = i;
-            }
-        }
-        if (best >= 0 && d20_walk(&sBattle, sUnits.enemy,
-                                  enemy->x + stepX[best], enemy->y + stepY[best])) {
-            MoveVisual(sUnits.enemy);
-            PokeDnD_HudMessage(COMPOUND_STRING("ROCKET ADVANCES"));
-        }
+    /* The portable rules core owns collision-aware route choice. The
+     * adapter only moves the existing Emerald object after a legal step. */
+    if (d20_approach(&sBattle, sUnits.enemy, target)) {
+        MoveVisual(sUnits.enemy);
+        PokeDnD_HudMessage(COMPOUND_STRING("ROCKET ADVANCES"));
     }
     if (DistanceTo(sUnits.enemy,target) == 1) {
         D20Attack result = d20_attack(&sBattle,sUnits.enemy,target,TACKLE);
