@@ -60,6 +60,8 @@ bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y);
 uint8_t d20_speed_tiles(unsigned int feet);
 bool d20_dash(D20Battle *b, int actor);
 bool d20_walk(D20Battle *b, int actor, int x, int y);
+/* Take one legal step along a shortest traversable route toward a target. */
+bool d20_approach(D20Battle *b, int actor, int target);
 bool d20_los(const D20Battle *b, int x0, int y0, int x1, int y1);
 D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move);
 #endif
