@@ -163,6 +163,37 @@ static void test_human_attack_consumes_action(void)
     CHECK(!d20_attack(&b,h,e,TACKLE).legal);
     CHECK(!d20_deploy(&b,h,p,4,3));
 }
+static void test_enemy_approach_around_wall_and_actors(void)
+{
+    D20Battle b; int h,p,e,blocker;
+    setup(&b,&h,&p,&e);
+    CHECK(seek(&b,e));
+    CHECK(d20_wall(&b,4,4,true));
+    CHECK(d20_wall(&b,3,4,true));
+    CHECK(d20_wall(&b,2,4,true));
+    blocker=d20_add(&b,ENEMY,-1,5,3,true);
+    CHECK(blocker==-1); /* A started battle cannot add actors. */
+    CHECK(d20_approach(&b,e,h));
+    CHECK(b.units[e].x==5 && b.units[e].y==3);
+    CHECK(b.units[e].movement==5);
+    CHECK(!d20_approach(&b,e,e));
+    CHECK(!d20_approach(&b,e,p)); /* Stowed target. */
+    CHECK(!d20_approach(&b,h,e)); /* Wrong initiative owner. */
+    CHECK(d20_wall(&b,5,2,true));
+    CHECK(d20_wall(&b,5,4,true));
+    CHECK(d20_wall(&b,4,3,true));
+    CHECK(d20_wall(&b,6,3,true));
+    CHECK(!d20_approach(&b,e,h)); /* Surrounded by impassable tiles. */
+    CHECK(b.units[e].movement==5);
+    d20_init(&b,9);
+    h=d20_add(&b,HUMAN,-1,1,1,true);
+    e=d20_add(&b,ENEMY,-1,4,1,true);
+    blocker=d20_add(&b,ENEMY,-1,3,1,true);
+    CHECK(h>=0 && e>=0 && blocker>=0 && d20_start(&b));
+    CHECK(seek(&b,e));
+    CHECK(d20_approach(&b,e,h));
+    CHECK(b.units[e].x==4 && b.units[e].y==0); /* Route around living actor. */
+}
 static void test_pikachu_cha_move_and_switch_back(void)
 {
     D20Battle b;int h,p,e;
@@ -492,6 +523,7 @@ int main(void)
     test_path_and_blockers();
     test_los_and_closed_corner();
     test_human_attack_consumes_action();
+    test_enemy_approach_around_wall_and_actors();
     test_pikachu_cha_move_and_switch_back();
     test_wall_prevents_thunderbolt();
     test_two_pokemon_two_resources();
@@ -501,6 +533,6 @@ int main(void)
     test_first_round_and_deployment_cooldown();
     test_real_victory_requires_a_landed_attack();
     test_real_defeat_requires_enemy_knockout();
-    printf("PASS: PokeDnD trainer-initiative D20 core (%d assertions, 14 scenarios)\n", assertions);
+    printf("PASS: PokeDnD trainer-initiative D20 core (%d assertions, 15 scenarios)\n", assertions);
     return 0;
 }
