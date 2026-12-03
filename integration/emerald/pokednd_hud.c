@@ -43,6 +43,7 @@ static const u8 sTxtPokemonExtra[] = _("L+START:DASH SELECT:EXIT");
 static const u8 sTxtEnemyExtra[] = _("SELECT:EXIT");
 static const u8 sTxtAction[] = _(" ACT:");
 static const u8 sTxtBonus[] = _(" BON:");
+static const u8 sTxtDodge[] = _(" P:DODGE");
 static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtFinish[]    = _("A/B: RETURN TO FIELD");
 static const u8 sTxtBegin[]     = _("ROCKET ENCOUNTER");
@@ -134,7 +135,7 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     StringAppend(line, sTxtBonus);
     AppendNumber(line, human->bonus);
     if (pokemon->deployed && pokemon->dodging)
-        StringAppend(line, _(" P:DODGE"));
+        StringAppend(line, sTxtDodge);
     PrintLine(line, 24);
 
     if (battle->outcome != FIGHTING)
