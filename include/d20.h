@@ -63,5 +63,12 @@ bool d20_walk(D20Battle *b, int actor, int x, int y);
 /* Take one legal step along a shortest traversable route toward a target. */
 bool d20_approach(D20Battle *b, int actor, int target);
 bool d20_los(const D20Battle *b, int x0, int y0, int x1, int y1);
+typedef enum {
+    D20_ATTACK_OK, D20_ATTACK_INVALID, D20_ATTACK_NOT_TURN,
+    D20_ATTACK_NO_ACTION, D20_ATTACK_INVALID_TARGET,
+    D20_ATTACK_OUT_OF_RANGE, D20_ATTACK_BLOCKED
+} D20AttackStatus;
+/* Pure legality query: never consumes an action or advances the RNG. */
+D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move);
 D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move);
 #endif
