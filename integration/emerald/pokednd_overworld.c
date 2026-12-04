@@ -659,13 +659,12 @@ static void EnemyPhase(void)
     /* A defeated human is not a valid target. Keep pursuing a living
      * deployed ally rather than pathfinding towards an unconscious trainer. */
     target = -1;
-    if (sBattle.units[sUnits.human].deployed &&
-        sBattle.units[sUnits.human].hp > 0)
+    if (d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.human) >= 0)
         target = sUnits.human;
-    if (sBattle.units[sUnits.pokemon].deployed &&
-        sBattle.units[sUnits.pokemon].hp > 0 &&
+    if (d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.pokemon) >= 0 &&
         (target < 0 ||
-         DistanceTo(sUnits.enemy, sUnits.pokemon) < DistanceTo(sUnits.enemy, target)))
+         d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.pokemon) <
+         d20_engagement_distance(&sBattle, sUnits.enemy, target)))
         target = sUnits.pokemon;
     if (target < 0) {
         /* The core normally resolves defeat on the finishing attack.
