@@ -91,6 +91,8 @@ jobs:
           python3 integration/emerald/validate_native_lcd.py evidence/natural standard
           python3 integration/emerald/validate_native_lcd.py evidence/natural-victory victory
           python3 integration/emerald/validate_native_lcd.py evidence/natural-defeat defeat
+      - name: Package verified native demo previews
+        run: python3 integration/emerald/package_demo.py evidence --revision "$(git rev-parse HEAD)"
       - name: Retain emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
