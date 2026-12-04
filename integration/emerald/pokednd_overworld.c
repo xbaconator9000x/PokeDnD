@@ -634,6 +634,24 @@ static void ArmFieldReturnProbe(void)
     sWatchPostCancelMove = TRUE;
     gPokeDnDPostCancelMoves = 0;
 }
+/* Explain rejected inputs without consuming an action or rolling dice. */
+static D20Attack AttackWithFeedback(int actor, int target, D20Move move, const u8 *name)
+{
+    D20AttackStatus status = d20_attack_status(&sBattle, actor, target, move);
+    D20Attack result = d20_attack(&sBattle, actor, target, move);
+    PokeDnD_HudAttack(name, result);
+    if (!result.legal) {
+        if (status == D20_ATTACK_NO_ACTION)
+            PokeDnD_HudMessage(COMPOUND_STRING("ACTION ALREADY SPENT"));
+        else if (status == D20_ATTACK_OUT_OF_RANGE)
+            PokeDnD_HudMessage(COMPOUND_STRING("MOVE CLOSER TO TARGET"));
+        else if (status == D20_ATTACK_BLOCKED)
+            PokeDnD_HudMessage(COMPOUND_STRING("LINE OF SIGHT BLOCKED"));
+        else
+            PokeDnD_HudMessage(COMPOUND_STRING("NO VALID ATTACK TARGET"));
+    }
+    return result;
+}
 static void EnemyPhase(void)
 {
     int target;
@@ -954,8 +972,14 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                 }
             } else {
             /* A is deployment. Both command types pay the trainer budget. */
-            if ((newKeys & A_BUTTON) && !sBattle.units[sUnits.pokemon].deployed)
-                (void)SpawnPikachu();
+            if (newKeys & A_BUTTON) {
+                if (!sBattle.units[sUnits.pokemon].deployed)
+                    (void)SpawnPikachu();
+                else if (d20_select(&sBattle, sUnits.pokemon))
+                    PokeDnD_HudMessage(COMPOUND_STRING("PIKACHU SELECTED"));
+                else
+                    PokeDnD_HudMessage(COMPOUND_STRING("COMMAND PIKACHU FIRST"));
+            }
             if ((newKeys & L_BUTTON) &&
                 d20_command(&sBattle,sUnits.human,sUnits.pokemon,false)) {
                 gPokeDnDMilestones |= 32u;
@@ -967,8 +991,8 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                 PokeDnD_HudMessage(COMPOUND_STRING("PIKA BONUS COMMAND"));
             }
             if (newKeys & START_BUTTON) {
-                D20Attack result = d20_attack(&sBattle,sUnits.human,sUnits.enemy,TACKLE);
-                PokeDnD_HudAttack(COMPOUND_STRING("HUMAN TACKLE"), result);
+                D20Attack result = AttackWithFeedback(sUnits.human, sUnits.enemy, TACKLE,
+                                                       COMPOUND_STRING("HUMAN TACKLE"));
                 StartImpact(sUnits.enemy, result);
             }
             }
@@ -984,13 +1008,11 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                 }
             } else {
                 if (newKeys & A_BUTTON)
-                    result = d20_attack(&sBattle,id,sUnits.enemy,THUNDERBOLT);
+                    result = AttackWithFeedback(id, sUnits.enemy, THUNDERBOLT,
+                                                COMPOUND_STRING("PIKA THUNDERBOLT"));
                 else if (newKeys & R_BUTTON)
-                    result = d20_attack(&sBattle,id,sUnits.enemy,QUICK_ATTACK);
-                if (newKeys & (A_BUTTON | R_BUTTON))
-                    PokeDnD_HudAttack((newKeys & A_BUTTON)
-                                        ? COMPOUND_STRING("PIKA THUNDERBOLT")
-                                        : COMPOUND_STRING("PIKA QUICK ATTACK"), result);
+                    result = AttackWithFeedback(id, sUnits.enemy, QUICK_ATTACK,
+                                                COMPOUND_STRING("PIKA QUICK ATTACK"));
                 if (result.legal) {
                     gPokeDnDMilestones |= 64u;
                     StartImpact(sUnits.enemy, result);
