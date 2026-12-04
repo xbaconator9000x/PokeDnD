@@ -509,12 +509,31 @@ static void test_configurable_campaign_party_policy(void)
     CHECK(!d20_party_limits(&b, 4, 4));
 }
 
+static void test_attack_preflight(void)
+{
+    D20Battle b; int h,p,e; uint32_t rng;
+    setup(&b,&h,&p,&e);
+    CHECK(seek(&b,h));
+    rng=b.rng;
+    CHECK(d20_attack_status(&b,h,e,TACKLE)==D20_ATTACK_OUT_OF_RANGE);
+    CHECK(d20_attack_status(&b,h,e,THUNDERBOLT)==D20_ATTACK_OK);
+    CHECK(d20_wall(&b,3,4,true));
+    CHECK(d20_attack_status(&b,h,e,THUNDERBOLT)==D20_ATTACK_BLOCKED);
+    CHECK(d20_attack_status(&b,h,p,TACKLE)==D20_ATTACK_INVALID_TARGET);
+    CHECK(d20_attack_status(&b,e,h,TACKLE)==D20_ATTACK_NOT_TURN);
+    CHECK(d20_attack_status(&b,h,e,(D20Move)-1)==D20_ATTACK_INVALID);
+    CHECK(b.rng==rng && b.units[h].action==1);
+    b.units[h].action=0;
+    CHECK(d20_attack_status(&b,h,e,THUNDERBOLT)==D20_ATTACK_NO_ACTION);
+}
+
 int main(void)
 {
     test_dash_cannot_bypass_terrain_or_actor_ownership();
     test_speed_tiles_and_dash();
     test_dash_rejects_invalid_movement_without_action_loss();
     test_ability_and_dice();
+    test_attack_preflight();
     test_party_limits();
     test_uncommandable_roster();
     test_configurable_campaign_party_policy();
