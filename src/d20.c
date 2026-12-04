@@ -328,19 +328,29 @@ static void resolve_victory(D20Battle *b)
     if (!foes) b->outcome = ALLIES_WIN;
     else if (!allies) b->outcome = ENEMIES_WIN;
 }
+D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move)
+{
+    const D20Unit *a, *t;
+    int range;
+    if (!b || actor < 0 || actor >= b->count || target < 0 || target >= b->count ||
+        (unsigned int)move > (unsigned int)SLEEP_POWDER) return D20_ATTACK_INVALID;
+    if (d20_actor(b) != actor) return D20_ATTACK_NOT_TURN;
+    a = &b->units[actor]; t = &b->units[target];
+    if (!a->deployed || a->hp <= 0 || !a->action) return D20_ATTACK_NO_ACTION;
+    if (!t->deployed || t->hp <= 0 || a->team == t->team) return D20_ATTACK_INVALID_TARGET;
+    range = move == THUNDERBOLT ? 5 : move == SLEEP_POWDER ? 4 : 1;
+    if (ab(a->x-t->x) + ab(a->y-t->y) > range) return D20_ATTACK_OUT_OF_RANGE;
+    if (!d20_los(b, a->x, a->y, t->x, t->y)) return D20_ATTACK_BLOCKED;
+    return D20_ATTACK_OK;
+}
 D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
 {
     D20Attack result = {0, 0, 0, 0, 0, 0, 0};
     D20Unit *a, *t;
-    int range, roll, damage = 0, dice, sides;
+    int roll, damage = 0, dice, sides;
     D20Stat stat;
-    if (!b || actor < 0 || actor >= b->count ||
-        d20_actor(b) != actor || target < 0 || target >= b->count ||
-        (unsigned int)move > (unsigned int)SLEEP_POWDER) return result;
+    if (d20_attack_status(b, actor, target, move) != D20_ATTACK_OK) return result;
     a = &b->units[actor]; t = &b->units[target];
-    if (!a->action || a->hp <= 0 || !t->deployed || t->hp <= 0 || a->team == t->team) return result;
-    range = move == THUNDERBOLT ? 5 : move == SLEEP_POWDER ? 4 : 1;
-    if (ab(a->x-t->x) + ab(a->y-t->y) > range || !d20_los(b, a->x, a->y, t->x, t->y)) return result;
     a->action = 0; result.legal = true;
     roll = d20_roll(b, 20);
     /* Dodge imposes disadvantage on attacks, not on CON saving throws. */
