@@ -297,6 +297,34 @@ bool d20_approach(D20Battle *b, int actor, int target)
     if (best < 0) return false;
     return d20_walk(b, actor, a->x + dx[best], a->y + dy[best]);
 }
+int d20_engagement_distance(const D20Battle *b, int actor, int target)
+{
+    int distance[D20_W * D20_H], queue[D20_W * D20_H];
+    const int dx[] = {0, 1, 0, -1}, dy[] = {-1, 0, 1, 0};
+    int head = 0, tail = 0;
+    const D20Unit *a, *t;
+    if (!b || actor < 0 || target < 0 || actor >= b->count ||
+        target >= b->count || actor == target) return -1;
+    a = &b->units[actor]; t = &b->units[target];
+    if (!a->deployed || !t->deployed || a->hp <= 0 || t->hp <= 0 ||
+        a->team == t->team || !inside(a->x, a->y) || !inside(t->x, t->y)) return -1;
+    for (int i = 0; i < D20_W * D20_H; i++) distance[i] = -1;
+    queue[tail++] = a->y * D20_W + a->x;
+    distance[queue[0]] = 0;
+    while (head < tail) {
+        int tile = queue[head++], x = tile % D20_W, y = tile / D20_W;
+        if (ab(x - t->x) + ab(y - t->y) == 1) return distance[tile];
+        for (int i = 0; i < 4; i++) {
+            int nx = x + dx[i], ny = y + dy[i], next;
+            if (!free_tile(b, nx, ny, actor)) continue;
+            next = ny * D20_W + nx;
+            if (distance[next] >= 0) continue;
+            distance[next] = distance[tile] + 1;
+            queue[tail++] = next;
+        }
+    }
+    return -1;
+}
 bool d20_los(const D20Battle *b, int x0, int y0, int x1, int y1)
 {
     int dx, dy, sx, sy, err;
