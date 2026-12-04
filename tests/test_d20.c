@@ -168,6 +168,7 @@ static void test_enemy_approach_around_wall_and_actors(void)
     D20Battle b; int h,p,e,blocker;
     setup(&b,&h,&p,&e);
     CHECK(seek(&b,e));
+    CHECK(d20_engagement_distance(&b,e,h)==3);
     CHECK(d20_wall(&b,4,4,true));
     CHECK(d20_wall(&b,3,4,true));
     CHECK(d20_wall(&b,2,4,true));
@@ -175,6 +176,7 @@ static void test_enemy_approach_around_wall_and_actors(void)
     CHECK(blocker==-1); /* A started battle cannot add actors. */
     CHECK(d20_approach(&b,e,h));
     CHECK(b.units[e].x==5 && b.units[e].y==3);
+    CHECK(d20_engagement_distance(&b,e,h)>0);
     CHECK(b.units[e].movement==5);
     CHECK(!d20_approach(&b,e,e));
     CHECK(!d20_approach(&b,e,p)); /* Stowed target. */
@@ -184,6 +186,7 @@ static void test_enemy_approach_around_wall_and_actors(void)
     CHECK(d20_wall(&b,4,3,true));
     CHECK(d20_wall(&b,6,3,true));
     CHECK(!d20_approach(&b,e,h)); /* Surrounded by impassable tiles. */
+    CHECK(d20_engagement_distance(&b,e,h)==-1);
     CHECK(b.units[e].movement==5);
     d20_init(&b,9);
     h=d20_add(&b,HUMAN,-1,1,1,true);
