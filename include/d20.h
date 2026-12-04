@@ -62,6 +62,8 @@ bool d20_dash(D20Battle *b, int actor);
 bool d20_walk(D20Battle *b, int actor, int x, int y);
 /* Take one legal step along a shortest traversable route toward a target. */
 bool d20_approach(D20Battle *b, int actor, int target);
+/* Shortest traversable distance to an adjacent attack tile; -1 if unreachable. */
+int d20_engagement_distance(const D20Battle *b, int actor, int target);
 bool d20_los(const D20Battle *b, int x0, int y0, int x1, int y1);
 typedef enum {
     D20_ATTACK_OK, D20_ATTACK_INVALID, D20_ATTACK_NOT_TURN,
