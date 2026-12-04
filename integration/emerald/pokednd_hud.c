@@ -36,13 +36,14 @@ static const u8 sTxtR[]         = _("  R ");
 static const u8 sTxtSlash[]     = _("/");
 static const u8 sTxtStowed[]    = _("STOWED");
 static const u8 sTxtDeploy[]    = _("A:DEPLOY START:HIT B:END");
-static const u8 sTxtTrainer[]   = _("START:HIT B:END");
+static const u8 sTxtTrainer[]   = _("A:PIKA START:HIT B:END");
 static const u8 sTxtPokemonAct[]= _("A:BOLT R:QUICK B:HUMAN");
 static const u8 sTxtTrainerExtra[] = _("L:ACTION R:BONUS L+ST:DASH");
 static const u8 sTxtPokemonExtra[] = _("L+START:DASH SELECT:EXIT");
 static const u8 sTxtEnemyExtra[] = _("SELECT:EXIT");
 static const u8 sTxtAction[] = _(" ACT:");
 static const u8 sTxtBonus[] = _(" BON:");
+static const u8 sTxtPokemonAction[] = _(" P:ACT:");
 static const u8 sTxtDodge[] = _(" P:DODGE");
 static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtFinish[]    = _("A/B: RETURN TO FIELD");
@@ -136,6 +137,10 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     AppendNumber(line, human->bonus);
     if (pokemon->deployed && pokemon->dodging)
         StringAppend(line, sTxtDodge);
+    else if (pokemon->deployed && pokemon->commanded) {
+        StringAppend(line, sTxtPokemonAction);
+        AppendNumber(line, pokemon->action);
+    }
     PrintLine(line, 24);
 
     if (battle->outcome != FIGHTING)
