@@ -66,6 +66,29 @@ fail-closed patches the exact pinned `WarpToTruck` source to spawn outdoors
 at Oldale Town (10, 12), clear of scripted trigger coordinates and NPCs.
 Normal adapter builds preserve Emerald's original new-game warp.
 
+## Play the native overworld slice locally
+
+On Ubuntu 24.04 or Windows WSL2 with Ubuntu, install the same compiler used in
+CI, then run from the PokéDND repository root:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y binutils-arm-none-eabi gcc-arm-none-eabi \
+  libnewlib-arm-none-eabi libpng-dev python3 build-essential mgba-sdl
+bash tools/build_emerald_demo.sh "$HOME/pokednd-emerald-demo"
+mgba "$HOME/pokednd-emerald-demo/PokeDnD-Emerald-Overworld-Demo.gba"
+```
+
+This source build fetches the exact pinned expansion, applies the replay map
+entry and compiles the complete Emerald image locally. It never uploads the ROM.
+At the title screen wait for the prompt, then press **SELECT** to quickstart
+outside in Oldale. On the field, hold **R** and press **SELECT** to place the
+Rocket test NPC in front of you; press **A** facing it to enter combat. Use
+the on-screen combat controls. **SELECT** retreats, and victory or defeat
+requires a separate **A** to acknowledge before field movement resumes.
+The fixture may fail if another object occupies its tile; move to a clear tile
+and try again. The source and native mGBA replay are on draft PR #2.
+
 The replay workflow runs Python regressions for the default/replay boots
 and a mock GDB remote peer, then connects directly to the **running mGBA
 debugger stub** (`mgba -g`) and reads the exact ARM-linked EWRAM variables.
