@@ -721,6 +721,8 @@ static void MoveSelected(u16 newKeys)
     else return;
     if (d20_walk(&sBattle,id,x,y))
         MoveVisual(id);
+    else
+        PokeDnD_HudMessage(COMPOUND_STRING("MOVE BLOCKED OR EXHAUSTED"));
 }
 /* Native field interaction prototype: pressing A next to an existing
  * Rocket actor opens the tactical encounter without the debug chord.
@@ -968,26 +970,33 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                     gPokeDnDDashCount++;
                     gPokeDnDLastDashMovement = sBattle.units[id].movement;
                     PokeDnD_HudMessage(COMPOUND_STRING("DASH +SPEED TILES"));
-                }
+                } else
+                    PokeDnD_HudMessage(COMPOUND_STRING("DASH NEEDS AN ACTION"));
             } else {
             /* A is deployment. Both command types pay the trainer budget. */
             if (newKeys & A_BUTTON) {
-                if (!sBattle.units[sUnits.pokemon].deployed)
-                    (void)SpawnPikachu();
+                if (!sBattle.units[sUnits.pokemon].deployed) {
+                    if (!SpawnPikachu())
+                        PokeDnD_HudMessage(COMPOUND_STRING("NO ACTION OR FREE TILE"));
+                }
                 else if (d20_select(&sBattle, sUnits.pokemon))
                     PokeDnD_HudMessage(COMPOUND_STRING("PIKACHU SELECTED"));
                 else
                     PokeDnD_HudMessage(COMPOUND_STRING("COMMAND PIKACHU FIRST"));
             }
-            if ((newKeys & L_BUTTON) &&
-                d20_command(&sBattle,sUnits.human,sUnits.pokemon,false)) {
-                gPokeDnDMilestones |= 32u;
-                PokeDnD_HudMessage(COMPOUND_STRING("PIKA ACTION COMMAND"));
+            if (newKeys & L_BUTTON) {
+                if (d20_command(&sBattle,sUnits.human,sUnits.pokemon,false)) {
+                    gPokeDnDMilestones |= 32u;
+                    PokeDnD_HudMessage(COMPOUND_STRING("PIKA ACTION COMMAND"));
+                } else
+                    PokeDnD_HudMessage(COMPOUND_STRING("ACTION COMMAND UNAVAILABLE"));
             }
-            if ((newKeys & R_BUTTON) &&
-                d20_command(&sBattle,sUnits.human,sUnits.pokemon,true)) {
-                gPokeDnDMilestones |= 32u;
-                PokeDnD_HudMessage(COMPOUND_STRING("PIKA BONUS COMMAND"));
+            if (newKeys & R_BUTTON) {
+                if (d20_command(&sBattle,sUnits.human,sUnits.pokemon,true)) {
+                    gPokeDnDMilestones |= 32u;
+                    PokeDnD_HudMessage(COMPOUND_STRING("PIKA BONUS COMMAND"));
+                } else
+                    PokeDnD_HudMessage(COMPOUND_STRING("BONUS COMMAND UNAVAILABLE"));
             }
             if (newKeys & START_BUTTON) {
                 D20Attack result = AttackWithFeedback(sUnits.human, sUnits.enemy, TACKLE,
@@ -1004,7 +1013,8 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                     gPokeDnDDashCount++;
                     gPokeDnDLastDashMovement = sBattle.units[id].movement;
                     PokeDnD_HudMessage(COMPOUND_STRING("PIKA DASH +SPEED"));
-                }
+                } else
+                    PokeDnD_HudMessage(COMPOUND_STRING("PIKA DASH UNAVAILABLE"));
             } else {
                 if (newKeys & A_BUTTON)
                     result = AttackWithFeedback(id, sUnits.enemy, THUNDERBOLT,
