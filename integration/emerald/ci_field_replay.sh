@@ -8,7 +8,8 @@ export SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
 mgba -g "$ROM" >"$OUT/mgba.log" 2>&1 &
 EMU=$!
 PROBE_PID=""
-trap 'if [ -n "$PROBE_PID" ]; then kill "$PROBE_PID" 2>/dev/null || true; fi; kill -9 "$EMU" 2>/dev/null || true' EXIT
+LCD_RECORD_PID=""
+trap 'if [ -n "$LCD_RECORD_PID" ]; then kill -INT "$LCD_RECORD_PID" 2>/dev/null || true; fi; if [ -n "$PROBE_PID" ]; then kill "$PROBE_PID" 2>/dev/null || true; fi; kill -9 "$EMU" 2>/dev/null || true' EXIT
 WINDOW=""
 for i in $(seq 1 20); do
   if ! kill -0 "$EMU" 2>/dev/null; then cat "$OUT/mgba.log"; exit 1; fi
@@ -78,6 +79,17 @@ sleep 10; snap 04-world-candidate
 if [ "${3:-debug}" = "fighter-goblin" ]; then
   # Pokemon-free Fighter vs Goblin: every transition is a real key press into
   # the running ROM; EWRAM is only sampled, never written or warped.
+  if [ "${POKEDND_FG_LIVE_CAPTURE:-0}" = 1 ]; then
+    # Capture the real SDL framebuffer throughout the interaction, not just
+    # the named LCD checkpoints. FFV1 retains the unquantized pixels.
+    ffmpeg -nostdin -hide_banner -loglevel error -f x11grab -framerate 12 \
+      -window_id "$WINDOW" -draw_mouse 0 -i "$DISPLAY" \
+      -an -c:v ffv1 -pix_fmt bgr0 -threads 1 "$OUT/native-fighter-goblin.mkv" \
+      >"$OUT/native-fighter-goblin-capture.log" 2>&1 &
+    LCD_RECORD_PID=$!
+    sleep 1
+    kill -0 "$LCD_RECORD_PID"
+  fi
   fg_outcome() {
     python3 - "$OUT/runtime-probe.csv" <<'FGOUT'
 import csv,sys
@@ -123,6 +135,11 @@ FGMOVE
     resumed_dir="${direction,,}"
     if fg_moved; then break; fi
   done
+  if [ -n "$LCD_RECORD_PID" ]; then
+    kill -INT "$LCD_RECORD_PID"
+    wait "$LCD_RECORD_PID" || test "$?" = 255
+    LCD_RECORD_PID=""
+  fi
   fg_frames=("05-fighter-goblin-facing" "30-fighter-goblin-encounter" "31-fighter-goblin-action" "32-fighter-goblin-returned-$resumed_dir")
   {
     printf 'capture,colors,sha256\n'
@@ -133,6 +150,10 @@ FGMOVE
   sha256sum "$ROM" | awk '{print $1}' > "$OUT/rom-sha256.txt"
   python3 integration/emerald/validate_runtime_resources.py "$OUT"
   python3 integration/emerald/validate_runtime_resources.py "$OUT" --verify
+  if [ "${POKEDND_FG_LIVE_CAPTURE:-0}" = 1 ]; then
+    python3 integration/emerald/encode_live_lcd_gif.py "$OUT/native-fighter-goblin.mkv" \
+      "$OUT/native-fighter-goblin.gif"
+  fi
   python3 integration/emerald/validate_fighter_goblin.py "$OUT"
   exit 0
 fi

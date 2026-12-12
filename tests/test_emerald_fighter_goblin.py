@@ -213,6 +213,13 @@ class FighterGoblinBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Rocket"):
             apply.authored_fighter_goblin_map(__import__("json").dumps(data))
 
+    def test_native_workflow_runs_separate_fighter_goblin_and_validates_it(self):
+        text = (ROOT / ".github/workflows/emerald-field-replay.yml").read_text()
+        self.assertIn('ci_field_replay.sh "$ROM" evidence/fighter-goblin fighter-goblin', text)
+        self.assertIn('test "$fighter_goblin_status" = 0', text)
+        self.assertIn('validate_fighter_goblin.py evidence/fighter-goblin', text)
+        self.assertNotIn(fg.MARKER, text)
+
     def test_replay_script_uses_real_inputs_and_validator(self):
         script = (EMERALD / "ci_field_replay.sh").read_text()
         block = script.split('if [ "${3:-debug}" = "fighter-goblin" ]; then', 1)[1].split(

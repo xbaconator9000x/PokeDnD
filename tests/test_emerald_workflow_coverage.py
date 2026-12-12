@@ -27,7 +27,7 @@ class EmeraldWorkflowCoverageTests(unittest.TestCase):
         start = workflow.index("- name: Validate live resource checkpoint evidence")
         end = workflow.index("- name: Retain emulator evidence", start)
         step = workflow[start:end]
-        self.assertIn("for session in debug natural natural-victory natural-defeat; do", step)
+        self.assertIn("for session in debug natural natural-victory natural-defeat fighter-goblin; do", step)
         generate = 'python3 integration/emerald/validate_runtime_resources.py "evidence/$session"'
         verify = generate + ' --verify'
         self.assertEqual(step.count(generate), 2)

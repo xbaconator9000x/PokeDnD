@@ -24,7 +24,7 @@ class ReplayWorkflowTests(unittest.TestCase):
         self.assertNotIn("download-artifact@", text)
         self.assertNotIn("run-id:", text)
         self.assertNotIn("find rom ", text)
-        self.assertEqual(text.count("ci_field_replay.sh"), 4)
+        self.assertEqual(text.count("ci_field_replay.sh"), 5)
         self.assertIn('"$ROM" evidence/debug', text)
         self.assertIn('"$ROM" evidence/natural natural', text)
         self.assertIn('test "$debug_status" = 0 && test "$natural_status" = 0 && test "$victory_status" = 0 && test "$defeat_status" = 0', text)
