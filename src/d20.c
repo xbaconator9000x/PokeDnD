@@ -258,6 +258,32 @@ bool d20_walk(D20Battle *b, int actor, int x, int y)
     u->movement = (uint8_t)(u->movement - distances[goal]);
     u->x = (int8_t)x; u->y = (int8_t)y; return true;
 }
+int d20_reach(const D20Battle *b, int actor, uint8_t dist[D20_H][D20_W])
+{
+    int queue[D20_W * D20_H], head = 0, tail = 0, count = 0;
+    const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+    const D20Unit *u;
+    for (int y = 0; y < D20_H; y++)
+        for (int x = 0; x < D20_W; x++) dist[y][x] = D20_UNREACHABLE;
+    if (!b || actor < 0 || actor >= b->count || d20_actor(b) != actor) return 0;
+    u = &b->units[actor];
+    if (!u->movement || !inside(u->x, u->y)) return 0;
+    dist[u->y][u->x] = 0;
+    queue[tail++] = u->y * D20_W + u->x;
+    while (head < tail) {
+        int v = queue[head++], vx = v % D20_W, vy = v / D20_W;
+        if (dist[vy][vx] >= u->movement) continue;
+        for (int j = 0; j < 4; j++) {
+            int nx = vx + dx[j], ny = vy + dy[j];
+            if (!free_tile(b, nx, ny, actor) || dist[ny][nx] != D20_UNREACHABLE) continue;
+            dist[ny][nx] = (uint8_t)(dist[vy][vx] + 1);
+            queue[tail++] = ny * D20_W + nx;
+            count++;
+        }
+    }
+    dist[u->y][u->x] = D20_UNREACHABLE;
+    return count;
+}
 bool d20_approach(D20Battle *b, int actor, int target)
 {
     int distance[D20_W * D20_H], queue[D20_W * D20_H];

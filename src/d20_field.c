@@ -1,4 +1,5 @@
 #include "d20_field.h"
+#include <string.h>
 
 #define FIGHTER_TEMPLATE {{16, 12, 14, 10, 10, 10}, 30, 2, 26, 16}
 #define GOBLIN_TEMPLATE {{8, 14, 10, 8, 8, 8}, 5, 2, 7, 10}
@@ -186,4 +187,115 @@ bool d20_field_finish(const D20Battle *b, const D20FieldProjection *p,
     return d20_field_to_world(p, p->centerX, p->centerY,
                               &out->hero_world_x, &out->hero_world_y) &&
            d20_field_to_world(p, e->x, e->y, &out->foe_world_x, &out->foe_world_y);
+}
+
+void d20_ui_new_turn(D20Ui *ui)
+{
+    if (!ui) return;
+    ui->mode = D20_UI_MENU; ui->item = D20_UI_ITEM_MOVE;
+    ui->reachCount = 0; ui->reason = D20_UI_WHY_NONE;
+}
+void d20_ui_init(D20Ui *ui, int actor, int target)
+{
+    if (!ui) return;
+    memset(ui, 0, sizeof(*ui));
+    ui->actor = (int8_t)actor; ui->target = (int8_t)target;
+    d20_ui_new_turn(ui);
+}
+static D20UiEvent reject(D20Ui *ui, D20UiReason why)
+{
+    ui->reason = (uint8_t)why;
+    return D20_UI_EVENT_REJECTED;
+}
+static D20UiReason attack_reason(D20AttackStatus s)
+{
+    return s == D20_ATTACK_NO_ACTION ? D20_UI_WHY_NO_ACTION :
+           s == D20_ATTACK_OUT_OF_RANGE ? D20_UI_WHY_OUT_OF_RANGE :
+           s == D20_ATTACK_BLOCKED ? D20_UI_WHY_BLOCKED : D20_UI_WHY_NOT_TURN;
+}
+static D20UiEvent ui_menu(D20Ui *ui, D20Battle *b, D20UiKey key)
+{
+    D20Unit *u = &b->units[ui->actor];
+    if (key == D20_UI_KEY_UP || key == D20_UI_KEY_LEFT) {
+        ui->item = (uint8_t)((ui->item + D20_UI_ITEM_COUNT - 1) % D20_UI_ITEM_COUNT);
+        return D20_UI_EVENT_CURSOR;
+    }
+    if (key == D20_UI_KEY_DOWN || key == D20_UI_KEY_RIGHT) {
+        ui->item = (uint8_t)((ui->item + 1) % D20_UI_ITEM_COUNT);
+        return D20_UI_EVENT_CURSOR;
+    }
+    if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+    switch (ui->item) {
+    case D20_UI_ITEM_MOVE:
+        if (!u->movement) return reject(ui, D20_UI_WHY_NO_MOVEMENT);
+        ui->reachCount = (uint8_t)d20_reach(b, ui->actor, ui->dist);
+        if (!ui->reachCount) return reject(ui, D20_UI_WHY_UNREACHABLE);
+        ui->cursorX = (uint8_t)u->x; ui->cursorY = (uint8_t)u->y;
+        ui->mode = D20_UI_MOVE_PREVIEW;
+        return D20_UI_EVENT_PREVIEW_MOVE;
+    case D20_UI_ITEM_ATTACK: {
+        D20AttackStatus s = d20_attack_status(b, ui->actor, ui->target, TACKLE);
+        if (s != D20_ATTACK_OK) return reject(ui, attack_reason(s));
+        ui->mode = D20_UI_ATTACK_PREVIEW;
+        return D20_UI_EVENT_PREVIEW_ATTACK;
+    }
+    case D20_UI_ITEM_DASH:
+        if (!d20_dash(b, ui->actor)) return reject(ui, D20_UI_WHY_NO_ACTION);
+        ui->spentMovement = 0; ui->spentAction = 1;
+        ui->item = D20_UI_ITEM_MOVE;
+        return D20_UI_EVENT_DASHED;
+    default:
+        if (!d20_next(b)) return reject(ui, D20_UI_WHY_NOT_TURN);
+        d20_ui_new_turn(ui);
+        return D20_UI_EVENT_ENDED_TURN;
+    }
+}
+static D20UiEvent ui_move(D20Ui *ui, D20Battle *b, D20UiKey key)
+{
+    int x = ui->cursorX, y = ui->cursorY, cost;
+    if (key == D20_UI_KEY_B) {
+        ui->mode = D20_UI_MENU; ui->reachCount = 0;
+        return D20_UI_EVENT_CANCELLED;
+    }
+    if (key == D20_UI_KEY_UP) y--;
+    else if (key == D20_UI_KEY_DOWN) y++;
+    else if (key == D20_UI_KEY_LEFT) x--;
+    else if (key == D20_UI_KEY_RIGHT) x++;
+    else if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+    if (key != D20_UI_KEY_A) {
+        if (x < 0 || y < 0 || x >= D20_W || y >= D20_H) return D20_UI_EVENT_NONE;
+        ui->cursorX = (uint8_t)x; ui->cursorY = (uint8_t)y;
+        return D20_UI_EVENT_CURSOR;
+    }
+    cost = ui->dist[y][x];
+    if (cost == D20_UNREACHABLE || !d20_walk(b, ui->actor, x, y))
+        return reject(ui, D20_UI_WHY_UNREACHABLE);
+    ui->spentMovement = (uint8_t)cost; ui->spentAction = 0;
+    ui->mode = D20_UI_MENU; ui->reachCount = 0;
+    ui->item = D20_UI_ITEM_ATTACK;
+    return D20_UI_EVENT_MOVED;
+}
+D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key)
+{
+    if (!ui || !b || key == D20_UI_KEY_NONE) return D20_UI_EVENT_NONE;
+    ui->reason = D20_UI_WHY_NONE;
+    if (ui->actor < 0 || ui->actor >= b->count || ui->target < 0 ||
+        ui->target >= b->count || b->outcome != FIGHTING ||
+        d20_current(b) != ui->actor || d20_actor(b) != ui->actor) {
+        ui->mode = D20_UI_MENU; ui->reachCount = 0;
+        return reject(ui, D20_UI_WHY_NOT_TURN);
+    }
+    if (ui->mode == D20_UI_MENU) return ui_menu(ui, b, key);
+    if (ui->mode == D20_UI_MOVE_PREVIEW) return ui_move(ui, b, key);
+    if (key == D20_UI_KEY_B) {
+        ui->mode = D20_UI_MENU;
+        return D20_UI_EVENT_CANCELLED;
+    }
+    if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+    ui->attack = d20_attack(b, ui->actor, ui->target, TACKLE);
+    if (!ui->attack.legal)
+        return reject(ui, attack_reason(d20_attack_status(b, ui->actor, ui->target, TACKLE)));
+    ui->spentMovement = 0; ui->spentAction = 1;
+    ui->mode = D20_UI_MENU; ui->item = D20_UI_ITEM_END;
+    return D20_UI_EVENT_ATTACKED;
 }

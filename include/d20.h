@@ -60,6 +60,11 @@ bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y);
 uint8_t d20_speed_tiles(unsigned int feet);
 bool d20_dash(D20Battle *b, int actor);
 bool d20_walk(D20Battle *b, int actor, int x, int y);
+/* Read-only preview of d20_walk: dist[y][x] is the walking cost of every tile
+ * the actor can enter with its remaining movement, else D20_UNREACHABLE. The
+ * actor's own tile is not reachable. Returns the reachable tile count. */
+#define D20_UNREACHABLE 255
+int d20_reach(const D20Battle *b, int actor, uint8_t dist[D20_H][D20_W]);
 /* Take one legal step along a shortest traversable route toward a target. */
 bool d20_approach(D20Battle *b, int actor, int target);
 /* Shortest traversable distance to an adjacent attack tile; -1 if unreachable. */

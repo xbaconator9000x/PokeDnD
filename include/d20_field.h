@@ -51,4 +51,40 @@ bool d20_field_run(D20Battle *b, unsigned int maxTurns, D20FieldReport *report);
 /* Hand terminal state back to the field adapter; false while still fighting. */
 bool d20_field_finish(const D20Battle *b, const D20FieldProjection *p,
                       const D20FieldEncounter *ids, D20FieldReturn *out);
+
+/* Platform-neutral tactical action menu for one human actor against one foe.
+ * D-pad navigates, A previews/confirms, B cancels. Previews and cancels never
+ * touch the battle; only a confirmed action spends movement/action. */
+typedef enum { D20_UI_MENU, D20_UI_MOVE_PREVIEW, D20_UI_ATTACK_PREVIEW } D20UiMode;
+typedef enum {
+    D20_UI_ITEM_MOVE, D20_UI_ITEM_ATTACK, D20_UI_ITEM_DASH, D20_UI_ITEM_END,
+    D20_UI_ITEM_COUNT
+} D20UiItem;
+typedef enum {
+    D20_UI_KEY_NONE, D20_UI_KEY_UP, D20_UI_KEY_DOWN, D20_UI_KEY_LEFT,
+    D20_UI_KEY_RIGHT, D20_UI_KEY_A, D20_UI_KEY_B
+} D20UiKey;
+typedef enum {
+    D20_UI_EVENT_NONE, D20_UI_EVENT_CURSOR, D20_UI_EVENT_PREVIEW_MOVE,
+    D20_UI_EVENT_PREVIEW_ATTACK, D20_UI_EVENT_CANCELLED, D20_UI_EVENT_MOVED,
+    D20_UI_EVENT_ATTACKED, D20_UI_EVENT_DASHED, D20_UI_EVENT_ENDED_TURN,
+    D20_UI_EVENT_REJECTED
+} D20UiEvent;
+typedef enum {
+    D20_UI_WHY_NONE, D20_UI_WHY_NOT_TURN, D20_UI_WHY_NO_MOVEMENT,
+    D20_UI_WHY_UNREACHABLE, D20_UI_WHY_NO_ACTION, D20_UI_WHY_OUT_OF_RANGE,
+    D20_UI_WHY_BLOCKED
+} D20UiReason;
+typedef struct {
+    uint8_t mode, item, cursorX, cursorY, reachCount;
+    int8_t actor, target;
+    uint8_t reason;
+    uint8_t spentMovement, spentAction; /* last confirmed action only */
+    D20Attack attack;                   /* last confirmed attack roll */
+    uint8_t dist[D20_H][D20_W];         /* move preview costs */
+} D20Ui;
+void d20_ui_init(D20Ui *ui, int actor, int target);
+/* Menu back to its start-of-turn state; keeps no preview. */
+void d20_ui_new_turn(D20Ui *ui);
+D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key);
 #endif

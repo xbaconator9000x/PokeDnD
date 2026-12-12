@@ -1,6 +1,7 @@
 #include "d20_field.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 static int checks;
 #define CHECK(x) do { checks++; assert(x); } while (0)
@@ -165,6 +166,114 @@ static void test_existing_human_encounter(void)
     CHECK(out.hero_alive && !out.foe_alive);
     CHECK(!d20_field_spawn_existing_human(&b,&p,&e,41,25));
 }
+static bool same_state(const D20Battle *a, const D20Battle *b)
+{
+    return memcmp(a, b, sizeof(*a)) == 0;
+}
+static void ui_setup(D20Battle *b, D20FieldEncounter *e, D20Ui *ui, int seed)
+{
+    D20FieldProjection p; FakeMap f=open_map();
+    f.wallx=41; f.wally=25;
+    d20_init(b,(uint32_t)seed);
+    CHECK(d20_field_project(b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_existing_human(b,&p,e,41,25));
+    CHECK(d20_start(b));
+    while (d20_current(b)!=e->human) CHECK(d20_next(b));
+    d20_ui_init(ui,e->human,e->enemy);
+}
+static void test_ui_preview_cancel_and_confirm(void)
+{
+    D20Battle b,before; D20FieldEncounter e; D20Ui ui; D20Unit *h; int x,y,reach;
+    ui_setup(&b,&e,&ui,7);
+    h=&b.units[e.human]; x=h->x; y=h->y;
+    CHECK(h->movement==6 && h->action==1 && ui.mode==D20_UI_MENU && ui.item==D20_UI_ITEM_MOVE);
+    /* Previewing and cancelling Move is free: the whole battle is bit-identical. */
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    CHECK(ui.mode==D20_UI_MOVE_PREVIEW && ui.reachCount>0 && ui.cursorX==x && ui.cursorY==y);
+    CHECK(ui.dist[y][x]==D20_UNREACHABLE && ui.dist[y+1][x]==1 && ui.dist[y+2][x]==2);
+    CHECK(ui.dist[y][x+1]==D20_UNREACHABLE); /* Goblin's neighbour: not reachable through it */
+    CHECK(same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR && ui.cursorY==y+1);
+    CHECK(same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    CHECK(ui.mode==D20_UI_MENU && same_state(&b,&before));
+    /* Attack preview likewise spends nothing and rolls no dice. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_RIGHT)==D20_UI_EVENT_CURSOR && ui.item==D20_UI_ITEM_ATTACK);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_ATTACK);
+    before=b; /* menu cursor is UI state; the battle itself must not move */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b,&before) && h->action==1 && b.units[e.enemy].hp==7);
+    /* Confirming a move spends exactly the previewed path cost, not the Action. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_LEFT)==D20_UI_EVENT_CURSOR && ui.item==D20_UI_ITEM_MOVE);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    reach=ui.reachCount;
+    CHECK(reach>0);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_LEFT)==D20_UI_EVENT_CURSOR);
+    CHECK(ui.dist[ui.cursorY][ui.cursorX]==3);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_MOVED);
+    CHECK(h->x==x-1 && h->y==y+2 && h->movement==3 && h->action==1);
+    CHECK(ui.spentMovement==3 && ui.spentAction==0 && ui.mode==D20_UI_MENU);
+    /* Walk back adjacent, then confirm an attack: Action spent, movement kept. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_NONE);
+    CHECK(ui.item==D20_UI_ITEM_ATTACK);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_OUT_OF_RANGE);
+    CHECK(h->action==1 && h->movement==3);
+}
+static void test_ui_rejections_spend_nothing(void)
+{
+    D20Battle b,before; D20FieldEncounter e; D20Ui ui; D20Unit *h;
+    ui_setup(&b,&e,&ui,9);
+    h=&b.units[e.human];
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED); /* own tile */
+    CHECK(ui.mode==D20_UI_MOVE_PREVIEW && ui.reason==D20_UI_WHY_UNREACHABLE && same_state(&b,&before));
+    /* The Goblin's own tile can never be entered. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_RIGHT)==D20_UI_EVENT_CURSOR);
+    CHECK(ui.cursorX==b.units[e.enemy].x && ui.cursorY==b.units[e.enemy].y);
+    CHECK(ui.dist[ui.cursorY][ui.cursorX]==D20_UNREACHABLE);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    /* Dash spends the Action for movement; a second Dash is refused for free. */
+    ui.item=D20_UI_ITEM_DASH;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_DASHED);
+    CHECK(h->action==0 && h->movement==12);
+    before=b; ui.item=D20_UI_ITEM_DASH;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && same_state(&b,&before));
+    ui.item=D20_UI_ITEM_ATTACK;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_NO_ACTION);
+    CHECK(same_state(&b,&before));
+    /* End Turn hands the initiative on; the menu refuses input off-turn. */
+    ui.item=D20_UI_ITEM_END;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_ENDED_TURN);
+    CHECK(d20_current(&b)!=e.human && ui.item==D20_UI_ITEM_MOVE);
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_NOT_TURN);
+    CHECK(same_state(&b,&before));
+}
+static void test_ui_victory_through_menu(void)
+{
+    D20Battle b; D20FieldEncounter e; D20Ui ui; int turns=0;
+    ui_setup(&b,&e,&ui,0xF17E);
+    while (b.outcome==FIGHTING && turns++<40) {
+        if (d20_current(&b)!=e.human) { CHECK(d20_next(&b)); continue; }
+        d20_ui_new_turn(&ui);
+        ui.item=D20_UI_ITEM_ATTACK;
+        if (d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_ATTACK) {
+            D20UiEvent ev=d20_ui_press(&ui,&b,D20_UI_KEY_A);
+            CHECK(ev==D20_UI_EVENT_ATTACKED && ui.attack.legal && b.units[e.human].action==0);
+        }
+        if (b.outcome==FIGHTING) {
+            ui.item=D20_UI_ITEM_END;
+            CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_ENDED_TURN);
+        }
+    }
+    CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
+}
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -173,5 +282,8 @@ int main(void)
     test_human_fixture_win();test_human_fixture_lose();test_human_fixture_rejects();
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
+    test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
+    test_ui_victory_through_menu();
+    printf("PASS: tactical action menu preview, cancel and confirm\n");
     return 0;
 }
