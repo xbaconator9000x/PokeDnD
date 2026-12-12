@@ -194,6 +194,7 @@ void d20_ui_new_turn(D20Ui *ui)
     if (!ui) return;
     ui->mode = D20_UI_MENU; ui->item = D20_UI_ITEM_MOVE;
     ui->reachCount = 0; ui->reason = D20_UI_WHY_NONE;
+    ui->page = D20_PAGE_COMMANDS; ui->command = D20_CMD_MOVE; ui->row = 0;
 }
 void d20_ui_init(D20Ui *ui, int actor, int target)
 {
@@ -298,4 +299,99 @@ D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key)
     ui->spentMovement = 0; ui->spentAction = 1;
     ui->mode = D20_UI_MENU; ui->item = D20_UI_ITEM_END;
     return D20_UI_EVENT_ATTACKED;
+}
+
+/* One use per encounter for this fixture; rest/long-rest not modeled. */
+D20UiReason d20_ui_wind_status(const D20Ui *ui, const D20Battle *b)
+{
+    if (!ui || !b || ui->actor < 0 || ui->actor >= b->count ||
+        b->outcome != FIGHTING || d20_current(b) != ui->actor ||
+        d20_actor(b) != ui->actor || b->units[ui->actor].role != HUMAN)
+        return D20_UI_WHY_NOT_TURN;
+    const D20Unit *u = &b->units[ui->actor];
+    if (ui->windUsed) return D20_UI_WHY_USED;
+    if (!u->bonus) return D20_UI_WHY_NO_BONUS;
+    return u->hp >= u->max_hp ? D20_UI_WHY_FULL_HP : D20_UI_WHY_NONE;
+}
+
+D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
+{
+    if (!ui || !b || key == D20_UI_KEY_NONE) return D20_UI_EVENT_NONE;
+    if (ui->actor < 0 || ui->actor >= b->count || ui->target < 0 ||
+        ui->target >= b->count || b->outcome != FIGHTING ||
+        d20_current(b) != ui->actor || d20_actor(b) != ui->actor)
+        return reject(ui, D20_UI_WHY_NOT_TURN);
+    ui->reason = D20_UI_WHY_NONE;
+    ui->spentAction = ui->spentMovement = ui->healed = 0;
+    if (ui->mode != D20_UI_MENU) {
+        D20UiEvent e = d20_ui_press(ui, b, key);
+        if (e == D20_UI_EVENT_MOVED) ui->command = D20_CMD_ACTION;
+        if (e == D20_UI_EVENT_ATTACKED) {
+            ui->page = D20_PAGE_COMMANDS;
+            ui->command = D20_CMD_END;
+        }
+        return e;
+    }
+    if (ui->page != D20_PAGE_COMMANDS) {
+        if (key == D20_UI_KEY_B) {
+            ui->page = ui->page == D20_PAGE_WIND_CONFIRM ? D20_PAGE_BONUS : D20_PAGE_COMMANDS;
+            return D20_UI_EVENT_CANCELLED;
+        }
+        if (ui->page == D20_PAGE_WIND_CONFIRM && key == D20_UI_KEY_A) {
+            D20UiReason why = d20_ui_wind_status(ui, b);
+            if (why != D20_UI_WHY_NONE) return reject(ui, why);
+            D20Unit *u = &b->units[ui->actor];
+            int amount = d20_roll(b, 10) + 1, missing = u->max_hp - u->hp;
+            ui->healed = amount < missing ? amount : missing;
+            u->hp += ui->healed;
+            u->bonus = 0;
+            ui->windUsed = 1;
+            ui->page = D20_PAGE_COMMANDS;
+            return D20_UI_EVENT_BONUS;
+        }
+        if (ui->page == D20_PAGE_WIND_CONFIRM) return D20_UI_EVENT_NONE;
+        const unsigned count = (ui->page == D20_PAGE_ACTION || ui->page == D20_PAGE_BONUS) ? 4 : 2;
+        if (key == D20_UI_KEY_UP || key == D20_UI_KEY_DOWN) {
+            ui->row = (ui->row + count + (key == D20_UI_KEY_UP ? -1 : 1)) % count;
+            return D20_UI_EVENT_CURSOR;
+        }
+        if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+        if (ui->row == count - 1) {
+            ui->page = D20_PAGE_COMMANDS;
+            return D20_UI_EVENT_CANCELLED;
+        }
+        if (ui->page == D20_PAGE_ACTION && ui->row < 2) {
+            ui->item = ui->row == 0 ? D20_UI_ITEM_ATTACK : D20_UI_ITEM_DASH;
+            D20UiEvent e = d20_ui_press(ui, b, key);
+            if (e == D20_UI_EVENT_DASHED) ui->page = D20_PAGE_COMMANDS;
+            return e;
+        }
+        if (ui->page == D20_PAGE_BONUS && ui->row == 0) {
+            D20UiReason why = d20_ui_wind_status(ui, b);
+            if (why != D20_UI_WHY_NONE) return reject(ui, why);
+            ui->page = D20_PAGE_WIND_CONFIRM;
+            return D20_UI_EVENT_CURSOR;
+        }
+        if (ui->page == D20_PAGE_INSPECT) return D20_UI_EVENT_INSPECT;
+        return reject(ui, D20_UI_WHY_UNAVAILABLE);
+    }
+    switch (key) {
+    case D20_UI_KEY_LEFT: ui->command &= ~1u; break;
+    case D20_UI_KEY_RIGHT: ui->command |= 1u; break;
+    case D20_UI_KEY_UP: ui->command = (ui->command + 4) % 6; break;
+    case D20_UI_KEY_DOWN: ui->command = (ui->command + 2) % 6; break;
+    case D20_UI_KEY_A:
+        ui->row = 0;
+        switch (ui->command) {
+        case D20_CMD_ACTION: ui->page = D20_PAGE_ACTION; break;
+        case D20_CMD_BONUS: ui->page = D20_PAGE_BONUS; break;
+        case D20_CMD_ITEMS: ui->page = D20_PAGE_ITEMS; break;
+        case D20_CMD_INSPECT: ui->page = D20_PAGE_INSPECT; return D20_UI_EVENT_INSPECT;
+        case D20_CMD_MOVE: ui->item = D20_UI_ITEM_MOVE; return d20_ui_press(ui, b, key);
+        case D20_CMD_END: ui->item = D20_UI_ITEM_END; return d20_ui_press(ui, b, key);
+        }
+        break;
+    default: return D20_UI_EVENT_NONE;
+    }
+    return D20_UI_EVENT_CURSOR;
 }

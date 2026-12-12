@@ -165,3 +165,27 @@ Reference: [SRD 5.2.1](https://www.dndbeyond.com/srd), CC BY 4.0. The following 
 | `resolve_victory`, party limits | Prototype encounter termination and roster policy, not universal D&D rules. |
 
 No Pokémon 5e 2024 rule is promoted to canonical status by this table. No third-party rules text or compendium is reproduced.
+
+### Battle Menu (Fighter vs Goblin)
+
+The native field prototype keeps both Emerald actors on the overworld. D-pad
+navigates the two-column command menu, A selects/previews/confirms, and B
+backs out without spending a resource. Move keeps the blue/red projected
+board and animates each confirmed traversable cell with its native facing.
+
+- **Action:** Attack previews the Goblin and confirms a real d20 roll;
+  Dash spends an action and adds the Fighter's speed in tiles. Dodge is
+  intentionally unavailable in this encounter.
+- **Bonus:** Second Wind heals up to 1d10 + 1 HP, spending one bonus action
+  only on confirmation. This prototype allows one use per encounter; it
+  does not model rests. Full HP, an already-spent bonus or an expended use
+  refuses confirmation. Off-hand Attack and Bonus Command are unavailable.
+- **Move / Items / Inspect / End Turn:** Move spends only the confirmed
+  tile cost; the demo grants no combat items; Inspect shows AC/HP at
+  no cost; End Turn passes to the enemy and refreshes turn resources on
+  the next Fighter turn. Reaction is displayed separately, but this
+  encounter doesn't implement reaction triggers or spending.
+
+The older Rocket encounter retains its existing controls. The field replay
+still requires a real move, target cancellation, d20 action, victory and
+native field control; the additional menu presses are physical inputs.

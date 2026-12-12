@@ -274,6 +274,45 @@ static void test_ui_victory_through_menu(void)
     CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
     CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
 }
+static void test_battle_menu_resources(void)
+{
+    D20Battle b, before;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b, &e, &ui, 7);
+    b.units[e.enemy].hp = b.units[e.enemy].max_hp = 50;
+    D20Unit *h = &b.units[e.human];
+#define PRESS(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(PRESS(UP) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_ACTION);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ACTION);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_PREVIEW_ATTACK);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_ACTION);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_PREVIEW_ATTACK);
+    CHECK(PRESS(A) == D20_UI_EVENT_ATTACKED && h->action == 0 && h->bonus == 1);
+    CHECK(PRESS(DOWN) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_BONUS);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_FULL_HP && same_state(&b, &before));
+    h->hp -= 3;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_WIND_CONFIRM);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_BONUS);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_BONUS);
+    CHECK(ui.healed >= 2 && ui.healed <= 3 && h->hp == before.units[e.human].hp + ui.healed);
+    CHECK(h->bonus == 0 && h->action == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
+    CHECK(PRESS(UP) == D20_UI_EVENT_CURSOR && PRESS(LEFT) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_INSPECT);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_INSPECT && PRESS(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(RIGHT) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(h->action == 1 && h->bonus == 1 && h->reaction == 1 && ui.windUsed);
+    CHECK(d20_ui_wind_status(&ui, &b) == D20_UI_WHY_USED);
+#undef PRESS
+}
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -283,7 +322,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();
+    test_ui_victory_through_menu();test_battle_menu_resources();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     return 0;
 }

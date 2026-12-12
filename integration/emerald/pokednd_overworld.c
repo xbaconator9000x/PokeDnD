@@ -1079,7 +1079,7 @@ static void HandleTactical(u16 keys)
         PokeDnD_HudTactical(&sBattle, &sTactical);
         return;
     }
-    D20UiEvent event = d20_ui_press(&sTactical, &sBattle, key);
+    D20UiEvent event = d20_ui_battle_menu_press(&sTactical, &sBattle, key);
     if (event != D20_UI_EVENT_MOVED) sWalkLeft = 0;
     switch (event) {
     case D20_UI_EVENT_MOVED:
@@ -1101,6 +1101,9 @@ static void HandleTactical(u16 keys)
         gPokeDnDDashCount++;
         gPokeDnDLastDashMovement = sBattle.units[sUnits.human].movement;
         PokeDnD_HudMessage(COMPOUND_STRING("DASH: +SPEED TILES"));
+        break;
+    case D20_UI_EVENT_BONUS:
+        PokeDnD_HudMessage(COMPOUND_STRING("SECOND WIND: HP RESTORED"));
         break;
     case D20_UI_EVENT_REJECTED:
         PokeDnD_HudMessage(sTactical.reason == D20_UI_WHY_NO_ACTION

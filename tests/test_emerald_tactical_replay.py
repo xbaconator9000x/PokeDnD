@@ -157,7 +157,8 @@ class HudSourceTests(unittest.TestCase):
         source = (EMERALD / "pokednd_hud.c").read_text(encoding="utf-8")
         for legacy in ("START:ATTACK", "PAD:MOVE", "sTxtFgControls", "sTxtFgExtra"):
             self.assertNotIn(legacy, source)
-        for label in ('"MOVE"', '"ATTACK"', '"END TURN"', "DASH"):
+        for label in ('"Action"', '"Bonus"', '"Move"', '"Items"', '"Inspect"',
+                      '"End Turn"', '"Attack"', '"Dash"', '"Second Wind"', '"Reaction"'):
             self.assertIn(label, source)
         # Rocket controls are preserved.
         self.assertIn("A:DEPLOY START:HIT B:END", source)

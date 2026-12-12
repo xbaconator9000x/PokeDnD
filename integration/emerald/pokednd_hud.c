@@ -5,6 +5,8 @@
 #include "global.h"
 #include "d20.h"
 #include "menu.h"
+#include "palette.h"
+#include "constants/rgb.h"
 #include "pokednd_hud.h"
 #include "string_util.h"
 #include "text.h"
@@ -95,9 +97,14 @@ static void AppendHp(u8 *dest, const D20Unit *unit)
  * bank, asset or map overlay. The actual 104 px centre remains unobscured. */
 static const struct WindowTemplate sBoardStatusWindow = {
     .bg = 0, .tilemapLeft = 2, .tilemapTop = 0,
-    .width = 27, .height = 2, .paletteNum = 15, .baseBlock = 0x40
+    .width = 27, .height = 4, .paletteNum = 15, .baseBlock = 0x40
 };
 static EWRAM_DATA u8 sBoardStatusId;
+#define UI_TEAL TEXT_DYNAMIC_COLOR_4
+#define UI_FOCUS TEXT_DYNAMIC_COLOR_5
+#define UI_COLOUR_OFFSET (15 * 16 + UI_TEAL)
+static const u16 sBattleMenuColours[] = {RGB(4, 12, 15), RGB(24, 28, 31)};
+static EWRAM_DATA u16 sPreviousMenuColours[2];
 static const u8 sBoardInk[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
 static const u8 sBoardLightInk[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY};
 
@@ -119,73 +126,183 @@ static void BoardHealth(u8 id, u8 x, const u8 *name, const D20Unit *unit, u8 col
         FillWindowPixelRect(id, color, x, 12, 63 * unit->hp / unit->max_hp, 2);
 }
 
-static void Card(u8 x, u8 width, const u8 *label, bool8 selected)
+static void Pane(u8 id, u8 x, u8 y, u8 w, u8 h, u8 fill)
 {
-    const u8 color = selected ? TEXT_COLOR_BLUE : TEXT_COLOR_WHITE;
-    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_DARK_GRAY, x, 1, width, 14);
-    FillWindowPixelRect(sHudWindowId, color, x + 1, 2, width - 2, 12);
-    BoardText(sHudWindowId, label, x + 4, 4, selected);
+    FillWindowPixelRect(id, TEXT_COLOR_DARK_GRAY, x, y, w, h);
+    FillWindowPixelRect(id, TEXT_COLOR_LIGHT_GRAY, x + 1, y + 1, w - 2, h - 2);
+    FillWindowPixelRect(id, fill, x + 2, y + 2, w - 4, h - 4);
+}
+
+static void BudgetText(const u8 *name, u8 amount, u8 x, u8 y)
+{
+    BoardText(sBoardStatusId, name, x, y, FALSE);
+    BoardText(sBoardStatusId, amount ? COMPOUND_STRING("1/1") : COMPOUND_STRING("0/1"),
+              x + 46, y, FALSE);
+}
+
+static void MenuRow(u8 x, u8 y, u8 width, const u8 *label, bool8 selected, bool8 enabled)
+{
+    static const u8 muted[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_LIGHT_GRAY, TEXT_COLOR_WHITE};
+    if (selected) {
+        FillWindowPixelRect(sHudWindowId, TEXT_COLOR_DARK_GRAY, x, y + 1, width, 8);
+        FillWindowPixelRect(sHudWindowId, UI_FOCUS, x + 1, y + 1, width - 2, 8);
+        BoardText(sHudWindowId, COMPOUND_STRING(">"), x + 2, y, FALSE);
+    }
+    if (!enabled && !selected)
+        AddTextPrinterParameterized4(sHudWindowId, FONT_SMALL, x + 9, y, 0, 0,
+                                      muted, TEXT_SKIP_DRAW, label);
+    else
+        BoardText(sHudWindowId, label, x + 9, y, FALSE);
+}
+
+static const u8 *LastPlayerResult(const D20Ui *ui, u8 *line)
+{
+    if (!ui->spentAction || !ui->attack.legal || ui->item != D20_UI_ITEM_END)
+        return NULL;
+    StringCopy(line, COMPOUND_STRING("d20 "));
+    AppendNumber(line, ui->attack.natural);
+    if (ui->attack.hit) {
+        StringAppend(line, ui->attack.crit ? COMPOUND_STRING(" CRIT ") : COMPOUND_STRING(" HIT "));
+        AppendNumber(line, ui->attack.damage);
+    } else {
+        StringAppend(line, COMPOUND_STRING(" MISS"));
+    }
+    return line;
 }
 
 void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 {
-    static const u8 *const focus[] = {
-        COMPOUND_STRING("> MOVE"), COMPOUND_STRING("> ATTACK"),
-        COMPOUND_STRING("> DASH"), COMPOUND_STRING("> END TURN"),
+    static const u8 *const cmds[] = {
+        COMPOUND_STRING("Action"), COMPOUND_STRING("Bonus"), COMPOUND_STRING("Move"),
+        COMPOUND_STRING("Items"), COMPOUND_STRING("Inspect"), COMPOUND_STRING("End Turn"),
     };
-    static const u8 *const idle[] = {
-        COMPOUND_STRING("MOVE"), COMPOUND_STRING("ATTACK"),
-        COMPOUND_STRING("DASH"), COMPOUND_STRING("END TURN"),
+    static const u8 *const action[] = {
+        COMPOUND_STRING("Attack"), COMPOUND_STRING("Dash"),
+        COMPOUND_STRING("Dodge"), COMPOUND_STRING("Back"),
     };
-    u8 line[72], right[20];
+    static const u8 *const bonus[] = {
+        COMPOUND_STRING("Second Wind"), COMPOUND_STRING("Off-hand Attack"),
+        COMPOUND_STRING("Bonus Command"), COMPOUND_STRING("Back"),
+    };
+    static const u8 *const items[] = {COMPOUND_STRING("No items"), COMPOUND_STRING("Back")};
+    static const u8 *const inspect[] = {COMPOUND_STRING("Goblin"), COMPOUND_STRING("Back")};
+    u8 line[48];
     if (!sHudOpen || sBoardStatusId == WINDOW_NONE || !b || !ui ||
         ui->actor < 0 || ui->target < 0 || ui->actor >= b->count || ui->target >= b->count)
         return;
     const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
+    const D20UiReason wind = d20_ui_wind_status(ui, b);
+    const D20AttackStatus strike = d20_attack_status(b, ui->actor, ui->target, TACKLE);
     FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
-    FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_WHITE, 0, 0, 216, 15);
-    FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_DARK_GRAY, 69, 1, 77, 13);
-    BoardHealth(sBoardStatusId, 3, COMPOUND_STRING("FIGHTER"), actor, TEXT_COLOR_BLUE);
-    BoardHealth(sBoardStatusId, 151, COMPOUND_STRING("GOBLIN"), target, TEXT_COLOR_RED);
-    StringCopy(line, COMPOUND_STRING("MOVE "));
-    AppendNumber(line, actor->movement);
-    StringCopy(right, COMPOUND_STRING("ACT "));
-    AppendNumber(right, actor->action);
-    BoardText(sBoardStatusId, line, 73, 3, TRUE);
-    BoardText(sBoardStatusId, right, 115, 3, TRUE);
+    Pane(sBoardStatusId, 0, 1, 70, 16, TEXT_COLOR_WHITE);
+    Pane(sBoardStatusId, 72, 1, 72, 31, TEXT_COLOR_WHITE);
+    Pane(sBoardStatusId, 146, 1, 70, 16, TEXT_COLOR_WHITE);
+    BoardHealth(sBoardStatusId, 3, COMPOUND_STRING("Fighter"), actor, TEXT_COLOR_GREEN);
+    BoardHealth(sBoardStatusId, 150, COMPOUND_STRING("Goblin"), target, TEXT_COLOR_GREEN);
+    BudgetText(COMPOUND_STRING("Action"), actor->action, 77, 0);
+    BudgetText(COMPOUND_STRING("Bonus"), actor->bonus, 77, 9);
+    BudgetText(COMPOUND_STRING("Reaction"), actor->reaction, 77, 18);
     CopyWindowToVram(sBoardStatusId, COPYWIN_GFX);
 
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
-    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_LIGHT_GRAY, 0, 0, 216, 16);
-    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_DARK_GRAY, 0, 17, 216, 13);
     if (b->outcome != FIGHTING) {
-        Card(2, 83, b->outcome == ALLIES_WIN ? COMPOUND_STRING("VICTORY") : COMPOUND_STRING("DEFEAT"), TRUE);
-        Card(89, 125, COMPOUND_STRING("A/B: RETURN TO FIELD"), FALSE);
-    } else if (ui->mode == D20_UI_MOVE_PREVIEW) {
-        u8 cost = ui->dist[ui->cursorY][ui->cursorX];
-        if (cost == D20_UNREACHABLE)
-            StringCopy(line, COMPOUND_STRING("TILE BLOCKED"));
-        else {
-            StringCopy(line, COMPOUND_STRING("MOVE COST "));
-            AppendNumber(line, cost);
+        Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
+        const u8 *roll = LastPlayerResult(ui, line);
+        if (roll) BoardText(sHudWindowId, roll, 54, 15, FALSE);
+        BoardText(sHudWindowId, b->outcome == ALLIES_WIN ? COMPOUND_STRING("Victory") : COMPOUND_STRING("Defeat"), 7, 15, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("A/B: Return to field"), 112, 15, FALSE);
+    } else if (ui->mode != D20_UI_MENU || ui->page == D20_PAGE_WIND_CONFIRM) {
+        const u8 *hint = COMPOUND_STRING("A: Confirm   B: Back");
+        if (ui->mode == D20_UI_MOVE_PREVIEW) {
+            u8 cost = ui->dist[ui->cursorY][ui->cursorX];
+            StringCopy(line, cost == D20_UNREACHABLE ? COMPOUND_STRING("Tile blocked") : COMPOUND_STRING("Move: "));
+            if (cost != D20_UNREACHABLE) {
+                AppendNumber(line, cost); StringAppend(line, COMPOUND_STRING(" tiles"));
+            }
+        } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
+            StringCopy(line, COMPOUND_STRING("Strike Goblin   AC "));
+            AppendNumber(line, target->ac);
+        } else {
+            StringCopy(line, COMPOUND_STRING("Heal 1d10 + 1 HP"));
         }
-        Card(2, 83, line, TRUE);
-        Card(89, 125, COMPOUND_STRING("A: MOVE    B: CANCEL"), FALSE);
-    } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
-        StringCopy(line, COMPOUND_STRING("GOBLIN   AC "));
-        AppendNumber(line, target->ac);
-        Card(2, 83, line, TRUE);
-        Card(89, 125, COMPOUND_STRING("A: ATTACK 1  B: CANCEL"), FALSE);
+        Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, line, 7, 15, FALSE);
+        BoardText(sHudWindowId, hint, 119, 15, FALSE);
+    } else if (ui->page == D20_PAGE_COMMANDS) {
+        Pane(sHudWindowId, 0, 0, 91, 32, UI_TEAL);
+        Pane(sHudWindowId, 93, 0, 123, 32, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Fighter's turn"), 5, 0, TRUE);
+        StringCopy(line, COMPOUND_STRING("Move "));
+        AppendNumber(line, actor->movement);
+        StringAppend(line, sTxtSlash);
+        AppendNumber(line, d20_speed_tiles(actor->speed));
+        StringAppend(line, COMPOUND_STRING(" tiles"));
+        BoardText(sHudWindowId, line, 5, 9, TRUE);
+        const u8 *roll = LastPlayerResult(ui, line);
+        if (roll) {
+            BoardText(sHudWindowId, roll, 5, 18, TRUE);
+        } else if (ui->healed) {
+            StringCopy(line, COMPOUND_STRING("Healed "));
+            AppendNumber(line, ui->healed);
+            StringAppend(line, COMPOUND_STRING(" HP"));
+            BoardText(sHudWindowId, line, 5, 18, TRUE);
+        } else BoardText(sHudWindowId,
+                  ui->command == D20_CMD_INSPECT ? COMPOUND_STRING("No cost") :
+                  ui->command == D20_CMD_END ? COMPOUND_STRING("Next turn") :
+                  COMPOUND_STRING("Pick a command"), 5, 18, TRUE);
+        for (u8 i = 0; i < 6; ++i)
+            MenuRow(96 + (i % 2) * 58, (i / 2) * 9, 57, cmds[i], ui->command == i, TRUE);
     } else {
-        for (u8 i = 0; i < 4; ++i)
-            Card(2 + i * 54, 51, ui->item == i ? focus[i] : idle[i], ui->item == i);
+        const bool8 a = ui->page == D20_PAGE_ACTION, z = ui->page == D20_PAGE_BONUS;
+        const bool8 info = ui->page == D20_PAGE_INSPECT;
+        const u8 *const *labels = a ? action : z ? bonus : info ? inspect : items;
+        const u8 *title, *reason, *detail;
+        u8 count = (a || z) ? 4 : 2;
+        u8 top = ui->row >= 3 ? ui->row - 2 : 0;
+        Pane(sHudWindowId, 0, 0, 103, 32, TEXT_COLOR_WHITE);
+        Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
+        title = a ? COMPOUND_STRING("Action") : z ? COMPOUND_STRING("Bonus action") :
+                info ? COMPOUND_STRING("Inspect Goblin") : COMPOUND_STRING("Items");
+        detail = COMPOUND_STRING("A: Select  B: Back");
+        if (info && ui->row == 0) {
+            StringCopy(line, COMPOUND_STRING("AC "));
+            AppendNumber(line, target->ac);
+            StringAppend(line, COMPOUND_STRING("   HP "));
+            AppendHp(line, target);
+            reason = line;
+            detail = COMPOUND_STRING("Reactions not in demo");
+        } else if (ui->row == count - 1) {
+            reason = COMPOUND_STRING("Return to commands");
+        } else if (a && ui->row < 2) {
+            reason = !actor->action ? COMPOUND_STRING("Action spent") :
+                     ui->row == 1 ? COMPOUND_STRING("+Speed in tiles") :
+                     strike == D20_ATTACK_OUT_OF_RANGE ? COMPOUND_STRING("Move closer first") :
+                     strike == D20_ATTACK_BLOCKED ? COMPOUND_STRING("Target blocked") :
+                     COMPOUND_STRING("Roll d20 vs AC");
+            detail = COMPOUND_STRING("Cost: 1 action");
+        } else if (z && ui->row == 0) {
+            reason = wind == D20_UI_WHY_USED ? COMPOUND_STRING("Already used") :
+                     wind == D20_UI_WHY_FULL_HP ? COMPOUND_STRING("Already at full HP") :
+                     wind == D20_UI_WHY_NO_BONUS ? COMPOUND_STRING("Bonus spent") :
+                     COMPOUND_STRING("Heal 1d10 + 1 HP");
+            detail = COMPOUND_STRING("1 bonus; 1 use/fight");
+        } else {
+            reason = info ? COMPOUND_STRING("No cost") : COMPOUND_STRING("Unavailable in demo");
+        }
+        BoardText(sHudWindowId, title, 5, 0, FALSE);
+        BoardText(sHudWindowId, reason, 5, 9, FALSE);
+        BoardText(sHudWindowId, detail, 5, 18, FALSE);
+        for (u8 i = top; i < count && i < top + 3; ++i) {
+            const bool8 enabled = i == count - 1 || info ||
+                (a && (i == 0 ? strike == D20_ATTACK_OK : i == 1 && actor->action)) ||
+                (z && i == 0 && wind == D20_UI_WHY_NONE);
+            MenuRow(109, (i - top) * 9, 99, labels[i], ui->row == i, enabled);
+        }
+        if (count > 3)
+            BoardText(sHudWindowId, top ? COMPOUND_STRING("Up") : COMPOUND_STRING("Dn"), 204, 9, FALSE);
     }
-    BoardText(sHudWindowId, sHudMessage, 4, 20, TRUE);
-    if (b->outcome == FIGHTING && ui->mode == D20_UI_MENU)
-        BoardText(sHudWindowId, COMPOUND_STRING("PAD: SELECT  A: OK"), 131, 20, TRUE);
     CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
 }
-
 void PokeDnD_HudRedraw(const D20Battle *battle)
 {
     u8 line[76];
@@ -358,6 +475,9 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
             sBoardStatusId = WINDOW_NONE;
             return FALSE;
         }
+        for (u8 i = 0; i < 2; ++i)
+            sPreviousMenuColours[i] = gPlttBufferUnfaded[UI_COLOUR_OFFSET + i];
+        LoadPalette(sBattleMenuColours, UI_COLOUR_OFFSET, sizeof(sBattleMenuColours));
         FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
         PutWindowTilemap(sBoardStatusId);
         CopyWindowToVram(sBoardStatusId, COPYWIN_FULL);
@@ -394,6 +514,11 @@ void PokeDnD_HudClose(void)
         ClearWindowTilemap(sBoardStatusId);
         CopyWindowToVram(sBoardStatusId, COPYWIN_MAP);
         RemoveWindow(sBoardStatusId);
+        /* Restore only if this map still owns our colours; never overwrite a
+         * palette that Emerald replaced during a map/fade change. */
+        if (gPlttBufferUnfaded[UI_COLOUR_OFFSET] == sBattleMenuColours[0] &&
+            gPlttBufferUnfaded[UI_COLOUR_OFFSET + 1] == sBattleMenuColours[1])
+            LoadPalette(sPreviousMenuColours, UI_COLOUR_OFFSET, sizeof(sPreviousMenuColours));
     }
     PokeDnD_HudAbandon();
 }
