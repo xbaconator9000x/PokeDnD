@@ -61,6 +61,11 @@ FG_FIELDS = ("label", "state", "human_role", "enemy_role", "pokemon_id",
 TACTIC_NAMES = ("gPokeDnDTacticMenu", "gPokeDnDTacticBudget", "gPokeDnDTacticEvent", "gPokeDnDTacticWorld")
 TACTIC_FIELDS = ("label", "menu", "budget", "event", "world")
 
+# Live scheduler mirrors written by the native turn loop (see pokednd_overworld.c).
+TURN_NAMES = ("gPokeDnDTurnOrder", "gPokeDnDTurnCounts", "gPokeDnDTurnBudget",
+              "gPokeDnDTurnRollover", "gPokeDnDTurnUi")
+TURN_FIELDS = ("label", "order", "counts", "budget", "rollover", "ui")
+
 HEAP_NAMES = ("gPokeDnDHeapCurrent", "gPokeDnDHeapPeak",
               "gPokeDnDHeapFailures", "gPokeDnDHeapCapacity", "gPokeDnDHeapEpoch")
 
@@ -249,7 +254,7 @@ def connect_gdb(port, timeout=25):
 
 def serve(elf, out, port, nm):
     out.mkdir(parents=True, exist_ok=True)
-    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES + FG_NAMES + TACTIC_NAMES)
+    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES + FG_NAMES + TACTIC_NAMES + TURN_NAMES)
     bounds = stack_bounds(elf, nm)
     socket_path = out / "ewram-probe.sock"
     csv_path = out / "runtime-probe.csv"
@@ -264,6 +269,7 @@ def serve(elf, out, port, nm):
         csv_path.write_text(",".join(FIELDS) + "\n")
         (out / "runtime-fighter-goblin.csv").write_text(",".join(FG_FIELDS) + "\n")
         (out / "runtime-tactical.csv").write_text(",".join(TACTIC_FIELDS) + "\n")
+        (out / "runtime-turnorder.csv").write_text(",".join(TURN_FIELDS) + "\n")
         (out / "runtime-oam.csv").write_text("label,enabled_oam_entries,display_mode,obj_enabled\n")
         (out / "runtime-stack.csv").write_text("label,sp,bytes_above_iwram_base\n")
         (out / "runtime-heap.csv").write_text("label,current,peak,failures,capacity,epoch\n")
@@ -297,6 +303,8 @@ def serve(elf, out, port, nm):
                             csv.writer(fg_file).writerow([label, *[values[name] for name in FG_NAMES]])
                         with (out / "runtime-tactical.csv").open("a", newline="") as out_tactical:
                             csv.writer(out_tactical).writerow([label, *[values[name] for name in TACTIC_NAMES]])
+                        with (out / "runtime-turnorder.csv").open("a", newline="") as out_turn:
+                            csv.writer(out_turn).writerow([label, *[values[name] for name in TURN_NAMES]])
                         row = [label] + [values[name] for name in NAMES]
                         with csv_path.open("a", newline="") as file:
                             csv.writer(file).writerow(row)

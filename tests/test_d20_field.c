@@ -510,6 +510,51 @@ static void test_exact_follower_move_rows(void)
 #undef MENU
 }
 
+static void test_turn_order_and_resource_rollover(void)
+{
+    D20Battle b,before,dead; D20FieldEncounter e; D20Ui ui; int8_t order[4]; int8_t one[1];
+    unsigned round;
+    ui_setup(&b,&e,&ui,7);
+    before=b;
+    CHECK(d20_turn_preview(&b,order,4)==2 && order[0]==e.human && order[1]==e.enemy);
+    CHECK(d20_turn_preview(&b,one,1)==1 && one[0]==e.human);
+    CHECK(d20_turn_preview(&b,order,0)==0 && d20_turn_preview(&b,NULL,4)==0);
+    CHECK(same_state(&b,&before));
+    dead=b; dead.units[e.enemy].hp=0;
+    CHECK(d20_turn_preview(&dead,order,4)==1 && order[0]==e.human);
+    D20Unit *h=&b.units[e.human], *g=&b.units[e.enemy];
+    const unsigned speed=h->speed;
+    CHECK(h->movement==speed && h->action==1 && h->bonus==1);
+    CHECK(d20_walk(&b,e.human,h->x-1,h->y) && d20_dash(&b,e.human));
+    CHECK(h->movement==2*speed-1 && h->action==0 && h->bonus==1);
+    /* Previews and cancels in the menu leave the scheduler and budgets alone. */
+    before=b;
+    CHECK(d20_ui_battle_menu_press(&ui,&b,D20_UI_KEY_A)!=D20_UI_EVENT_ENDED_TURN);
+    CHECK(d20_ui_battle_menu_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    CHECK(d20_current(&b)==e.human && d20_turn_preview(&b,order,4)==2 && order[0]==e.human);
+    CHECK(h->movement==before.units[e.human].movement && !h->action);
+    round=b.round;
+    ui.item=D20_UI_ITEM_END;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_ENDED_TURN);
+    /* Exactly one hand-off: Goblin now acts, with a fresh budget of its own. */
+    CHECK(d20_current(&b)==e.enemy && d20_turn_preview(&b,order,4)==2);
+    CHECK(order[0]==e.enemy && order[1]==e.human);
+    CHECK(g->movement==g->speed && g->action==1 && g->bonus==1);
+    CHECK(!h->action && h->movement==2*speed-1);
+    CHECK(d20_approach(&b,e.enemy,e.human) || d20_engagement_distance(&b,e.enemy,e.human)==0);
+    CHECK(d20_next(&b) && d20_current(&b)==e.human);
+    CHECK(b.round==round+1 && d20_turn_preview(&b,order,4)==2);
+    CHECK(order[0]==e.human && order[1]==e.enemy);
+    CHECK(h->movement==speed && h->action==1 && h->bonus==1 && h->reaction==1);
+    d20_ui_new_turn(&ui);
+    CHECK(d20_ui_battle_menu_press(&ui,&b,D20_UI_KEY_UP)==D20_UI_EVENT_CURSOR);
+    CHECK(d20_ui_battle_menu_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_CURSOR &&
+          ui.page==D20_PAGE_ACTION);
+    before=b;
+    CHECK(d20_ui_battle_menu_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED &&
+          ui.page==D20_PAGE_COMMANDS && same_state(&b,&before));
+}
+
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -524,6 +569,7 @@ int main(void)
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();
     test_vine_whip_reach();
+    test_turn_order_and_resource_rollover();
     printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
     return 0;
 }

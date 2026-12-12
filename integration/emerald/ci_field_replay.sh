@@ -140,8 +140,25 @@ if row["label"] != "fg-attack-" + sys.argv[2] or event & 255 != 6 or (event >> 1
                      f"menu={row['menu']} event={event} budget={row['budget']}")
 FGATTACK
     if [ "$(fg_outcome)" = 1 ]; then break; fi
-    key x; sleep 1 # End Turn resets the grid cursor to Move.
-    key Up; key x; sleep 0.20 # Open Action; next A selects Attack.
+    if [ "$attempt" = 1 ]; then
+      # Fighter has spent movement and Action; End Turn once and watch the
+      # live scheduler hand off to the Goblin and back.
+      sample tactic-turn-before
+      key x
+      snap 33-fighter-goblin-turn-order-goblin
+      sample tactic-turn-goblin
+      sleep 3.5
+      snap 34-fighter-goblin-turn-order-fighter
+      sample tactic-turn-fighter
+      key Up; key x; sleep 0.20 # Native command page after rollover.
+      sample tactic-turn-command
+      key z; sleep 0.20
+      sample tactic-turn-back
+      key x; sleep 0.20 # Reopen Action; next A selects Attack.
+    else
+      key x; sleep 1 # End Turn resets the grid cursor to Move.
+      key Up; key x; sleep 0.20 # Open Action; next A selects Attack.
+    fi
   done
   test "$(fg_outcome)" = 1 || { echo "FAIL: native Fighter did not defeat Goblin" >&2; exit 1; }
   key x
@@ -168,6 +185,14 @@ FGATTACK
       printf '%s.png,%s,%s\n' "$frame" "$(identify -format %k "$OUT/$frame.png")" "$(sha256sum "$OUT/$frame.png" | cut -d' ' -f1)"
     done
   } > "$OUT/lcd-fighter-goblin-manifest.csv"
+  if [ -f "$OUT/33-fighter-goblin-turn-order-goblin.png" ]; then
+    {
+      printf 'capture,colors,sha256\n'
+      for frame in 33-fighter-goblin-turn-order-goblin 34-fighter-goblin-turn-order-fighter; do
+        printf '%s.png,%s,%s\n' "$frame" "$(identify -format %k "$OUT/$frame.png")" "$(sha256sum "$OUT/$frame.png" | cut -d' ' -f1)"
+      done
+    } > "$OUT/lcd-turn-order-manifest.csv"
+  fi
   sha256sum "$ROM" | awk '{print $1}' > "$OUT/rom-sha256.txt"
   python3 integration/emerald/validate_runtime_resources.py "$OUT"
   python3 integration/emerald/validate_runtime_resources.py "$OUT" --verify
@@ -177,6 +202,7 @@ FGATTACK
   fi
   python3 integration/emerald/validate_fighter_goblin.py "$OUT"
   python3 integration/emerald/validate_tactical_replay.py "$OUT"
+  python3 integration/emerald/validate_turn_order.py "$OUT"
   exit 0
 fi
 if [ "${3:-debug}" = "natural" ]; then

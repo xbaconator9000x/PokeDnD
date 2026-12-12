@@ -56,6 +56,10 @@ int d20_actor(const D20Battle *b);
 bool d20_select(D20Battle *b, int actor);
 bool d20_command(D20Battle *b, int owner, int pokemon, bool spendBonus);
 bool d20_next(D20Battle *b);
+/* Read-only scheduler preview: the current turn owner followed by the owners
+ * d20_next would hand control to, one pass over the order and never more than
+ * max. Mirrors d20_next eligibility; changes no state and rolls no dice. */
+unsigned d20_turn_preview(const D20Battle *b, int8_t *units, unsigned max);
 bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y);
 /* Convert a speed in feet to whole traversable tiles (round down). */
 uint8_t d20_speed_tiles(unsigned int feet);

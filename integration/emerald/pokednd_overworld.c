@@ -204,6 +204,18 @@ EWRAM_DATA volatile u32 gPokeDnDTacticMenu;
 EWRAM_DATA volatile u32 gPokeDnDTacticBudget;
 EWRAM_DATA volatile u32 gPokeDnDTacticEvent;
 EWRAM_DATA volatile u32 gPokeDnDTacticWorld;
+/* Live scheduler mirrors, written by the native turn loop from d20 state.
+ * Order: active role | next role << 8 | round << 16 | ribbon slots << 24.
+ * Counts: Goblin turns begun | Goblin turns acted << 8 | Fighter turns
+ * regained << 16 | Goblin HUD draws << 24. Budget words: movement | Action
+ * << 8 | Bonus << 16 | movement limit << 24. Rollover is the Fighter budget
+ * captured at the instant the scheduler returned control to the Fighter.
+ * Ui: page | command << 8 | row << 16 | mode << 24. */
+EWRAM_DATA volatile u32 gPokeDnDTurnOrder;
+EWRAM_DATA volatile u32 gPokeDnDTurnCounts;
+EWRAM_DATA volatile u32 gPokeDnDTurnBudget;
+EWRAM_DATA volatile u32 gPokeDnDTurnRollover;
+EWRAM_DATA volatile u32 gPokeDnDTurnUi;
 /* Pixel-exact 4bpp OBJ corner brackets; no external art. */
 static const u8 sBoardCuePixels[] ALIGNED(4) = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00,
@@ -395,6 +407,9 @@ static void FreezeSurroundingActors(void)
 }
 static void ClearBoardCues(void);
 static void TickTacticalStep(bool8 finish);
+static void TacticalWitness(D20UiEvent event);
+static void ResetTurnOrderWitness(void);
+static u32 FighterBudgetWord(void);
 
 static void CleanupCombat(bool8 restorePlayer)
 {
@@ -818,6 +833,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         gPokeDnDFgSteps = 0;
         gPokeDnDFgAttacks = 0;
         gPokeDnDFgEnemyAttacks = 0;
+        ResetTurnOrderWitness();
         gPokeDnDFgHumanRole = sBattle.units[sUnits.human].role;
         gPokeDnDFgEnemyRole = sBattle.units[sUnits.enemy].role;
         gPokeDnDFgPokemonId = (u32)sUnits.pokemon;
@@ -960,12 +976,71 @@ static void EnemyPhase(void)
     if (sBattle.outcome == FIGHTING)
         (void)d20_next(&sBattle);
 }
+/* Hold the Goblin's real scheduler turn on screen before its AI acts. */
+#define GOBLIN_TURN_HOLD_FRAMES 150
+static EWRAM_DATA u8 sGoblinHold;
+static EWRAM_DATA u8 sGoblinBegun, sGoblinActed, sFighterRegained, sGoblinDraws;
+
+static void PublishTurnCounts(void)
+{
+    gPokeDnDTurnCounts = (u32)sGoblinBegun | ((u32)sGoblinActed << 8)
+                       | ((u32)sFighterRegained << 16) | ((u32)sGoblinDraws << 24);
+}
+
+static u32 FighterBudgetWord(void)
+{
+    const D20Unit *u = &sBattle.units[sUnits.human];
+    return (u32)u->movement | ((u32)u->action << 8) | ((u32)u->bonus << 16)
+         | ((u32)d20_speed_tiles(u->speed) << 24);
+}
+
+static void ResetTurnOrderWitness(void)
+{
+    sGoblinHold = 0;
+    sGoblinBegun = sGoblinActed = sFighterRegained = sGoblinDraws = 0;
+    gPokeDnDTurnOrder = gPokeDnDTurnBudget = gPokeDnDTurnRollover = gPokeDnDTurnUi = 0;
+    PublishTurnCounts();
+}
+
+static void RunGoblinTurn(void)
+{
+    if (sBattle.outcome != FIGHTING || d20_current(&sBattle) != sUnits.enemy) {
+        sGoblinHold = 0;
+        return;
+    }
+    if (!sGoblinHold) {
+        sGoblinHold = GOBLIN_TURN_HOLD_FRAMES;
+        sGoblinBegun++;
+        sGoblinDraws++;
+        PublishTurnCounts();
+        ClearBoardCues();
+        TacticalWitness(D20_UI_EVENT_NONE);
+        PokeDnD_HudTactical(&sBattle, &sTactical);
+        return;
+    }
+    if (--sGoblinHold)
+        return;
+    EnemyPhase();
+    sGoblinActed++;
+    if (sBattle.outcome == FIGHTING && d20_current(&sBattle) == sUnits.human) {
+        sFighterRegained++;
+        gPokeDnDTurnRollover = FighterBudgetWord();
+        ClearBoardCues();
+        TacticalWitness(D20_UI_EVENT_NONE);
+        PokeDnD_HudTactical(&sBattle, &sTactical);
+    }
+    PublishTurnCounts();
+}
 static void RunEnemyPhases(void)
 {
 #ifdef POKEDND_NATIVE_REPLAY_ROCKET
     /* Capture live SP at this nested gameplay boundary; read-only sampling. */
     PokeDnD_SampleSystemStack();
 #endif
+    if (sFighterGoblin) {
+        RunGoblinTurn();
+        return;
+    }
     bool8 tookTurn = FALSE;
     for (int i = 0; i < 6 && sBattle.outcome == FIGHTING &&
                         d20_current(&sBattle) == sUnits.enemy; i++) {
@@ -1100,6 +1175,17 @@ static void TacticalWitness(D20UiEvent event)
                         | ((u32)sTactical.spentAction << 16)
                         | ((u32)(u8)sTactical.attack.natural << 24);
     gPokeDnDTacticWorld = (u16)pos.x | ((u32)(u16)pos.y << 16);
+    {
+        int8_t order[2];
+        const unsigned slots = d20_turn_preview(&sBattle, order, 2);
+        const u32 active = slots ? sBattle.units[order[0]].role : 0xFF;
+        const u32 next = slots > 1 ? sBattle.units[order[1]].role : 0xFF;
+        gPokeDnDTurnOrder = active | (next << 8) | ((u32)(sBattle.round & 0xFF) << 16)
+                          | (slots << 24);
+        gPokeDnDTurnBudget = FighterBudgetWord();
+        gPokeDnDTurnUi = (u32)sTactical.page | ((u32)sTactical.command << 8)
+                       | ((u32)sTactical.row << 16) | ((u32)sTactical.mode << 24);
+    }
 }
 
 /* Core movement owns the real tile immediately. Ease the active native
@@ -1610,7 +1696,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
             }
         }
     }
-    if (sBattle.outcome == FIGHTING)
+    if (sBattle.outcome == FIGHTING && !sFighterGoblin)
         RunEnemyPhases();
     if (sBattle.outcome != FIGHTING)
         DisplayBattleResult();

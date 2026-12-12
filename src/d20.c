@@ -201,6 +201,21 @@ bool d20_next(D20Battle *b)
     }
     return false;
 }
+unsigned d20_turn_preview(const D20Battle *b, int8_t *units, unsigned max)
+{
+    unsigned n = 0;
+    if (!b || !units || !max || d20_current(b) < 0) return 0;
+    units[n++] = b->order[b->cursor];
+    for (int i = 1; i < b->order_count && n < max; i++) {
+        int slot = b->cursor + i;
+        unsigned round = b->round;
+        if (slot >= b->order_count) { slot -= b->order_count; round++; }
+        const D20Unit *u = &b->units[b->order[slot]];
+        if (u->deployed && u->hp > 0 && u->ready_round <= round)
+            units[n++] = b->order[slot];
+    }
+    return n;
+}
 bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y)
 {
     D20Unit *h, *p;

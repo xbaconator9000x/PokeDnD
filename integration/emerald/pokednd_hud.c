@@ -222,6 +222,10 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     const D20UiReason potion = d20_ui_potion_status(ui, b);
     const D20UiReason wind = d20_ui_wind_status(ui, b);
     const D20AttackStatus strike = d20_attack_status(b, ui->actor, ui->target, TACKLE);
+    /* Live scheduler state: the Goblin's own turn is drawn while it holds it. */
+    const bool8 enemyTurn = !hasFollower && b->outcome == FIGHTING &&
+                            d20_current(b) == ui->target;
+    const D20Unit *budgetUnit = enemyTurn ? target : owner;
     FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
     Pane(sBoardStatusId, 0, 1, 70, 16, TEXT_COLOR_WHITE);
     Pane(sBoardStatusId, 72, 1, 72, 31, TEXT_COLOR_WHITE);
@@ -229,9 +233,22 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     BoardHealth(sBoardStatusId, 3, hasFollower ? COMPOUND_STRING("Trainer") : COMPOUND_STRING("Fighter"),
                 owner, TEXT_COLOR_GREEN);
     BoardHealth(sBoardStatusId, 150, foeName, target, TEXT_COLOR_GREEN);
-    BudgetText(COMPOUND_STRING("Action"), owner->action, 77, 0);
-    BudgetText(COMPOUND_STRING("Bonus"), owner->bonus, 77, 9);
-    BudgetText(COMPOUND_STRING("Reaction"), owner->reaction, 77, 18);
+    BudgetText(COMPOUND_STRING("Action"), budgetUnit->action, 77, 0);
+    BudgetText(COMPOUND_STRING("Bonus"), budgetUnit->bonus, 77, 9);
+    BudgetText(COMPOUND_STRING("Reaction"), budgetUnit->reaction, 77, 18);
+    if (!hasFollower && b->outcome == FIGHTING) {
+        /* Turn-order ribbon: acting unit first, then who is next. */
+        int8_t order[2];
+        const unsigned count = d20_turn_preview(b, order, 2);
+        for (unsigned i = 0; i < count; ++i) {
+            const bool8 now = i == 0;
+            StringCopy(line, now ? COMPOUND_STRING("NOW ") : COMPOUND_STRING("NEXT "));
+            StringAppend(line, order[i] == ui->target ? COMPOUND_STRING("Goblin")
+                                                      : COMPOUND_STRING("Fighter"));
+            Pane(sBoardStatusId, i ? 146 : 0, 17, 70, 15, now ? UI_TEAL : TEXT_COLOR_WHITE);
+            BoardText(sBoardStatusId, line, i ? 150 : 3, 17, now);
+        }
+    }
     if (hasFollower) {
         Pane(sBoardStatusId, 0, 17, 70, 15, TEXT_COLOR_WHITE);
         const D20Unit *p = &b->units[ui->follower];
@@ -254,6 +271,22 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         if (roll) BoardText(sHudWindowId, roll, 54, 15, FALSE);
         BoardText(sHudWindowId, b->outcome == ALLIES_WIN ? COMPOUND_STRING("Victory") : COMPOUND_STRING("Defeat"), 7, 15, FALSE);
         BoardText(sHudWindowId, COMPOUND_STRING("A/B: Return to field"), 112, 15, FALSE);
+    } else if (enemyTurn) {
+        Pane(sHudWindowId, 0, 0, 91, 32, UI_TEAL);
+        Pane(sHudWindowId, 93, 0, 123, 32, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Goblin's turn"), 5, 0, TRUE);
+        StringCopy(line, COMPOUND_STRING("Move "));
+        AppendNumber(line, target->movement);
+        StringAppend(line, sTxtSlash);
+        AppendNumber(line, d20_speed_tiles(target->speed));
+        StringAppend(line, COMPOUND_STRING(" tiles"));
+        BoardText(sHudWindowId, line, 5, 9, TRUE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Acting..."), 5, 18, TRUE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Enemy turn in progress"), 99, 0, FALSE);
+        StringCopy(line, COMPOUND_STRING("Round "));
+        AppendNumber(line, b->round);
+        BoardText(sHudWindowId, line, 99, 9, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Next: Fighter"), 99, 18, FALSE);
     } else if (ui->page == D20_PAGE_COMMAND_CONFIRM) {
         Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
         StringCopy(line, sFollowerName);
