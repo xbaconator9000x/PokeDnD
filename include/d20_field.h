@@ -68,12 +68,12 @@ typedef enum {
     D20_UI_EVENT_NONE, D20_UI_EVENT_CURSOR, D20_UI_EVENT_PREVIEW_MOVE,
     D20_UI_EVENT_PREVIEW_ATTACK, D20_UI_EVENT_CANCELLED, D20_UI_EVENT_MOVED,
     D20_UI_EVENT_ATTACKED, D20_UI_EVENT_DASHED, D20_UI_EVENT_ENDED_TURN,
-    D20_UI_EVENT_REJECTED, D20_UI_EVENT_BONUS, D20_UI_EVENT_INSPECT
+    D20_UI_EVENT_REJECTED, D20_UI_EVENT_BONUS, D20_UI_EVENT_INSPECT, D20_UI_EVENT_POTION
 } D20UiEvent;
 typedef enum {
     D20_UI_WHY_NONE, D20_UI_WHY_NOT_TURN, D20_UI_WHY_NO_MOVEMENT,
     D20_UI_WHY_UNREACHABLE, D20_UI_WHY_NO_ACTION, D20_UI_WHY_OUT_OF_RANGE,
-    D20_UI_WHY_BLOCKED, D20_UI_WHY_NO_BONUS, D20_UI_WHY_USED, D20_UI_WHY_FULL_HP, D20_UI_WHY_UNAVAILABLE
+    D20_UI_WHY_BLOCKED, D20_UI_WHY_NO_BONUS, D20_UI_WHY_USED, D20_UI_WHY_FULL_HP, D20_UI_WHY_UNAVAILABLE, D20_UI_WHY_NO_STOCK
 } D20UiReason;
 typedef struct {
     uint8_t mode, item, cursorX, cursorY, reachCount;
@@ -89,10 +89,11 @@ void d20_ui_init(D20Ui *ui, int actor, int target);
 void d20_ui_new_turn(D20Ui *ui);
 D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key);
 typedef enum { D20_PAGE_COMMANDS, D20_PAGE_ACTION, D20_PAGE_BONUS,
-               D20_PAGE_ITEMS, D20_PAGE_INSPECT, D20_PAGE_WIND_CONFIRM } D20UiPage;
+               D20_PAGE_ITEMS, D20_PAGE_INSPECT, D20_PAGE_WIND_CONFIRM, D20_PAGE_POTION_CONFIRM } D20UiPage;
 /* Fixed row-major 2-column command grid; submenus do not mutate battle. */
 typedef enum { D20_CMD_ACTION, D20_CMD_BONUS, D20_CMD_MOVE,
                D20_CMD_ITEMS, D20_CMD_INSPECT, D20_CMD_END } D20UiCommand;
 D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key);
+D20UiReason d20_ui_potion_status(const D20Ui *ui, const D20Battle *b);
 D20UiReason d20_ui_wind_status(const D20Ui *ui, const D20Battle *b);
 #endif

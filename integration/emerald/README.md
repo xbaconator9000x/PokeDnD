@@ -181,7 +181,7 @@ board and animates each confirmed traversable cell with its native facing.
   does not model rests. Full HP, an already-spent bonus or an expended use
   refuses confirmation. Off-hand Attack and Bonus Command are unavailable.
 - **Move / Items / Inspect / End Turn:** Move spends only the confirmed
-  tile cost; the demo grants no combat items; Inspect shows AC/HP at
+  tile cost; Items opens the Fighter’s encounter inventory; Inspect shows AC/HP at
   no cost; End Turn passes to the enemy and refreshes turn resources on
   the next Fighter turn. Reaction is displayed separately, but this
   encounter doesn't implement reaction triggers or spending.
@@ -189,3 +189,13 @@ board and animates each confirmed traversable cell with its native facing.
 The older Rocket encounter retains its existing controls. The field replay
 still requires a real move, target cancellation, d20 action, victory and
 native field control; the additional menu presses are physical inputs.
+
+The Fighter starts this encounter with one Potion of Healing. Following the
+[2024 D&D Basic Rules](https://www.dndbeyond.com/sources/dnd/br-2024/equipment),
+drinking it restores 2d4 + 2 HP, capped at max HP, for one dose and one bonus
+action. The submenu shows stock and refusal reasons; confirmation identifies
+the Fighter as the recipient. Cancel or refusal leaves stock, HP, dice state,
+and turn resources untouched. The empty bag persists across turns and does
+not consume Second Wind's independent use. This slice is self-use only;
+the encounter loadout is not yet a campaign Bag or save-persistent. At full
+HP, the demo disables use so a potion cannot be wasted.

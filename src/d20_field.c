@@ -99,9 +99,12 @@ bool d20_field_spawn_existing_human(D20Battle *b, const D20FieldProjection *p,
     ids->pokemon = -1;
     ids->human = d20_add(b, HUMAN, -1, p->centerX, p->centerY, true);
     ids->enemy = d20_add(b, ENEMY, -1, ex, ey, true);
-    return ids->human >= 0 && ids->enemy >= 0 &&
-           d20_apply_template(b, ids->human, &fighter) &&
-           d20_apply_template(b, ids->enemy, &goblin);
+    if (ids->human < 0 || ids->enemy < 0 ||
+        !d20_apply_template(b, ids->human, &fighter) ||
+        !d20_apply_template(b, ids->enemy, &goblin))
+        return false;
+    b->units[ids->human].healing_potions = 1; /* Fighter encounter loadout. */
+    return true;
 }
 
 static bool area_clear(const D20Battle *b, const D20FieldProjection *p)
@@ -314,6 +317,20 @@ D20UiReason d20_ui_wind_status(const D20Ui *ui, const D20Battle *b)
     return u->hp >= u->max_hp ? D20_UI_WHY_FULL_HP : D20_UI_WHY_NONE;
 }
 
+/* 2024 Basic Rules: drinking a basic Potion of Healing costs one Bonus
+ * Action and heals 2d4 + 2 HP. This slice only has a self recipient. */
+D20UiReason d20_ui_potion_status(const D20Ui *ui, const D20Battle *b)
+{
+    if (!ui || !b || ui->actor < 0 || ui->actor >= b->count ||
+        b->outcome != FIGHTING || d20_current(b) != ui->actor ||
+        d20_actor(b) != ui->actor || b->units[ui->actor].role != HUMAN)
+        return D20_UI_WHY_NOT_TURN;
+    const D20Unit *u = &b->units[ui->actor];
+    if (!u->healing_potions) return D20_UI_WHY_NO_STOCK;
+    if (!u->bonus) return D20_UI_WHY_NO_BONUS;
+    return u->hp >= u->max_hp ? D20_UI_WHY_FULL_HP : D20_UI_WHY_NONE;
+}
+
 D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
 {
     if (!ui || !b || key == D20_UI_KEY_NONE) return D20_UI_EVENT_NONE;
@@ -334,7 +351,8 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
     }
     if (ui->page != D20_PAGE_COMMANDS) {
         if (key == D20_UI_KEY_B) {
-            ui->page = ui->page == D20_PAGE_WIND_CONFIRM ? D20_PAGE_BONUS : D20_PAGE_COMMANDS;
+            ui->page = ui->page == D20_PAGE_WIND_CONFIRM ? D20_PAGE_BONUS :
+                       ui->page == D20_PAGE_POTION_CONFIRM ? D20_PAGE_ITEMS : D20_PAGE_COMMANDS;
             return D20_UI_EVENT_CANCELLED;
         }
         if (ui->page == D20_PAGE_WIND_CONFIRM && key == D20_UI_KEY_A) {
@@ -349,7 +367,22 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
             ui->page = D20_PAGE_COMMANDS;
             return D20_UI_EVENT_BONUS;
         }
-        if (ui->page == D20_PAGE_WIND_CONFIRM) return D20_UI_EVENT_NONE;
+        if (ui->page == D20_PAGE_POTION_CONFIRM && key == D20_UI_KEY_A) {
+            D20UiReason why = d20_ui_potion_status(ui, b);
+            if (why != D20_UI_WHY_NONE) return reject(ui, why);
+            D20Unit *u = &b->units[ui->actor];
+            int amount = d20_roll(b, 4) + 2;
+            amount += d20_roll(b, 4); /* Advance RNG in an explicit, defined sequence. */
+            int missing = u->max_hp - u->hp;
+            ui->healed = amount < missing ? amount : missing;
+            u->hp += ui->healed;
+            u->healing_potions--;
+            u->bonus = 0;
+            ui->page = D20_PAGE_COMMANDS;
+            return D20_UI_EVENT_POTION;
+        }
+        if (ui->page == D20_PAGE_WIND_CONFIRM || ui->page == D20_PAGE_POTION_CONFIRM)
+            return D20_UI_EVENT_NONE;
         const unsigned count = (ui->page == D20_PAGE_ACTION || ui->page == D20_PAGE_BONUS) ? 4 : 2;
         if (key == D20_UI_KEY_UP || key == D20_UI_KEY_DOWN) {
             ui->row = (ui->row + count + (key == D20_UI_KEY_UP ? -1 : 1)) % count;
@@ -370,6 +403,12 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
             D20UiReason why = d20_ui_wind_status(ui, b);
             if (why != D20_UI_WHY_NONE) return reject(ui, why);
             ui->page = D20_PAGE_WIND_CONFIRM;
+            return D20_UI_EVENT_CURSOR;
+        }
+        if (ui->page == D20_PAGE_ITEMS && ui->row == 0) {
+            D20UiReason why = d20_ui_potion_status(ui, b);
+            if (why != D20_UI_WHY_NONE) return reject(ui, why);
+            ui->page = D20_PAGE_POTION_CONFIRM;
             return D20_UI_EVENT_CURSOR;
         }
         if (ui->page == D20_PAGE_INSPECT) return D20_UI_EVENT_INSPECT;

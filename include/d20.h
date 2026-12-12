@@ -18,6 +18,7 @@ typedef struct {
     uint8_t deployed, asleep, action, bonus, reaction, movement;
     uint8_t commanded, dodging; /* Pokemon: commanded once per trainer turn, else Dodge */
     uint16_t ready_round;
+    uint8_t healing_potions; /* encounter inventory; not a turn resource */
 } D20Unit;
 typedef struct {
     char map[D20_H][D20_W];

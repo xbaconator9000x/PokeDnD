@@ -184,13 +184,15 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         COMPOUND_STRING("Second Wind"), COMPOUND_STRING("Off-hand Attack"),
         COMPOUND_STRING("Bonus Command"), COMPOUND_STRING("Back"),
     };
-    static const u8 *const items[] = {COMPOUND_STRING("No items"), COMPOUND_STRING("Back")};
+    u8 potionLabel[28];
+    const u8 *items[] = {potionLabel, COMPOUND_STRING("Back")};
     static const u8 *const inspect[] = {COMPOUND_STRING("Goblin"), COMPOUND_STRING("Back")};
     u8 line[48];
     if (!sHudOpen || sBoardStatusId == WINDOW_NONE || !b || !ui ||
         ui->actor < 0 || ui->target < 0 || ui->actor >= b->count || ui->target >= b->count)
         return;
     const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
+    const D20UiReason potion = d20_ui_potion_status(ui, b);
     const D20UiReason wind = d20_ui_wind_status(ui, b);
     const D20AttackStatus strike = d20_attack_status(b, ui->actor, ui->target, TACKLE);
     FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
@@ -211,6 +213,17 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         if (roll) BoardText(sHudWindowId, roll, 54, 15, FALSE);
         BoardText(sHudWindowId, b->outcome == ALLIES_WIN ? COMPOUND_STRING("Victory") : COMPOUND_STRING("Defeat"), 7, 15, FALSE);
         BoardText(sHudWindowId, COMPOUND_STRING("A/B: Return to field"), 112, 15, FALSE);
+    } else if (ui->page == D20_PAGE_POTION_CONFIRM) {
+        Pane(sHudWindowId, 0, 0, 105, 32, TEXT_COLOR_WHITE);
+        Pane(sHudWindowId, 107, 0, 109, 32, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Potion of Healing"), 5, 0, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Target: Self"), 5, 9, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Heal 2d4 + 2 HP"), 5, 18, FALSE);
+        StringCopy(line, COMPOUND_STRING("In bag: "));
+        AppendNumber(line, actor->healing_potions);
+        BoardText(sHudWindowId, line, 112, 0, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("1 dose + 1 bonus"), 112, 9, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("A: Drink  B: Back"), 112, 18, FALSE);
     } else if (ui->mode != D20_UI_MENU || ui->page == D20_PAGE_WIND_CONFIRM) {
         const u8 *hint = COMPOUND_STRING("A: Confirm   B: Back");
         if (ui->mode == D20_UI_MOVE_PREVIEW) {
@@ -255,6 +268,9 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     } else {
         const bool8 a = ui->page == D20_PAGE_ACTION, z = ui->page == D20_PAGE_BONUS;
         const bool8 info = ui->page == D20_PAGE_INSPECT;
+        const bool8 bag = ui->page == D20_PAGE_ITEMS;
+        StringCopy(potionLabel, COMPOUND_STRING("Healing Potion x"));
+        AppendNumber(potionLabel, actor->healing_potions);
         const u8 *const *labels = a ? action : z ? bonus : info ? inspect : items;
         const u8 *title, *reason, *detail;
         u8 count = (a || z) ? 4 : 2;
@@ -262,7 +278,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         Pane(sHudWindowId, 0, 0, 103, 32, TEXT_COLOR_WHITE);
         Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
         title = a ? COMPOUND_STRING("Action") : z ? COMPOUND_STRING("Bonus action") :
-                info ? COMPOUND_STRING("Inspect Goblin") : COMPOUND_STRING("Items");
+                info ? COMPOUND_STRING("Inspect Goblin") : COMPOUND_STRING("Items / Bag");
         detail = COMPOUND_STRING("A: Select  B: Back");
         if (info && ui->row == 0) {
             StringCopy(line, COMPOUND_STRING("AC "));
@@ -286,6 +302,12 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
                      wind == D20_UI_WHY_NO_BONUS ? COMPOUND_STRING("Bonus spent") :
                      COMPOUND_STRING("Heal 1d10 + 1 HP");
             detail = COMPOUND_STRING("1 bonus; 1 use/fight");
+        } else if (bag) {
+            reason = potion == D20_UI_WHY_NO_STOCK ? COMPOUND_STRING("Out of stock") :
+                     potion == D20_UI_WHY_NO_BONUS ? COMPOUND_STRING("Bonus spent") :
+                     potion == D20_UI_WHY_FULL_HP ? COMPOUND_STRING("Already at full HP") :
+                     COMPOUND_STRING("Heal 2d4 + 2 HP");
+            detail = COMPOUND_STRING("1 dose + 1 bonus");
         } else {
             reason = info ? COMPOUND_STRING("No cost") : COMPOUND_STRING("Unavailable in demo");
         }
@@ -295,7 +317,8 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         for (u8 i = top; i < count && i < top + 3; ++i) {
             const bool8 enabled = i == count - 1 || info ||
                 (a && (i == 0 ? strike == D20_ATTACK_OK : i == 1 && actor->action)) ||
-                (z && i == 0 && wind == D20_UI_WHY_NONE);
+                (z && i == 0 && wind == D20_UI_WHY_NONE) ||
+                (bag && i == 0 && potion == D20_UI_WHY_NONE);
             MenuRow(109, (i - top) * 9, 99, labels[i], ui->row == i, enabled);
         }
         if (count > 3)

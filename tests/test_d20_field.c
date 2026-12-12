@@ -313,6 +313,49 @@ static void test_battle_menu_resources(void)
     CHECK(d20_ui_wind_status(&ui, &b) == D20_UI_WHY_USED);
 #undef PRESS
 }
+static void test_healing_potion(void)
+{
+    D20Battle b, before, rolls;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b,&e,&ui,7);
+    D20Unit *h = &b.units[e.human];
+#define PRESS(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(h->healing_potions == 1 && !ui.windUsed);
+    CHECK(PRESS(RIGHT) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_ITEMS);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ITEMS);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_FULL_HP);
+    CHECK(same_state(&b, &before));
+    h->hp -= 12;
+    h->bonus = 0;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_NO_BONUS);
+    CHECK(same_state(&b, &before));
+    h->bonus = 1;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_POTION_CONFIRM);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_ITEMS);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && same_state(&b, &before));
+    rolls = before;
+    int expected = d20_roll(&rolls, 4) + 2;
+    expected += d20_roll(&rolls, 4);
+    CHECK(PRESS(A) == D20_UI_EVENT_POTION && ui.healed == expected);
+    CHECK(h->hp == before.units[e.human].hp + expected && h->healing_potions == 0);
+    CHECK(h->action == 1 && h->bonus == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
+    CHECK(b.rng == rolls.rng && !ui.windUsed);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ITEMS);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_NO_STOCK);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(PRESS(DOWN) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(h->healing_potions == 0 && h->bonus == 1 && !ui.windUsed);
+    CHECK(d20_ui_wind_status(&ui,&b) == D20_UI_WHY_NONE);
+#undef PRESS
+}
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -322,7 +365,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();test_battle_menu_resources();
+    test_ui_victory_through_menu();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     return 0;
 }

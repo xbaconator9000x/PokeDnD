@@ -1102,6 +1102,9 @@ static void HandleTactical(u16 keys)
         gPokeDnDLastDashMovement = sBattle.units[sUnits.human].movement;
         PokeDnD_HudMessage(COMPOUND_STRING("DASH: +SPEED TILES"));
         break;
+    case D20_UI_EVENT_POTION:
+        PokeDnD_HudMessage(COMPOUND_STRING("POTION: HP RESTORED"));
+        break;
     case D20_UI_EVENT_BONUS:
         PokeDnD_HudMessage(COMPOUND_STRING("SECOND WIND: HP RESTORED"));
         break;
