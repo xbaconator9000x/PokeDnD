@@ -20,6 +20,14 @@
         "workflow": "PokeDnD D20 core",
         "marker": "PASS: Pokemon-free Fighter vs Goblin field round trip"
       }
+    },
+    {
+      "title": "Play one Pokémon-free Fighter versus Goblin encounter in native Emerald",
+      "instruction": "Build on the already tested portable human-only field encounter; expose one opt-in authored native Emerald encounter separate from the existing Rocket encounter. Reuse the existing game controls, D20 field adapter and battle HUD, not a new combat engine. Real facing-A and directional inputs must enter battle, move, attack, resolve victory, and return control to the native map without an active Pokémon. Add a focused native replay and capture actual LCDs at encounter, one combat action and overworld return. Verify named human/enemy actors, completed battle state, native movement after return, and genuine LCD changes, then print the exact marker PASS: native Pokemon-free Fighter vs Goblin LCD and return. Preserve existing Rocket retreat/victory/defeat and resource limits. Do not emit the marker on a host-only simulation, an emulator breakpoint that skips inputs, or a build without LCD proof. Keep scope limited to this one encounter.",
+      "required_evidence": {
+        "workflow": "POC-02 experimental Emerald field replay diagnostics",
+        "marker": "PASS: native Pokemon-free Fighter vs Goblin LCD and return"
+      }
     }
   ],
   "deferred_roadmap": [
