@@ -7,6 +7,9 @@ on:
       - '.github/pokednd-coding-state.json'
       - 'tools/pokednd_copilot_queue.py'
       - '.github/pokednd-coding-tasks.json'
+      - '.github/workflows/emerald-field-replay.yml'
+      - 'integration/emerald/ci_field_replay.sh'
+      - 'integration/emerald/validate_fighter_goblin.py'
   workflow_dispatch:
 
 permissions:
