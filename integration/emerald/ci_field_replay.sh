@@ -110,17 +110,23 @@ FGMOVE
   key x
   sleep 2; snap 30-fighter-goblin-encounter
   sample fg-start
-  key Left; sleep 1
-  key Right; sleep 1
+  key x; key Left; snap 30a-fighter-goblin-move-preview; sample tactic-move-preview
+  key z; snap 30c-fighter-goblin-cancel; sample tactic-move-cancel
+  key x; key Left; key x; sample tactic-move-confirm
+  # Return beside the Goblin using a second confirmed move, not world D-pad.
+  key Up; key x; key Right; key x
   snap 30b-fighter-goblin-moved
   sample fg-moved
+  key x; snap 30d-fighter-goblin-target; sample tactic-strike-preview
+  key z; sample tactic-strike-cancel
   for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    key Return
+    key x; key x
     sleep 1
     if [ "$attempt" = 1 ]; then snap 31-fighter-goblin-action; else snap "31-fighter-goblin-action-$attempt"; fi
     sample "fg-attack-$attempt"
     if [ "$(fg_outcome)" = 1 ]; then break; fi
-    key z; sleep 1
+    key x; sleep 1 # End Turn, then select Strike from Move
+    key Down
   done
   test "$(fg_outcome)" = 1 || { echo "FAIL: native Fighter did not defeat Goblin" >&2; exit 1; }
   key x
@@ -155,6 +161,7 @@ FGMOVE
       "$OUT/native-fighter-goblin.gif"
   fi
   python3 integration/emerald/validate_fighter_goblin.py "$OUT"
+  python3 integration/emerald/validate_tactical_replay.py "$OUT"
   exit 0
 fi
 if [ "${3:-debug}" = "natural" ]; then

@@ -218,15 +218,17 @@ class FighterGoblinBuildTests(unittest.TestCase):
         self.assertIn('ci_field_replay.sh "$ROM" evidence/fighter-goblin fighter-goblin', text)
         self.assertIn('test "$fighter_goblin_status" = 0', text)
         self.assertIn('validate_fighter_goblin.py evidence/fighter-goblin', text)
+        self.assertIn('validate_tactical_replay.py evidence/fighter-goblin', text)
         self.assertNotIn(fg.MARKER, text)
 
     def test_replay_script_uses_real_inputs_and_validator(self):
         script = (EMERALD / "ci_field_replay.sh").read_text()
         block = script.split('if [ "${3:-debug}" = "fighter-goblin" ]; then', 1)[1].split(
             'if [ "${3:-debug}" = "natural" ]; then', 1)[0]
-        for text in ("key Up", "key x", "key Left", "key Right", "key Return",
+        for text in ("key Up", "key x", "key Left", "key Right", "key z",
+                     "sample tactic-move-cancel", "sample tactic-strike-cancel",
                      "snap 30-fighter-goblin-encounter", "snap 31-fighter-goblin-action",
-                     "validate_fighter_goblin.py", "validate_runtime_resources.py"):
+                     "validate_fighter_goblin.py", "validate_tactical_replay.py", "validate_runtime_resources.py"):
             self.assertIn(text, block)
         self.assertNotIn("PASS: native Pokemon-free", script)
 

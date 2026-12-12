@@ -58,6 +58,9 @@ FG_FIELDS = ("label", "state", "human_role", "enemy_role", "pokemon_id",
              "unit_count", "human_tag", "enemy_tag", "steps", "attacks",
              "enemy_attacks", "completions")
 
+TACTIC_NAMES = ("gPokeDnDTacticMenu", "gPokeDnDTacticBudget", "gPokeDnDTacticEvent", "gPokeDnDTacticWorld")
+TACTIC_FIELDS = ("label", "menu", "budget", "event", "world")
+
 HEAP_NAMES = ("gPokeDnDHeapCurrent", "gPokeDnDHeapPeak",
               "gPokeDnDHeapFailures", "gPokeDnDHeapCapacity", "gPokeDnDHeapEpoch")
 
@@ -246,7 +249,7 @@ def connect_gdb(port, timeout=25):
 
 def serve(elf, out, port, nm):
     out.mkdir(parents=True, exist_ok=True)
-    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES + FG_NAMES)
+    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES + FG_NAMES + TACTIC_NAMES)
     bounds = stack_bounds(elf, nm)
     socket_path = out / "ewram-probe.sock"
     csv_path = out / "runtime-probe.csv"
@@ -260,6 +263,7 @@ def serve(elf, out, port, nm):
         server.listen(2)
         csv_path.write_text(",".join(FIELDS) + "\n")
         (out / "runtime-fighter-goblin.csv").write_text(",".join(FG_FIELDS) + "\n")
+        (out / "runtime-tactical.csv").write_text(",".join(TACTIC_FIELDS) + "\n")
         (out / "runtime-oam.csv").write_text("label,enabled_oam_entries,display_mode,obj_enabled\n")
         (out / "runtime-stack.csv").write_text("label,sp,bytes_above_iwram_base\n")
         (out / "runtime-heap.csv").write_text("label,current,peak,failures,capacity,epoch\n")
@@ -291,6 +295,8 @@ def serve(elf, out, port, nm):
                             csv.writer(video_file).writerow([label, *values["video"]])
                         with (out / "runtime-fighter-goblin.csv").open("a", newline="") as fg_file:
                             csv.writer(fg_file).writerow([label, *[values[name] for name in FG_NAMES]])
+                        with (out / "runtime-tactical.csv").open("a", newline="") as out_tactical:
+                            csv.writer(out_tactical).writerow([label, *[values[name] for name in TACTIC_NAMES]])
                         row = [label] + [values[name] for name in NAMES]
                         with csv_path.open("a", newline="") as file:
                             csv.writer(file).writerow(row)

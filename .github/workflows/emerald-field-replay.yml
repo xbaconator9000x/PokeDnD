@@ -95,6 +95,7 @@ jobs:
           python3 integration/emerald/validate_native_lcd.py evidence/natural-victory victory
           python3 integration/emerald/validate_native_lcd.py evidence/natural-defeat defeat
           python3 integration/emerald/validate_fighter_goblin.py evidence/fighter-goblin
+          python3 integration/emerald/validate_tactical_replay.py evidence/fighter-goblin
       - name: Package verified native demo previews
         run: python3 integration/emerald/package_demo.py evidence --revision "$(git rev-parse HEAD)"
       - name: Retain emulator evidence

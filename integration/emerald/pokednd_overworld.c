@@ -196,6 +196,12 @@ EWRAM_DATA volatile u32 gPokeDnDFgSteps;
 EWRAM_DATA volatile u32 gPokeDnDFgAttacks;
 EWRAM_DATA volatile u32 gPokeDnDFgEnemyAttacks;
 EWRAM_DATA volatile u32 gPokeDnDFgCompletions;
+EWRAM_DATA volatile u32 gPokeDnDTacticMenu;
+EWRAM_DATA volatile u32 gPokeDnDTacticBudget;
+EWRAM_DATA volatile u32 gPokeDnDTacticEvent;
+EWRAM_DATA volatile u32 gPokeDnDTacticWorld;
+static EWRAM_DATA D20Ui sTactical;
+static EWRAM_DATA bool8 sTacticalShown;
 static EWRAM_DATA u16 sEnemyGfx;
 static EWRAM_DATA bool8 sFighterGoblin;
 static EWRAM_DATA u8 sImpactObjectId;
@@ -633,6 +639,8 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
     sEnemyGfx = sRocketIsExisting ? gObjectEvents[sRocketObjectId].graphicsId
                                   : OBJ_EVENT_GFX_ROCKET_M;
     if (goblin) {
+        d20_ui_init(&sTactical, sUnits.human, sUnits.enemy);
+        sTacticalShown = FALSE;
         gPokeDnDFgState = 1;
         gPokeDnDFgSteps = 0;
         gPokeDnDFgAttacks = 0;
@@ -791,6 +799,66 @@ static void MoveSelected(u16 newKeys)
         }
     } else
         PokeDnD_HudMessage(COMPOUND_STRING("MOVE BLOCKED OR EXHAUSTED"));
+}
+static void TacticalWitness(D20UiEvent event)
+{
+    const D20Unit *u = &sBattle.units[sUnits.human];
+    struct MapPosition pos;
+    GetPlayerPosition(&pos);
+    gPokeDnDTacticMenu = (u32)sTactical.mode | ((u32)sTactical.item << 8)
+                       | ((u32)sTactical.cursorX << 16) | ((u32)sTactical.cursorY << 24);
+    gPokeDnDTacticBudget = (u32)u->movement | ((u32)u->action << 8)
+                         | ((u32)(u8)u->x << 16) | ((u32)(u8)u->y << 24);
+    gPokeDnDTacticEvent = (u32)event | ((u32)sTactical.spentMovement << 8)
+                        | ((u32)sTactical.spentAction << 16)
+                        | ((u32)(u8)sTactical.attack.natural << 24);
+    gPokeDnDTacticWorld = (u16)pos.x | ((u32)(u16)pos.y << 16);
+}
+
+static void HandleTactical(u16 keys)
+{
+    D20UiKey key = (keys & B_BUTTON) ? D20_UI_KEY_B : (keys & A_BUTTON) ? D20_UI_KEY_A
+                 : (keys & DPAD_UP) ? D20_UI_KEY_UP : (keys & DPAD_DOWN) ? D20_UI_KEY_DOWN
+                 : (keys & DPAD_LEFT) ? D20_UI_KEY_LEFT : (keys & DPAD_RIGHT) ? D20_UI_KEY_RIGHT
+                 : D20_UI_KEY_NONE;
+    if (key == D20_UI_KEY_NONE) return;
+    D20UiEvent event = d20_ui_press(&sTactical, &sBattle, key);
+    switch (event) {
+    case D20_UI_EVENT_MOVED:
+        MoveVisual(sUnits.human);
+        gPokeDnDFgSteps += sTactical.spentMovement;
+        if (gPokeDnDFgState < 2) gPokeDnDFgState = 2;
+        PokeDnD_HudMessage(COMPOUND_STRING("POSITION CONFIRMED"));
+        break;
+    case D20_UI_EVENT_ATTACKED:
+        gPokeDnDFgAttacks++;
+        if (gPokeDnDFgState < 3) gPokeDnDFgState = 3;
+        PokeDnD_HudAttack(COMPOUND_STRING("STRIKE"), sTactical.attack);
+        StartImpact(sUnits.enemy, sTactical.attack);
+        break;
+    case D20_UI_EVENT_DASHED:
+        gPokeDnDDashCount++;
+        gPokeDnDLastDashMovement = sBattle.units[sUnits.human].movement;
+        PokeDnD_HudMessage(COMPOUND_STRING("DASH: +SPEED TILES"));
+        break;
+    case D20_UI_EVENT_REJECTED:
+        PokeDnD_HudMessage(sTactical.reason == D20_UI_WHY_NO_ACTION
+            ? COMPOUND_STRING("ACTION ALREADY SPENT") : sTactical.reason == D20_UI_WHY_OUT_OF_RANGE
+            ? COMPOUND_STRING("MOVE CLOSER TO TARGET") : COMPOUND_STRING("NOT AVAILABLE"));
+        break;
+    case D20_UI_EVENT_CANCELLED:
+        PokeDnD_HudMessage(COMPOUND_STRING("PREVIEW CANCELLED"));
+        break;
+    default:
+        break;
+    }
+    if (event == D20_UI_EVENT_ENDED_TURN) {
+        gPokeDnDDiagnosticState = 3;
+        gPokeDnDMilestones |= 4u;
+        RunEnemyPhases();
+    }
+    TacticalWitness(event);
+    PokeDnD_HudTactical(&sBattle, &sTactical);
 }
 /* Native field interaction prototype: pressing A next to an existing
  * Rocket actor opens the tactical encounter without the debug chord.
@@ -1029,6 +1097,16 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
         DisplayBattleResult();
         return TRUE;
     }
+    if (sFighterGoblin && d20_current(&sBattle) == sUnits.human) {
+        if (!sTacticalShown) {
+            sTacticalShown = TRUE;
+            TacticalWitness(D20_UI_EVENT_NONE);
+            PokeDnD_HudTactical(&sBattle, &sTactical);
+        }
+        HandleTactical(newKeys);
+        if (sBattle.outcome != FIGHTING) DisplayBattleResult();
+        return TRUE;
+    }
     id = d20_actor(&sBattle);
     if (d20_current(&sBattle) == sUnits.human && id >= 0 &&
         (id == sUnits.human || id == sUnits.pokemon)) {
@@ -1044,9 +1122,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                 } else
                     PokeDnD_HudMessage(COMPOUND_STRING("DASH NEEDS AN ACTION"));
             } else {
-            /* A is deployment. Both command types pay the trainer budget. */
-            /* Without a Pokemon (Fighter vs Goblin) only START/Dash/B apply;
-             * A, L and R never deploy, command or spend a resource. */
+            /* Legacy Rocket controls: A deploys; command costs are paid by the trainer. */
             if (sUnits.pokemon >= 0 && (newKeys & A_BUTTON)) {
                 if (!sBattle.units[sUnits.pokemon].deployed) {
                     if (!SpawnPikachu())

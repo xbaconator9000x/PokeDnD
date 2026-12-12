@@ -74,6 +74,8 @@ def read_rows(path, columns):
 
 
 def validate_state(probe_rows, fg_rows):
+    probe_rows = [r for r in probe_rows if not r["label"].startswith("tactic-")]
+    fg_rows = [r for r in fg_rows if not r["label"].startswith("tactic-")]
     labels = [r["label"] for r in probe_rows]
     if labels != [r["label"] for r in fg_rows] or len(set(labels)) != len(labels):
         raise ValueError("probe and Fighter/Goblin sample labels differ or repeat")

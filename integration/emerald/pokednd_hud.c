@@ -92,6 +92,84 @@ static void AppendHp(u8 *dest, const D20Unit *unit)
     AppendNumber(dest, unit->max_hp);
 }
 
+/* Compact field plan: tiles are live collision/occupancy, not decoration.
+ * The main overworld camera is never moved just to preview an action. */
+static void DrawPlan(const D20Battle *b, const D20Ui *ui)
+{
+    const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
+    for (u8 y = 0; y < D20_H; ++y)
+        for (u8 x = 0; x < D20_W; ++x) {
+            u8 color = b->map[y][x] == '#' ? TEXT_COLOR_LIGHT_GRAY : TEXT_COLOR_DARK_GRAY;
+            bool8 cursor = (ui->mode == D20_UI_MOVE_PREVIEW && ui->cursorX == x && ui->cursorY == y)
+                        || (ui->mode == D20_UI_ATTACK_PREVIEW && target->x == x && target->y == y);
+            u16 px = 151 + 6 * x, py = 3 + 5 * y;
+            if (ui->mode == D20_UI_MOVE_PREVIEW && ui->dist[y][x] != D20_UNREACHABLE)
+                color = TEXT_COLOR_LIGHT_GREEN;
+            if (actor->x == x && actor->y == y)
+                color = TEXT_COLOR_BLUE;
+            if (target->x == x && target->y == y)
+                color = TEXT_COLOR_RED;
+            if (cursor)
+                FillWindowPixelRect(sHudWindowId, TEXT_COLOR_WHITE, px, py, 6, 5);
+            FillWindowPixelRect(sHudWindowId, color, px + 1, py + 1, 4, 3);
+        }
+}
+
+void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
+{
+    static const u8 *const items[] = {
+        COMPOUND_STRING("MOVE"), COMPOUND_STRING("STRIKE"),
+        COMPOUND_STRING("DASH  1 ACTION"), COMPOUND_STRING("END TURN"),
+    };
+    u8 line[66];
+    if (!sHudOpen || !b || !ui || ui->actor < 0 || ui->target < 0 ||
+        ui->actor >= b->count || ui->target >= b->count)
+        return;
+    const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
+    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
+    StringCopy(line, COMPOUND_STRING("FIGHTER "));
+    AppendHp(line, actor);
+    StringAppend(line, COMPOUND_STRING("   GOBLIN "));
+    AppendHp(line, target);
+    PrintLine(line, 0);
+    StringCopy(line, COMPOUND_STRING("MOVE "));
+    AppendNumber(line, actor->movement);
+    StringAppend(line, COMPOUND_STRING("   ACTION "));
+    AppendNumber(line, actor->action);
+    PrintLine(line, 11);
+    if (ui->mode == D20_UI_MOVE_PREVIEW) {
+        u8 cost = ui->dist[ui->cursorY][ui->cursorX];
+        PrintLine(COMPOUND_STRING("CHOOSE A GREEN TILE"), 25);
+        if (cost == D20_UNREACHABLE)
+            StringCopy(line, COMPOUND_STRING("OUT OF REACH"));
+        else {
+            StringCopy(line, COMPOUND_STRING("COST "));
+            AppendNumber(line, cost);
+            StringAppend(line, COMPOUND_STRING(" MOVE"));
+        }
+        PrintLine(line, 37);
+        PrintLine(COMPOUND_STRING("A:MOVE   B:CANCEL"), 48);
+    } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
+        PrintLine(COMPOUND_STRING("TARGET: GOBLIN"), 25);
+        StringCopy(line, COMPOUND_STRING("1 ACTION   AC "));
+        AppendNumber(line, target->ac);
+        PrintLine(line, 37);
+        PrintLine(COMPOUND_STRING("A:STRIKE   B:CANCEL"), 48);
+    } else {
+        for (u8 i = 0; i < 4; ++i) {
+            StringCopy(line, ui->item == i ? COMPOUND_STRING("> ") : COMPOUND_STRING("  "));
+            StringAppend(line, items[i]);
+            PrintLine(line, 20 + i * 9);
+        }
+    }
+    PrintLine(sHudMessage, 58);
+    DrawPlan(b, ui);
+    AddTextPrinterParameterized4(sHudWindowId, FONT_SMALL, 150, 56, 0, 0,
+                                 sHudColors, TEXT_SKIP_DRAW,
+                                 COMPOUND_STRING("FIGHTER TURN"));
+    CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
+}
+
 void PokeDnD_HudRedraw(const D20Battle *battle)
 {
     u8 line[76];

@@ -2,11 +2,13 @@
 #define POKEDND_EMERALD_HUD_H
 
 #include "d20.h"
+#include "d20_field.h"
 
 /* Field-only display: no new Pokémon assets, menus or persistent state.
  * Pass pokemon < 0 for the Pokemon-free Fighter vs Goblin presentation. */
 bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy);
 u32 PokeDnD_HudNameTag(bool8 enemy);
+void PokeDnD_HudTactical(const D20Battle *battle, const D20Ui *ui);
 void PokeDnD_HudRedraw(const D20Battle *battle);
 void PokeDnD_HudMessage(const u8 *message);
 void PokeDnD_HudAttack(const u8 *move, D20Attack attack);
