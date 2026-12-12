@@ -46,14 +46,13 @@ static const u8 sTxtAction[] = _(" ACT:");
 static const u8 sTxtBonus[] = _(" BON:");
 static const u8 sTxtPokemonAction[] = _(" P:ACT:");
 static const u8 sTxtDodge[] = _(" P:DODGE");
-static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtFinish[]    = _("A/B: RETURN TO FIELD");
 static const u8 sTxtBegin[]     = _("ROCKET ENCOUNTER");
 /* Pokemon-free Fighter vs Goblin presentation (no Pokemon actor present). */
 static const u8 sTxtFighter[]   = _("FIGHTER");
 static const u8 sTxtGoblin[]    = _("GOBLIN");
 static const u8 sTxtFgBegin[]   = _("GOBLIN ENCOUNTER");
-static const u8 sTxtFgMenuHint[] = _("MENU: MOVE ATTACK DASH END");
+static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtRoll[]      = _(" d20:");
 static const u8 sTxtHit[]       = _(" HIT ");
 static const u8 sTxtCrit[]      = _(" CRIT ");
@@ -62,6 +61,7 @@ static const u8 sTxtIllegal[]   = _(" NOT READY");
 
 static EWRAM_DATA bool8 sHudOpen;
 static EWRAM_DATA u8 sHudWindowId;
+static EWRAM_DATA bool8 sBorrowedBoardWindow;
 static EWRAM_DATA s8 sHumanId;
 static EWRAM_DATA s8 sPokemonId;
 static EWRAM_DATA s8 sEnemyId;
@@ -91,81 +91,98 @@ static void AppendHp(u8 *dest, const D20Unit *unit)
     AppendNumber(dest, unit->max_hp);
 }
 
-/* Compact field plan: tiles are live collision/occupancy, not decoration.
- * The main overworld camera is never moved just to preview an action. */
-static void DrawPlan(const D20Battle *b, const D20Ui *ui)
+/* Existing field UI inks, arranged as small combat cards. No new palette
+ * bank, asset or map overlay. The actual 104 px centre remains unobscured. */
+static const struct WindowTemplate sBoardStatusWindow = {
+    .bg = 0, .tilemapLeft = 2, .tilemapTop = 0,
+    .width = 27, .height = 2, .paletteNum = 15, .baseBlock = 0x40
+};
+static EWRAM_DATA u8 sBoardStatusId;
+static const u8 sBoardInk[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
+static const u8 sBoardLightInk[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY};
+
+static void BoardText(u8 id, const u8 *text, u8 x, u8 y, bool8 light)
 {
-    const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
-    for (u8 y = 0; y < D20_H; ++y)
-        for (u8 x = 0; x < D20_W; ++x) {
-            u8 color = b->map[y][x] == '#' ? TEXT_COLOR_LIGHT_GRAY : TEXT_COLOR_DARK_GRAY;
-            bool8 cursor = (ui->mode == D20_UI_MOVE_PREVIEW && ui->cursorX == x && ui->cursorY == y)
-                        || (ui->mode == D20_UI_ATTACK_PREVIEW && target->x == x && target->y == y);
-            u16 px = 151 + 6 * x, py = 3 + 5 * y;
-            if (ui->mode == D20_UI_MOVE_PREVIEW && ui->dist[y][x] != D20_UNREACHABLE)
-                color = TEXT_COLOR_LIGHT_GREEN;
-            if (actor->x == x && actor->y == y)
-                color = TEXT_COLOR_BLUE;
-            if (target->x == x && target->y == y)
-                color = TEXT_COLOR_RED;
-            if (cursor)
-                FillWindowPixelRect(sHudWindowId, TEXT_COLOR_WHITE, px, py, 6, 5);
-            FillWindowPixelRect(sHudWindowId, color, px + 1, py + 1, 4, 3);
-        }
+    AddTextPrinterParameterized4(id, FONT_SMALL, x, y, 0, 0,
+                                 light ? sBoardLightInk : sBoardInk, TEXT_SKIP_DRAW, text);
+}
+
+static void BoardHealth(u8 id, u8 x, const u8 *name, const D20Unit *unit, u8 color)
+{
+    u8 line[28];
+    StringCopy(line, name);
+    StringAppend(line, COMPOUND_STRING("  "));
+    AppendHp(line, unit);
+    BoardText(id, line, x, 1, FALSE);
+    FillWindowPixelRect(id, TEXT_COLOR_LIGHT_GRAY, x, 12, 63, 2);
+    if (unit->hp > 0 && unit->max_hp > 0)
+        FillWindowPixelRect(id, color, x, 12, 63 * unit->hp / unit->max_hp, 2);
+}
+
+static void Card(u8 x, u8 width, const u8 *label, bool8 selected)
+{
+    const u8 color = selected ? TEXT_COLOR_BLUE : TEXT_COLOR_WHITE;
+    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_DARK_GRAY, x, 1, width, 14);
+    FillWindowPixelRect(sHudWindowId, color, x + 1, 2, width - 2, 12);
+    BoardText(sHudWindowId, label, x + 4, 4, selected);
 }
 
 void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 {
-    static const u8 *const items[] = {
-        COMPOUND_STRING("MOVE"), COMPOUND_STRING("ATTACK"),
-        COMPOUND_STRING("DASH  1 ACTION"), COMPOUND_STRING("END TURN"),
+    static const u8 *const focus[] = {
+        COMPOUND_STRING("> MOVE"), COMPOUND_STRING("> ATTACK"),
+        COMPOUND_STRING("> DASH"), COMPOUND_STRING("> END TURN"),
     };
-    u8 line[66];
-    if (!sHudOpen || !b || !ui || ui->actor < 0 || ui->target < 0 ||
-        ui->actor >= b->count || ui->target >= b->count)
+    static const u8 *const idle[] = {
+        COMPOUND_STRING("MOVE"), COMPOUND_STRING("ATTACK"),
+        COMPOUND_STRING("DASH"), COMPOUND_STRING("END TURN"),
+    };
+    u8 line[72], right[20];
+    if (!sHudOpen || sBoardStatusId == WINDOW_NONE || !b || !ui ||
+        ui->actor < 0 || ui->target < 0 || ui->actor >= b->count || ui->target >= b->count)
         return;
     const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
-    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
-    StringCopy(line, COMPOUND_STRING("FIGHTER "));
-    AppendHp(line, actor);
-    StringAppend(line, COMPOUND_STRING("   GOBLIN "));
-    AppendHp(line, target);
-    PrintLine(line, 0);
+    FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
+    FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_WHITE, 0, 0, 216, 15);
+    FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_DARK_GRAY, 69, 1, 77, 13);
+    BoardHealth(sBoardStatusId, 3, COMPOUND_STRING("FIGHTER"), actor, TEXT_COLOR_BLUE);
+    BoardHealth(sBoardStatusId, 151, COMPOUND_STRING("GOBLIN"), target, TEXT_COLOR_RED);
     StringCopy(line, COMPOUND_STRING("MOVE "));
     AppendNumber(line, actor->movement);
-    StringAppend(line, COMPOUND_STRING("   ACTION "));
-    AppendNumber(line, actor->action);
-    PrintLine(line, 11);
-    if (ui->mode == D20_UI_MOVE_PREVIEW) {
+    StringCopy(right, COMPOUND_STRING("ACT "));
+    AppendNumber(right, actor->action);
+    BoardText(sBoardStatusId, line, 73, 3, TRUE);
+    BoardText(sBoardStatusId, right, 115, 3, TRUE);
+    CopyWindowToVram(sBoardStatusId, COPYWIN_GFX);
+
+    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
+    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_LIGHT_GRAY, 0, 0, 216, 16);
+    FillWindowPixelRect(sHudWindowId, TEXT_COLOR_DARK_GRAY, 0, 17, 216, 13);
+    if (b->outcome != FIGHTING) {
+        Card(2, 83, b->outcome == ALLIES_WIN ? COMPOUND_STRING("VICTORY") : COMPOUND_STRING("DEFEAT"), TRUE);
+        Card(89, 125, COMPOUND_STRING("A/B: RETURN TO FIELD"), FALSE);
+    } else if (ui->mode == D20_UI_MOVE_PREVIEW) {
         u8 cost = ui->dist[ui->cursorY][ui->cursorX];
-        PrintLine(COMPOUND_STRING("CHOOSE A GREEN TILE"), 25);
         if (cost == D20_UNREACHABLE)
-            StringCopy(line, COMPOUND_STRING("OUT OF REACH"));
+            StringCopy(line, COMPOUND_STRING("TILE BLOCKED"));
         else {
-            StringCopy(line, COMPOUND_STRING("COST "));
+            StringCopy(line, COMPOUND_STRING("MOVE COST "));
             AppendNumber(line, cost);
-            StringAppend(line, COMPOUND_STRING(" MOVE"));
         }
-        PrintLine(line, 37);
-        PrintLine(COMPOUND_STRING("A:MOVE   B:CANCEL"), 48);
+        Card(2, 83, line, TRUE);
+        Card(89, 125, COMPOUND_STRING("A: MOVE    B: CANCEL"), FALSE);
     } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
-        PrintLine(COMPOUND_STRING("TARGET: GOBLIN"), 25);
-        StringCopy(line, COMPOUND_STRING("1 ACTION   AC "));
+        StringCopy(line, COMPOUND_STRING("GOBLIN   AC "));
         AppendNumber(line, target->ac);
-        PrintLine(line, 37);
-        PrintLine(COMPOUND_STRING("A:ATTACK   B:CANCEL"), 48);
+        Card(2, 83, line, TRUE);
+        Card(89, 125, COMPOUND_STRING("A: ATTACK 1  B: CANCEL"), FALSE);
     } else {
-        for (u8 i = 0; i < 4; ++i) {
-            StringCopy(line, ui->item == i ? COMPOUND_STRING("> ") : COMPOUND_STRING("  "));
-            StringAppend(line, items[i]);
-            PrintLine(line, 20 + i * 9);
-        }
+        for (u8 i = 0; i < 4; ++i)
+            Card(2 + i * 54, 51, ui->item == i ? focus[i] : idle[i], ui->item == i);
     }
-    PrintLine(sHudMessage, 58);
-    DrawPlan(b, ui);
-    AddTextPrinterParameterized4(sHudWindowId, FONT_SMALL, 150, 56, 0, 0,
-                                 sHudColors, TEXT_SKIP_DRAW,
-                                 COMPOUND_STRING("FIGHTER TURN"));
+    BoardText(sHudWindowId, sHudMessage, 4, 20, TRUE);
+    if (b->outcome == FIGHTING && ui->mode == D20_UI_MENU)
+        BoardText(sHudWindowId, COMPOUND_STRING("PAD: SELECT  A: OK"), 131, 20, TRUE);
     CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
 }
 
@@ -188,41 +205,7 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     rocket = &battle->units[sEnemyId];
     actor = d20_actor(battle);
 
-    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
-    if (pokemon == NULL)
-    {
-        StringCopy(line, sTxtRound);
-        AppendNumber(line, battle->round);
-        StringAppend(line, sTxtTurn);
-        StringAppend(line, d20_current(battle) == sEnemyId ? sTxtGoblin : sTxtFighter);
-        if (actor >= 0 && actor < battle->count)
-        {
-            StringAppend(line, sTxtMove);
-            AppendNumber(line, battle->units[actor].movement);
-        }
-        PrintLine(line, 0);
-        StringCopy(line, sTxtFighter);
-        StringAppend(line, sTxtSpace);
-        AppendHp(line, human);
-        StringAppend(line, sTxtSpace);
-        StringAppend(line, sTxtGoblin);
-        StringAppend(line, sTxtSpace);
-        AppendHp(line, rocket);
-        PrintLine(line, 12);
-        StringCopy(line, sTxtAction);
-        AppendNumber(line, human->action);
-        PrintLine(line, 24);
-        if (battle->outcome != FIGHTING)
-            PrintLine(sTxtFinish, 36);
-        else if (d20_current(battle) == sEnemyId)
-            PrintLine(sTxtEnemyTurn, 36);
-        else
-            PrintLine(sTxtFgMenuHint, 36);
-        PrintLine(sTxtEnemyExtra, 48);
-        PrintLine(sHudMessage, 60);
-        CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
-        return;
-    }
+    if (pokemon == NULL) return;
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     StringCopy(line, sTxtRound);
     AppendNumber(line, battle->round);
@@ -346,13 +329,38 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
     if (sHudOpen || battle == NULL)
         return FALSE;
     sHudWindowId = WINDOW_NONE;
-    id = AddWindow(&sHudWindow);
+    sBoardStatusId = WINDOW_NONE;
+    sBorrowedBoardWindow = pokemon < 0;
+    if (sBorrowedBoardWindow) {
+        /* Field admission already excludes active dialog/scripts. Own only the
+         * pixels of the verified stock idle dialogue window; don't free it. */
+        const struct WindowTemplate *w = &gWindows[0].window;
+        if (!gWindows[0].tileData || w->bg != 0 || w->tilemapLeft != 2 ||
+            w->tilemapTop != 15 || w->width != 27 || w->height != 4 ||
+            w->paletteNum != 15 || w->baseBlock != 0x194)
+            return FALSE;
+        id = 0;
+    } else {
+        id = AddWindow(&sHudWindow);
+    }
     if (id == WINDOW_NONE)
         return FALSE;
     if (!HudWindowOwnsTiles(id))
     {
-        RemoveWindow(id);
+        if (!sBorrowedBoardWindow) RemoveWindow(id);
         return FALSE;
+    }
+    if (sBorrowedBoardWindow) {
+        sBoardStatusId = AddWindow(&sBoardStatusWindow);
+        if (sBoardStatusId == WINDOW_NONE) return FALSE;
+        if (!HudWindowOwnsTiles(sBoardStatusId)) {
+            RemoveWindow(sBoardStatusId);
+            sBoardStatusId = WINDOW_NONE;
+            return FALSE;
+        }
+        FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
+        PutWindowTilemap(sBoardStatusId);
+        CopyWindowToVram(sBoardStatusId, COPYWIN_FULL);
     }
     sHudWindowId = id;
     sHumanId = human;
@@ -361,7 +369,8 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
     sHudOpen = TRUE;
     StringCopy(sHudMessage, pokemon < 0 ? sTxtFgBegin : sTxtBegin);
     PutWindowTilemap(sHudWindowId);
-    PokeDnD_HudRedraw(battle);
+    if (pokemon >= 0) PokeDnD_HudRedraw(battle);
+    else FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     CopyWindowToVram(sHudWindowId, COPYWIN_FULL);
     return TRUE;
 }
@@ -380,7 +389,12 @@ void PokeDnD_HudClose(void)
         return;
     ClearWindowTilemap(sHudWindowId);
     CopyWindowToVram(sHudWindowId, COPYWIN_MAP);
-    RemoveWindow(sHudWindowId);
+    if (!sBorrowedBoardWindow) RemoveWindow(sHudWindowId);
+    if (sBoardStatusId != WINDOW_NONE) {
+        ClearWindowTilemap(sBoardStatusId);
+        CopyWindowToVram(sBoardStatusId, COPYWIN_MAP);
+        RemoveWindow(sBoardStatusId);
+    }
     PokeDnD_HudAbandon();
 }
 
@@ -389,5 +403,6 @@ void PokeDnD_HudClose(void)
 void PokeDnD_HudAbandon(void)
 {
     sHudWindowId = WINDOW_NONE;
+    sBoardStatusId = WINDOW_NONE;
     sHudOpen = FALSE;
 }

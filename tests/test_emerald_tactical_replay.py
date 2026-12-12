@@ -54,12 +54,13 @@ def png(hud, board=0, up=False):
     pixel_rows = []
     for y in range(160):
         pixels = bytearray(b"\x20\x20\x20" * 240)
-        if y < tac.HUD_H:
+        if tac.HUD_Y <= y < tac.HUD_Y + tac.HUD_H:
             for x in range(tac.HUD_X, tac.HUD_X + tac.HUD_W):
                 if (x * 7 + y * 3 + hud) % 5 == 0:
                     pixels[3 * x:3 * x + 3] = bytes((hud * 40 % 256, 200, 90))
-        elif board and y == 100:
-            pixels[0:3] = bytes((board, 1, 2))
+        elif board and 52 <= y < 100:
+            # A substantial terrain/actor change still cannot satisfy the HUD gate.
+            pixels[30:630] = bytes((board, 1, 2)) * 200
         pixel_rows.append(bytes(pixels))
     rows, prior = [], bytes(720)
     for row in pixel_rows:

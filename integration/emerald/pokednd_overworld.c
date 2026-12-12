@@ -12,6 +12,7 @@
  * This is a debug encounter, not a replacement for normal Pokemon battles.
  */
 #include "global.h"
+#include "constants/rgb.h"
 #include "d20.h"
 #include "d20_field.h"
 #include "pokednd_hud.h"
@@ -200,8 +201,43 @@ EWRAM_DATA volatile u32 gPokeDnDTacticMenu;
 EWRAM_DATA volatile u32 gPokeDnDTacticBudget;
 EWRAM_DATA volatile u32 gPokeDnDTacticEvent;
 EWRAM_DATA volatile u32 gPokeDnDTacticWorld;
+/* Pixel-exact 4bpp OBJ corner brackets; no external art. */
+static const u8 sBoardCuePixels[] ALIGNED(4) = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00,
+    0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00,
+    0x10, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x11, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x11, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x22, 0x22, 0x22, 0x20, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00,
+    0x20, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x22, 0x22, 0x22, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02,
+    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00,
+    0x20, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x22, 0x22, 0x22, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02,
+    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x22, 0x22, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x33, 0x33, 0x00, 0x30, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00,
+    0x30, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03,
+    0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00,
+    0x30, 0x00, 0x00, 0x00, 0x30, 0x00, 0x00, 0x00, 0x00, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03,
+    0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x03, 0x00, 0x33, 0x33, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+
 static EWRAM_DATA D20Ui sTactical;
 static EWRAM_DATA bool8 sTacticalShown;
+static EWRAM_DATA u8 sStepFrames;
+static EWRAM_DATA u8 sStepSpriteId;
+static EWRAM_DATA s16 sStepBaseX, sStepBaseY, sStepDx, sStepDy;
+static EWRAM_DATA u8 sWalkCells[D20_W * D20_H];
+static EWRAM_DATA u8 sWalkLeft;
+static EWRAM_DATA u8 sWalkX, sWalkY;
+static void BeginNextWalkCell(void);
 static EWRAM_DATA u16 sEnemyGfx;
 static EWRAM_DATA bool8 sFighterGoblin;
 static EWRAM_DATA u8 sImpactObjectId;
@@ -353,12 +389,18 @@ static void FreezeSurroundingActors(void)
         }
     }
 }
+static void ClearBoardCues(void);
+static void TickTacticalStep(bool8 finish);
+
 static void CleanupCombat(bool8 restorePlayer)
 {
 #ifdef POKEDND_NATIVE_REPLAY_ROCKET
     /* Capture live SP at this nested gameplay boundary; read-only sampling. */
     PokeDnD_SampleSystemStack();
 #endif
+    ClearBoardCues();
+    sWalkLeft = 0;
+    TickTacticalStep(TRUE);
     EndImpact();
     /* Combat may end after a warp has reset the BG0 window heap. */
     if (sMapGroup == gSaveBlock1Ptr->location.mapGroup &&
@@ -496,6 +538,10 @@ static bool SpawnPikachu(void)
 static bool8 IsAuthoredGoblin(const struct ObjectEvent *obj)
 {
 #ifdef POKEDND_NATIVE_REPLAY_ROCKET
+#ifdef POKEDND_NATIVE_REPLAY_OBSTACLE
+    if (obj->mapGroup == MAP_GROUP(MAP_ROUTE102) && obj->mapNum == MAP_NUM(MAP_ROUTE102))
+        return obj->graphicsId == D20_GOBLIN_GFX && obj->localId == 10;
+#endif
     return obj->graphicsId == D20_GOBLIN_GFX && obj->localId == D20_GOBLIN_LOCAL_ID;
 #else
     (void)obj;
@@ -683,6 +729,11 @@ static void DisplayBattleResult(void)
         gPokeDnDFgState = 4;
         gPokeDnDFgCompletions++;
     }
+    if (sFighterGoblin) {
+        ClearBoardCues();
+        PokeDnD_HudTactical(&sBattle, &sTactical);
+        return;
+    }
     PokeDnD_HudMessage(sBattle.outcome == ALLIES_WIN
                            ? COMPOUND_STRING("VICTORY - A CONTINUE")
                            : COMPOUND_STRING("DEFEAT - A CONTINUE"));
@@ -718,6 +769,22 @@ static D20Attack AttackWithFeedback(int actor, int target, D20Move move, const u
     }
     return result;
 }
+static enum Direction TacticalDirection(int dx, int dy)
+{
+    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    if (dx && ax >= ay) return dx > 0 ? DIR_EAST : DIR_WEST;
+    if (dy) return dy > 0 ? DIR_SOUTH : DIR_NORTH;
+    return 0;
+}
+
+static void FaceTacticalActor(u8 object, int dx, int dy)
+{
+    enum Direction face = TacticalDirection(dx, dy);
+    if (!face || object >= OBJECT_EVENTS_COUNT || !gObjectEvents[object].active ||
+        gObjectEvents[object].spriteId >= MAX_SPRITES) return;
+    ObjectEventTurn(&gObjectEvents[object], face);
+}
+
 static void EnemyPhase(void)
 {
     int target;
@@ -741,14 +808,21 @@ static void EnemyPhase(void)
     }
     /* The portable rules core owns collision-aware route choice. The
      * adapter only moves the existing Emerald object after a legal step. */
+    const D20Unit *mover = &sBattle.units[sUnits.enemy];
+    int oldX = mover->x, oldY = mover->y;
     if (d20_approach(&sBattle, sUnits.enemy, target)) {
         MoveVisual(sUnits.enemy);
+        if (sFighterGoblin) FaceTacticalActor(sRocketObjectId, mover->x - oldX, mover->y - oldY);
         PokeDnD_HudMessage(sFighterGoblin ? COMPOUND_STRING("GOBLIN ADVANCES")
                                           : COMPOUND_STRING("ROCKET ADVANCES"));
     }
     if (DistanceTo(sUnits.enemy,target) == 1) {
         D20Attack result = d20_attack(&sBattle,sUnits.enemy,target,TACKLE);
         if (result.legal) {
+            if (sFighterGoblin) {
+                const D20Unit *a = &sBattle.units[sUnits.enemy], *b = &sBattle.units[target];
+                FaceTacticalActor(sRocketObjectId, b->x - a->x, b->y - a->y);
+            }
             PokeDnD_HudAttack(sFighterGoblin ? COMPOUND_STRING("GOBLIN STRIKE")
                                              : COMPOUND_STRING("ROCKET TACKLE"), result);
             if (sFighterGoblin)
@@ -800,6 +874,92 @@ static void MoveSelected(u16 newKeys)
     } else
         PokeDnD_HudMessage(COMPOUND_STRING("MOVE BLOCKED OR EXHAUSTED"));
 }
+#define D20_BOARD_TAG 0xD20F
+#define D20_BOARD_MAX_CUES 32
+static const u16 sBoardCueColors[16] = {0, RGB(0,13,17), RGB(31,30,10), RGB(31,8,5)};
+static const struct SpriteSheet sBoardCueSheet = {sBoardCuePixels, sizeof(sBoardCuePixels), D20_BOARD_TAG};
+static const struct SpritePalette sBoardCuePalette = {sBoardCueColors, D20_BOARD_TAG};
+static const struct OamData sBoardCueOam = {.shape = 0, .size = 1, .priority = 2};
+static const union AnimCmd sBoardCueReach[] = {ANIMCMD_FRAME(0, 1), ANIMCMD_END};
+static const union AnimCmd sBoardCueSelect[] = {ANIMCMD_FRAME(4, 1), ANIMCMD_END};
+static const union AnimCmd sBoardCueTarget[] = {ANIMCMD_FRAME(8, 1), ANIMCMD_END};
+static const union AnimCmd *const sBoardCueAnims[] = {sBoardCueReach, sBoardCueSelect, sBoardCueTarget};
+static const struct SpriteTemplate sBoardCueTemplate = {
+    .tileTag = D20_BOARD_TAG, .paletteTag = D20_BOARD_TAG, .oam = &sBoardCueOam,
+    .anims = sBoardCueAnims, .images = NULL, .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+static EWRAM_DATA u8 sBoardIds[D20_BOARD_MAX_CUES];
+static EWRAM_DATA u8 sBoardCount;
+static EWRAM_DATA bool8 sBoardOwns;
+EWRAM_DATA volatile u32 gPokeDnDBoardCueCount;
+EWRAM_DATA volatile u32 gPokeDnDBoardCuePeak;
+
+static void ClearBoardCues(void)
+{
+    while (sBoardCount) {
+        u8 id = sBoardIds[--sBoardCount];
+        if (gSprites[id].inUse && gSprites[id].template == &sBoardCueTemplate)
+            DestroySprite(&gSprites[id]);
+    }
+    if (sBoardOwns) {
+        if (GetSpriteTileStartByTag(D20_BOARD_TAG) != 0xFFFF) FreeSpriteTilesByTag(D20_BOARD_TAG);
+        if (IndexOfSpritePaletteTag(D20_BOARD_TAG) != 0xFF) FreeSpritePaletteByTag(D20_BOARD_TAG);
+        sBoardOwns = FALSE;
+    }
+    gPokeDnDBoardCueCount = 0;
+}
+
+static void AddBoardCue(u8 x, u8 y, u8 art)
+{
+    int wx, wy;
+    s16 sx, sy;
+    if (sBoardCount == D20_BOARD_MAX_CUES || !d20_field_to_world(&sProjection, x, y, &wx, &wy))
+        return;
+    SetSpritePosToMapCoords(wx, wy, &sx, &sy);
+    sx += 8;
+    sy += 8;
+    if (sx + gSpriteCoordOffsetX < 8 || sx + gSpriteCoordOffsetX > 232 ||
+        sy + gSpriteCoordOffsetY < 8 || sy + gSpriteCoordOffsetY > 112)
+        return;
+    u32 id = CreateSprite(&sBoardCueTemplate, sx, sy, art == 2 ? 0 : 180);
+    if (id >= MAX_SPRITES) return;
+    sBoardIds[sBoardCount++] = id;
+    gSprites[id].coordOffsetEnabled = TRUE;
+    if (art == 2) gSprites[id].oam.priority = 0;
+    StartSpriteAnim(&gSprites[id], art);
+}
+
+static void DrawBoardCues(void)
+{
+    ClearBoardCues();
+    if (sTactical.mode == D20_UI_MENU || sBattle.outcome != FIGHTING) return;
+    if (GetSpriteTileStartByTag(D20_BOARD_TAG) != 0xFFFF ||
+        IndexOfSpritePaletteTag(D20_BOARD_TAG) != 0xFF)
+        return;
+    if (LoadSpriteSheet(&sBoardCueSheet) == 0xFFFF) return;
+    sBoardOwns = TRUE;
+    if (LoadSpritePalette(&sBoardCuePalette) == 0xFF) {
+        ClearBoardCues();
+        return;
+    }
+    if (sTactical.mode == D20_UI_ATTACK_PREVIEW) {
+        const D20Unit *goblin = &sBattle.units[sUnits.enemy];
+        AddBoardCue(goblin->x, goblin->y, 2);
+    } else {
+        AddBoardCue(sTactical.cursorX, sTactical.cursorY,
+                    sTactical.dist[sTactical.cursorY][sTactical.cursorX] == D20_UNREACHABLE ? 2 : 1);
+        /* Mark nearest reachable visible tiles first; never overfill native OAM. */
+        for (unsigned cost = 1; cost <= sBattle.units[sUnits.human].movement && sBoardCount < D20_BOARD_MAX_CUES; ++cost)
+            for (unsigned y = 0; y < D20_H; ++y)
+                for (unsigned x = 0; x < D20_W; ++x)
+                    if (sTactical.dist[y][x] == cost && (sTactical.cursorX != x || sTactical.cursorY != y))
+                        AddBoardCue(x, y, 0);
+    }
+    gPokeDnDBoardCueCount = sBoardCount;
+    if (sBoardCount > gPokeDnDBoardCuePeak) gPokeDnDBoardCuePeak = sBoardCount;
+}
+
 static void TacticalWitness(D20UiEvent event)
 {
     const D20Unit *u = &sBattle.units[sUnits.human];
@@ -815,6 +975,94 @@ static void TacticalWitness(D20UiEvent event)
     gPokeDnDTacticWorld = (u16)pos.x | ((u32)(u16)pos.y << 16);
 }
 
+/* Core movement owns the real tile immediately. Ease the original
+ * avatar sprite over a confirmed adjacent step, never on preview/cancel. */
+static void TickTacticalStep(bool8 finish)
+{
+    if (!sStepFrames) {
+        if (!finish && sWalkLeft) BeginNextWalkCell();
+        return;
+    }
+    if (finish) sStepFrames = 1;
+    --sStepFrames;
+    if (gPlayerAvatar.objectEventId >= OBJECT_EVENTS_COUNT ||
+        gObjectEvents[gPlayerAvatar.objectEventId].spriteId != sStepSpriteId ||
+        !gSprites[sStepSpriteId].inUse)
+        return;
+    struct Sprite *sprite = &gSprites[sStepSpriteId];
+    sprite->x2 = sStepBaseX + sStepDx * sStepFrames / 8;
+    sprite->y2 = sStepBaseY + sStepDy * sStepFrames / 8;
+    if (!sStepFrames)
+        FaceTacticalActor(gPlayerAvatar.objectEventId, -sStepDx, -sStepDy);
+}
+
+static void AnimateTacticalStep(int dx, int dy)
+{
+    if (gPlayerAvatar.objectEventId >= OBJECT_EVENTS_COUNT ||
+        (dx && dy) || dx < -1 || dx > 1 || dy < -1 || dy > 1 || (!dx && !dy))
+        return;
+    sStepSpriteId = gObjectEvents[gPlayerAvatar.objectEventId].spriteId;
+    if (sStepSpriteId >= MAX_SPRITES || !gSprites[sStepSpriteId].inUse)
+        return;
+    struct Sprite *sprite = &gSprites[sStepSpriteId];
+    sStepBaseX = sprite->x2;
+    sStepBaseY = sprite->y2;
+    sStepDx = dx * 16;
+    sStepDy = dy * 16;
+    sStepFrames = 8;
+    sprite->x2 += sStepDx;
+    sprite->y2 += sStepDy;
+    enum Direction face = TacticalDirection(-dx, -dy);
+    FaceTacticalActor(gPlayerAvatar.objectEventId, -dx, -dy);
+    StartSpriteAnim(sprite, GetMoveDirectionAnimNum(face));
+    SeekSpriteAnim(sprite, 0);
+}
+
+/* Recover a shortest path by following the same live preview's distance
+ * field downhill. Never skip across blocked metres or world actors. */
+static bool8 StageWalk(const D20Unit *actor)
+{
+    static const s8 dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1};
+    int x = sTactical.cursorX, y = sTactical.cursorY;
+    unsigned cost = sTactical.dist[y][x];
+    if (!cost || cost >= ARRAY_COUNT(sWalkCells)) return FALSE;
+    sWalkX = actor->x;
+    sWalkY = actor->y;
+    for (unsigned i = cost; i > 0; --i) {
+        sWalkCells[cost - i] = y * D20_W + x;
+        bool8 found = FALSE;
+        for (unsigned d = 0; d < ARRAY_COUNT(dx); ++d) {
+            int nx = x + dx[d], ny = y + dy[d];
+            if (nx < 0 || nx >= D20_W || ny < 0 || ny >= D20_H) continue;
+            if ((i == 1 && nx == actor->x && ny == actor->y) ||
+                (i > 1 && sTactical.dist[ny][nx] == i - 1)) {
+                x = nx; y = ny; found = TRUE; break;
+            }
+        }
+        if (!found) return FALSE;
+    }
+    sWalkLeft = cost;
+    return TRUE;
+}
+
+static void BeginNextWalkCell(void)
+{
+    if (gPlayerAvatar.objectEventId >= OBJECT_EVENTS_COUNT) {
+        sWalkLeft = 0;
+        return;
+    }
+    unsigned cell = sWalkCells[--sWalkLeft];
+    int x = cell % D20_W, y = cell / D20_W, wx, wy;
+    if (!d20_field_to_world(&sProjection, x, y, &wx, &wy)) {
+        sWalkLeft = 0;
+        return;
+    }
+    MoveObjectEventToMapCoords(&gObjectEvents[gPlayerAvatar.objectEventId], wx, wy);
+    AnimateTacticalStep((int)sWalkX - x, (int)sWalkY - y);
+    sWalkX = x; sWalkY = y;
+    TacticalWitness(D20_UI_EVENT_MOVED);
+}
+
 static void HandleTactical(u16 keys)
 {
     D20UiKey key = (keys & B_BUTTON) ? D20_UI_KEY_B : (keys & A_BUTTON) ? D20_UI_KEY_A
@@ -822,20 +1070,33 @@ static void HandleTactical(u16 keys)
                  : (keys & DPAD_LEFT) ? D20_UI_KEY_LEFT : (keys & DPAD_RIGHT) ? D20_UI_KEY_RIGHT
                  : D20_UI_KEY_NONE;
     if (key == D20_UI_KEY_NONE) return;
+    if (sStepFrames || sWalkLeft) return;
+    const D20Unit *actor = &sBattle.units[sUnits.human];
+    if (key == D20_UI_KEY_A && sTactical.mode == D20_UI_MOVE_PREVIEW &&
+        sTactical.dist[sTactical.cursorY][sTactical.cursorX] != D20_UNREACHABLE &&
+        !StageWalk(actor)) {
+        PokeDnD_HudMessage(COMPOUND_STRING("NO VALID PATH"));
+        PokeDnD_HudTactical(&sBattle, &sTactical);
+        return;
+    }
     D20UiEvent event = d20_ui_press(&sTactical, &sBattle, key);
+    if (event != D20_UI_EVENT_MOVED) sWalkLeft = 0;
     switch (event) {
     case D20_UI_EVENT_MOVED:
-        MoveVisual(sUnits.human);
+        BeginNextWalkCell();
         gPokeDnDFgSteps += sTactical.spentMovement;
         if (gPokeDnDFgState < 2) gPokeDnDFgState = 2;
         PokeDnD_HudMessage(COMPOUND_STRING("POSITION CONFIRMED"));
         break;
-    case D20_UI_EVENT_ATTACKED:
+    case D20_UI_EVENT_ATTACKED: {
+        const D20Unit *target = &sBattle.units[sUnits.enemy];
+        FaceTacticalActor(gPlayerAvatar.objectEventId, target->x - actor->x, target->y - actor->y);
         gPokeDnDFgAttacks++;
         if (gPokeDnDFgState < 3) gPokeDnDFgState = 3;
         PokeDnD_HudAttack(COMPOUND_STRING("ATTACK"), sTactical.attack);
         StartImpact(sUnits.enemy, sTactical.attack);
         break;
+    }
     case D20_UI_EVENT_DASHED:
         gPokeDnDDashCount++;
         gPokeDnDLastDashMovement = sBattle.units[sUnits.human].movement;
@@ -858,6 +1119,7 @@ static void HandleTactical(u16 keys)
         RunEnemyPhases();
     }
     TacticalWitness(event);
+    DrawBoardCues();
     PokeDnD_HudTactical(&sBattle, &sTactical);
 }
 /* Native field interaction prototype: pressing A next to an existing
@@ -1066,6 +1328,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
     }
     /* Field callback runs every native frame, even with no new keypress. */
     TickImpact();
+    TickTacticalStep(FALSE);
     /* A result remains on screen until a separate A/START/B press.
      * A KO caused by an input on this frame cannot auto-dismiss itself. */
     if (sResultShown) {

@@ -11,8 +11,8 @@ from validate_native_lcd import verify_png
 MARKER = "PASS: native Fighter Goblin tactical menu preview cancel and return"
 GIF_NAME = "native-fighter-goblin.gif"
 MIN_GIF_FRAMES = 6
-# The overlay window occupies BG0 tiles 1..28 by 0..8.
-HUD_X, HUD_Y, HUD_W, HUD_H = 8, 0, 224, 72
+# Witness only the actual command strip, not actor/terrain or changing HP bars.
+HUD_X, HUD_Y, HUD_W, HUD_H = 16, 120, 216, 32
 MIN_HUD_PIXELS = 64
 ITEM_MOVE, ITEM_ATTACK = 0, 1
 EVENT_PREVIEW_ATTACK = 3
