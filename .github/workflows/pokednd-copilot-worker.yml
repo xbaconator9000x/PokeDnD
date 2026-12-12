@@ -95,6 +95,8 @@ jobs:
           prompt="$prompt
 
           Pinned RHH original engine reference (read only): $RUNNER_TEMP/rhh-reference. Read the actual upstream functions and headers there; SOURCE_PATHS.txt gives original resource paths."
+          # Keep compileall and test imports out of the source-only patch.
+          export PYTHONPYCACHEPREFIX="$RUNNER_TEMP/pokednd-pycache"
           copilot --version
           for attempt in 1 2; do
             copilot -p "$prompt" --no-ask-user --add-dir="$RUNNER_TEMP/rhh-reference" --deny-tool="write($RUNNER_TEMP/rhh-reference)" --allow-tool='read,write,shell(git diff:*),shell(git status:*),shell(git log:*),shell(git show:*),shell(ls:*),shell(cat:*),shell(grep:*),shell(rg:*),shell(find:*)'
