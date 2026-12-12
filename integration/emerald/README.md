@@ -210,16 +210,42 @@ it doesn't import Heart & Soul code or change the ordinary build. The test
 new game gives the player one healthy Pikachu solely for fixture setup.
 
 Take a step to reveal the native follower. Approach the existing Rocket
-and press A while Pikachu is visible, stationary and adjacent. The tactical
-adapter borrows the actual follower object and starts it deployed rather
-than spawning a copy. On the trainer's turn R commands Pikachu for one
-Bonus Action (or L for one Action) and automatically selects it. The
-D-pad moves it and A uses Thunderbolt. These are the existing Rocket encounter controls.
-SELECT retreats to the field. The ordinary follower mover takes over again;
-if battle movement separated the actors, the same follower resumes from
-the player on the next walking step.
+and press A while Pikachu is visible, stationary and adjacent. The adapter
+borrows the existing follower object instead of spawning a battle copy.
+The same 2×3 Battle Menu opens with the trainer's Action, Bonus and Reaction
+counters. Navigate **Action → Command Pikachu** or **Bonus → Bonus Command**.
+The confirmation explicitly names the cost. A spends that pool only; B
+backs out without spending anything.
 
-This test fixture is Pikachu-only and limited to the Rocket encounter.
-It does not add follower commands to the Fighter/Goblin menu, import a
-campaign's follower data, or claim follower behavior on warp, indoors,
-surfing, or after a cold save.
+Pikachu then gets its own menu for Move, Thunderbolt and Quick Attack. Move
+uses the normal reachable-tile preview and confirms a facing-aware walk.
+Attacks target the actual Rocket and spend Pikachu's Action, not a second
+trainer resource. B or Back to Trainer returns to the main menu. The same
+command row becomes Select Pikachu at no extra cost for the current turn;
+it does not refresh Pikachu's spent movement or attack. End Turn advances
+initiative. The replay still accepts SELECT for test retreat; a separate
+victory acknowledgement restores field control. On the next field step,
+the same object and sprite resume following if they were separated.
+
+To reproduce the replay after booting to Oldale (title SELECT in the
+developer build), tap Right, Left, Down to reveal Pikachu and face the
+Rocket, then A to start. On the initial Move command, press Up, Right, A to open Bonus;
+then Down twice to highlight Bonus Command. A opens the cost prompt, B
+cancels it, and A twice confirms. From Pikachu's Move row, press A, Up, A
+for the north tile. Then Down, A, A previews and confirms Thunderbolt.
+With the normal Rocket, B returns to trainer commands and SELECT retreats.
+For the Action variant, open Action with Up, A (no Right) and otherwise
+use the same inputs. Wait for each field movement to finish before issuing
+the next input.
+
+The local replay verified both Action and Bonus payment, cancellation before
+spend, movement preview without state changes, native one-tile follower
+movement, Thunderbolt, retreat and victory. For the success path, the
+existing opt-in L+A entry sets the Rocket to one HP, but all in-battle
+commands use D-pad/A/B and the attack still has to land. The normal A
+entry preserves the original Rocket stats. A Fighter/Goblin smoke run
+confirmed the original two-unit menu and attack/cancel behavior.
+
+This remains a Pikachu-only test against the Oldale Rocket. It does not
+add a Pokémon actor to Fighter/Goblin, integrate the whole party, or
+verify moving between maps, interiors, surfing, or a cold save.

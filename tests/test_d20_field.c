@@ -356,6 +356,69 @@ static void test_healing_potion(void)
     CHECK(d20_ui_wind_status(&ui,&b) == D20_UI_WHY_NONE);
 #undef PRESS
 }
+static void test_follower_battle_menu(bool use_bonus)
+{
+    D20Battle b, before; D20FieldProjection projection; D20FieldEncounter e;
+    FakeMap f = open_map();
+    D20Ui ui;
+    d20_init(&b, 92);
+    f.wallx = 41; f.wally = 25;
+    CHECK(d20_field_project(&b, &projection, 40, 25, blocked, &f));
+    CHECK(d20_field_spawn_existing(&b, &projection, &e, 41, 25));
+    D20Unit *owner = &b.units[e.human], *pk = &b.units[e.pokemon];
+    pk->deployed = 1;
+    pk->x = owner->x;
+    pk->y = owner->y + 1;
+    b.units[e.enemy].stats[DEX] = 1;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    d20_ui_init(&ui, e.human, e.enemy);
+    d20_ui_set_follower(&ui, e.pokemon);
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR);
+    if (use_bonus) CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    uint8_t *pool = use_bonus ? &owner->bonus : &owner->action;
+    *pool = 0;
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_REJECTED);
+    CHECK(ui.reason == (use_bonus ? D20_UI_WHY_NO_BONUS : D20_UI_WHY_NO_ACTION));
+    CHECK(same_state(&b, &before));
+    *pool = 1;
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_COMMAND_CONFIRM);
+    CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_COMMAND && d20_actor(&b) == e.pokemon);
+    CHECK(*pool == 0 && (use_bonus ? owner->action : owner->bonus) == 1 && owner->reaction == 1);
+    CHECK(ui.page == D20_PAGE_FOLLOWER && pk->commanded && pk->action);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_MOVE);
+    CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR && MENU(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_MOVE && MENU(RIGHT) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_MOVED && pk->x == before.units[e.pokemon].x + 1);
+    CHECK(pk->movement + 1 == before.units[e.pokemon].movement);
+    CHECK(owner->x == before.units[e.human].x && owner->y == before.units[e.human].y);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(pk->action == 0 && owner->action == before.units[e.human].action);
+    CHECK(MENU(B) == D20_UI_EVENT_TRAINER_SELECTED && d20_actor(&b) == e.human);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_FOLLOWER_SELECTED && pk->action == 0);
+    CHECK(*pool == 0 && (use_bonus ? owner->action : owner->bonus) == 1);
+    CHECK(MENU(B) == D20_UI_EVENT_TRAINER_SELECTED);
+    ui.command = D20_CMD_END;
+    CHECK(MENU(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(!pk->commanded && owner->bonus && owner->action);
+#undef MENU
+}
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -367,5 +430,7 @@ int main(void)
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
     test_ui_victory_through_menu();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
+    test_follower_battle_menu(false);test_follower_battle_menu(true);
+    printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
     return 0;
 }

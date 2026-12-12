@@ -188,14 +188,27 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         COMPOUND_STRING("Second Wind"), COMPOUND_STRING("Off-hand Attack"),
         COMPOUND_STRING("Bonus Command"), COMPOUND_STRING("Back"),
     };
+    static const u8 *const followerAction[] = {
+        COMPOUND_STRING("Attack"), COMPOUND_STRING("Dash"),
+        COMPOUND_STRING("Command Pikachu"), COMPOUND_STRING("Back"),
+    };
+    static const u8 *const moves[] = {
+        COMPOUND_STRING("Move"), COMPOUND_STRING("Thunderbolt"),
+        COMPOUND_STRING("Quick Attack"), COMPOUND_STRING("Back to Trainer"),
+    };
     u8 potionLabel[28];
     const u8 *items[] = {potionLabel, COMPOUND_STRING("Back")};
     static const u8 *const inspect[] = {COMPOUND_STRING("Goblin"), COMPOUND_STRING("Back")};
     u8 line[48];
     if (!sHudOpen || sBoardStatusId == WINDOW_NONE || !b || !ui ||
-        ui->actor < 0 || ui->target < 0 || ui->actor >= b->count || ui->target >= b->count)
+        ui->actor < 0 || ui->target < 0 || ui->owner < 0 ||
+        ui->actor >= b->count || ui->target >= b->count || ui->owner >= b->count)
         return;
     const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
+    const D20Unit *owner = &b->units[ui->owner];
+    const bool8 hasFollower = ui->follower >= 0 && ui->follower < b->count;
+    const bool8 controllingFollower = hasFollower && ui->actor == ui->follower;
+    const u8 *foeName = hasFollower ? COMPOUND_STRING("Rocket") : COMPOUND_STRING("Goblin");
     const D20UiReason potion = d20_ui_potion_status(ui, b);
     const D20UiReason wind = d20_ui_wind_status(ui, b);
     const D20AttackStatus strike = d20_attack_status(b, ui->actor, ui->target, TACKLE);
@@ -203,11 +216,20 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     Pane(sBoardStatusId, 0, 1, 70, 16, TEXT_COLOR_WHITE);
     Pane(sBoardStatusId, 72, 1, 72, 31, TEXT_COLOR_WHITE);
     Pane(sBoardStatusId, 146, 1, 70, 16, TEXT_COLOR_WHITE);
-    BoardHealth(sBoardStatusId, 3, COMPOUND_STRING("Fighter"), actor, TEXT_COLOR_GREEN);
-    BoardHealth(sBoardStatusId, 150, COMPOUND_STRING("Goblin"), target, TEXT_COLOR_GREEN);
-    BudgetText(COMPOUND_STRING("Action"), actor->action, 77, 0);
-    BudgetText(COMPOUND_STRING("Bonus"), actor->bonus, 77, 9);
-    BudgetText(COMPOUND_STRING("Reaction"), actor->reaction, 77, 18);
+    BoardHealth(sBoardStatusId, 3, hasFollower ? COMPOUND_STRING("Trainer") : COMPOUND_STRING("Fighter"),
+                owner, TEXT_COLOR_GREEN);
+    BoardHealth(sBoardStatusId, 150, foeName, target, TEXT_COLOR_GREEN);
+    BudgetText(COMPOUND_STRING("Action"), owner->action, 77, 0);
+    BudgetText(COMPOUND_STRING("Bonus"), owner->bonus, 77, 9);
+    BudgetText(COMPOUND_STRING("Reaction"), owner->reaction, 77, 18);
+    if (hasFollower) {
+        Pane(sBoardStatusId, 0, 17, 70, 15, TEXT_COLOR_WHITE);
+        BoardText(sBoardStatusId, COMPOUND_STRING("Pikachu"), 3, 18, FALSE);
+        StringCopy(line, COMPOUND_STRING(""));
+        AppendHp(line, &b->units[ui->follower]);
+        /* Print the HP value directly; no extra "HP" needed in this narrow card. */
+        BoardText(sBoardStatusId, line, 42, 18, FALSE);
+    }
     CopyWindowToVram(sBoardStatusId, COPYWIN_GFX);
 
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
@@ -217,6 +239,11 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         if (roll) BoardText(sHudWindowId, roll, 54, 15, FALSE);
         BoardText(sHudWindowId, b->outcome == ALLIES_WIN ? COMPOUND_STRING("Victory") : COMPOUND_STRING("Defeat"), 7, 15, FALSE);
         BoardText(sHudWindowId, COMPOUND_STRING("A/B: Return to field"), 112, 15, FALSE);
+    } else if (ui->page == D20_PAGE_COMMAND_CONFIRM) {
+        Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, ui->commandUsesBonus ? COMPOUND_STRING("Pikachu: 1 Bonus") :
+                  COMPOUND_STRING("Pikachu: 1 Action"), 7, 15, FALSE);
+        BoardText(sHudWindowId, COMPOUND_STRING("A: Confirm  B: Back"), 119, 15, FALSE);
     } else if (ui->page == D20_PAGE_POTION_CONFIRM) {
         Pane(sHudWindowId, 0, 0, 105, 32, TEXT_COLOR_WHITE);
         Pane(sHudWindowId, 107, 0, 109, 32, TEXT_COLOR_WHITE);
@@ -232,12 +259,17 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         const u8 *hint = COMPOUND_STRING("A: Confirm   B: Back");
         if (ui->mode == D20_UI_MOVE_PREVIEW) {
             u8 cost = ui->dist[ui->cursorY][ui->cursorX];
-            StringCopy(line, cost == D20_UNREACHABLE ? COMPOUND_STRING("Tile blocked") : COMPOUND_STRING("Move: "));
+            StringCopy(line, cost != D20_UNREACHABLE ? COMPOUND_STRING("Move: ") :
+                ui->cursorX == actor->x && ui->cursorY == actor->y ? COMPOUND_STRING("Choose a tile") :
+                COMPOUND_STRING("Tile blocked"));
             if (cost != D20_UNREACHABLE) {
-                AppendNumber(line, cost); StringAppend(line, COMPOUND_STRING(" tiles"));
+                AppendNumber(line, cost); StringAppend(line, cost == 1 ? COMPOUND_STRING(" tile") : COMPOUND_STRING(" tiles"));
             }
         } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
-            StringCopy(line, COMPOUND_STRING("Strike Goblin   AC "));
+            StringCopy(line, controllingFollower ?
+                (ui->selectedMove == THUNDERBOLT ? COMPOUND_STRING("Thunderbolt  AC ") :
+                 COMPOUND_STRING("Quick Attack  AC ")) : hasFollower ?
+                COMPOUND_STRING("Strike Rocket   AC ") : COMPOUND_STRING("Strike Goblin   AC "));
             AppendNumber(line, target->ac);
         } else {
             StringCopy(line, COMPOUND_STRING("Heal 1d10 + 1 HP"));
@@ -245,10 +277,30 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
         BoardText(sHudWindowId, line, 7, 15, FALSE);
         BoardText(sHudWindowId, hint, 119, 15, FALSE);
+    } else if (ui->page == D20_PAGE_FOLLOWER) {
+        Pane(sHudWindowId, 0, 0, 103, 32, UI_TEAL);
+        Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, COMPOUND_STRING("Command: Pikachu"), 5, 0, TRUE);
+        StringCopy(line, COMPOUND_STRING("Move "));
+        AppendNumber(line, actor->movement);
+        StringAppend(line, COMPOUND_STRING("  Action "));
+        StringAppend(line, actor->action ? COMPOUND_STRING("1/1") : COMPOUND_STRING("0/1"));
+        BoardText(sHudWindowId, line, 5, 9, TRUE);
+        const u8 *roll = LastPlayerResult(ui, line);
+        BoardText(sHudWindowId, roll ? roll : COMPOUND_STRING("B: Back to Trainer"), 5, 18, TRUE);
+        const u8 top = ui->row >= 3 ? 1 : 0;
+        for (u8 i = top; i < top + 3; ++i) {
+            const bool8 enabled = i == 3 || (i == 0 ? actor->movement != 0 :
+                d20_attack_status(b, ui->actor, ui->target,
+                                  i == 1 ? THUNDERBOLT : QUICK_ATTACK) == D20_ATTACK_OK);
+            MenuRow(109, (i - top) * 9, 99, moves[i], ui->row == i, enabled);
+        }
+        BoardText(sHudWindowId, top ? COMPOUND_STRING("Up") : COMPOUND_STRING("Dn"), 204, 9, FALSE);
     } else if (ui->page == D20_PAGE_COMMANDS) {
         Pane(sHudWindowId, 0, 0, 91, 32, UI_TEAL);
         Pane(sHudWindowId, 93, 0, 123, 32, TEXT_COLOR_WHITE);
-        BoardText(sHudWindowId, COMPOUND_STRING("Fighter's turn"), 5, 0, TRUE);
+        BoardText(sHudWindowId, hasFollower ? COMPOUND_STRING("Trainer's turn") :
+                  COMPOUND_STRING("Fighter's turn"), 5, 0, TRUE);
         StringCopy(line, COMPOUND_STRING("Move "));
         AppendNumber(line, actor->movement);
         StringAppend(line, sTxtSlash);
@@ -275,14 +327,16 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         const bool8 bag = ui->page == D20_PAGE_ITEMS;
         StringCopy(potionLabel, COMPOUND_STRING("Healing Potion x"));
         AppendNumber(potionLabel, actor->healing_potions);
-        const u8 *const *labels = a ? action : z ? bonus : info ? inspect : items;
+        const u8 *const *labels = a ? (hasFollower ? followerAction : action) : z ? bonus : info ? inspect : items;
+        const D20UiReason command = hasFollower ? d20_ui_command_status(ui, b, z) : D20_UI_WHY_UNAVAILABLE;
         const u8 *title, *reason, *detail;
         u8 count = (a || z) ? 4 : 2;
         u8 top = ui->row >= 3 ? ui->row - 2 : 0;
         Pane(sHudWindowId, 0, 0, 103, 32, TEXT_COLOR_WHITE);
         Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
         title = a ? COMPOUND_STRING("Action") : z ? COMPOUND_STRING("Bonus action") :
-                info ? COMPOUND_STRING("Inspect Goblin") : COMPOUND_STRING("Items / Bag");
+                info ? (hasFollower ? COMPOUND_STRING("Inspect Rocket") :
+                        COMPOUND_STRING("Inspect Goblin")) : COMPOUND_STRING("Items / Bag");
         detail = COMPOUND_STRING("A: Select  B: Back");
         if (info && ui->row == 0) {
             StringCopy(line, COMPOUND_STRING("AC "));
@@ -293,6 +347,14 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
             detail = COMPOUND_STRING("Reactions not in demo");
         } else if (ui->row == count - 1) {
             reason = COMPOUND_STRING("Return to commands");
+        } else if (hasFollower && (a || z) && ui->row == 2) {
+            reason = command == D20_UI_WHY_USED ? COMPOUND_STRING("Already commanded") :
+                     command == D20_UI_WHY_NO_ACTION ? COMPOUND_STRING("Action spent") :
+                     command == D20_UI_WHY_NO_BONUS ? COMPOUND_STRING("Bonus spent") :
+                     command == D20_UI_WHY_NONE ? COMPOUND_STRING("Control Pikachu") :
+                     COMPOUND_STRING("Pikachu unavailable");
+            detail = command == D20_UI_WHY_USED ? COMPOUND_STRING("Select at no cost") :
+                     z ? COMPOUND_STRING("Cost: 1 bonus") : COMPOUND_STRING("Cost: 1 action");
         } else if (a && ui->row < 2) {
             reason = !actor->action ? COMPOUND_STRING("Action spent") :
                      ui->row == 1 ? COMPOUND_STRING("+Speed in tiles") :
@@ -322,8 +384,12 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
             const bool8 enabled = i == count - 1 || info ||
                 (a && (i == 0 ? strike == D20_ATTACK_OK : i == 1 && actor->action)) ||
                 (z && i == 0 && wind == D20_UI_WHY_NONE) ||
-                (bag && i == 0 && potion == D20_UI_WHY_NONE);
-            MenuRow(109, (i - top) * 9, 99, labels[i], ui->row == i, enabled);
+                (bag && i == 0 && potion == D20_UI_WHY_NONE) ||
+                ((a || z) && i == 2 && (command == D20_UI_WHY_NONE || command == D20_UI_WHY_USED));
+            const u8 *label = info && i == 0 ? foeName : labels[i];
+            if ((a || z) && i == 2 && command == D20_UI_WHY_USED)
+                label = COMPOUND_STRING("Select Pikachu");
+            MenuRow(109, (i - top) * 9, 99, label, ui->row == i, enabled);
         }
         if (count > 3)
             BoardText(sHudWindowId, top ? COMPOUND_STRING("Up") : COMPOUND_STRING("Dn"), 204, 9, FALSE);
@@ -349,7 +415,7 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     rocket = &battle->units[sEnemyId];
     actor = d20_actor(battle);
 
-    if (pokemon == NULL) return;
+    if (pokemon == NULL || sBorrowedBoardWindow) return;
 #ifdef POKEDND_NATIVE_FOLLOWER
     /* The test keeps the proven Rocket controls, but not the debug-sized HUD
      * that could cover Pikachu or the opposing actor on the field. */
@@ -489,14 +555,14 @@ static bool8 HudWindowOwnsTiles(u32 id)
     return TRUE;
 }
 
-bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy)
+bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy, bool8 battleMenu)
 {
     u32 id;
     if (sHudOpen || battle == NULL)
         return FALSE;
     sHudWindowId = WINDOW_NONE;
     sBoardStatusId = WINDOW_NONE;
-    sBorrowedBoardWindow = pokemon < 0;
+    sBorrowedBoardWindow = battleMenu;
     if (sBorrowedBoardWindow) {
         /* Field admission already excludes active dialog/scripts. Own only the
          * pixels of the verified stock idle dialogue window; don't free it. */
@@ -538,7 +604,7 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
     sHudOpen = TRUE;
     StringCopy(sHudMessage, pokemon < 0 ? sTxtFgBegin : sTxtBegin);
     PutWindowTilemap(sHudWindowId);
-    if (pokemon >= 0) PokeDnD_HudRedraw(battle);
+    if (!battleMenu) PokeDnD_HudRedraw(battle);
     else FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     CopyWindowToVram(sHudWindowId, COPYWIN_FULL);
     return TRUE;

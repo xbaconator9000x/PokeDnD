@@ -68,7 +68,8 @@ typedef enum {
     D20_UI_EVENT_NONE, D20_UI_EVENT_CURSOR, D20_UI_EVENT_PREVIEW_MOVE,
     D20_UI_EVENT_PREVIEW_ATTACK, D20_UI_EVENT_CANCELLED, D20_UI_EVENT_MOVED,
     D20_UI_EVENT_ATTACKED, D20_UI_EVENT_DASHED, D20_UI_EVENT_ENDED_TURN,
-    D20_UI_EVENT_REJECTED, D20_UI_EVENT_BONUS, D20_UI_EVENT_INSPECT, D20_UI_EVENT_POTION
+    D20_UI_EVENT_REJECTED, D20_UI_EVENT_BONUS, D20_UI_EVENT_INSPECT, D20_UI_EVENT_POTION,
+    D20_UI_EVENT_COMMAND, D20_UI_EVENT_FOLLOWER_SELECTED, D20_UI_EVENT_TRAINER_SELECTED
 } D20UiEvent;
 typedef enum {
     D20_UI_WHY_NONE, D20_UI_WHY_NOT_TURN, D20_UI_WHY_NO_MOVEMENT,
@@ -77,7 +78,8 @@ typedef enum {
 } D20UiReason;
 typedef struct {
     uint8_t mode, item, cursorX, cursorY, reachCount;
-    int8_t actor, target;
+    int8_t actor, target, owner, follower;
+    uint8_t selectedMove, commandUsesBonus;
     uint8_t reason;
     uint8_t page, command, row, windUsed, healed;
     uint8_t spentMovement, spentAction; /* last confirmed action only */
@@ -85,15 +87,18 @@ typedef struct {
     uint8_t dist[D20_H][D20_W];         /* move preview costs */
 } D20Ui;
 void d20_ui_init(D20Ui *ui, int actor, int target);
+void d20_ui_set_follower(D20Ui *ui, int follower);
 /* Menu back to its start-of-turn state; keeps no preview. */
 void d20_ui_new_turn(D20Ui *ui);
 D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key);
 typedef enum { D20_PAGE_COMMANDS, D20_PAGE_ACTION, D20_PAGE_BONUS,
-               D20_PAGE_ITEMS, D20_PAGE_INSPECT, D20_PAGE_WIND_CONFIRM, D20_PAGE_POTION_CONFIRM } D20UiPage;
+               D20_PAGE_ITEMS, D20_PAGE_INSPECT, D20_PAGE_WIND_CONFIRM, D20_PAGE_POTION_CONFIRM,
+               D20_PAGE_COMMAND_CONFIRM, D20_PAGE_FOLLOWER } D20UiPage;
 /* Fixed row-major 2-column command grid; submenus do not mutate battle. */
 typedef enum { D20_CMD_ACTION, D20_CMD_BONUS, D20_CMD_MOVE,
                D20_CMD_ITEMS, D20_CMD_INSPECT, D20_CMD_END } D20UiCommand;
 D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key);
 D20UiReason d20_ui_potion_status(const D20Ui *ui, const D20Battle *b);
 D20UiReason d20_ui_wind_status(const D20Ui *ui, const D20Battle *b);
+D20UiReason d20_ui_command_status(const D20Ui *ui, const D20Battle *b, bool bonus);
 #endif

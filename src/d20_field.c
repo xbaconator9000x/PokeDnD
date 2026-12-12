@@ -203,8 +203,14 @@ void d20_ui_init(D20Ui *ui, int actor, int target)
 {
     if (!ui) return;
     memset(ui, 0, sizeof(*ui));
-    ui->actor = (int8_t)actor; ui->target = (int8_t)target;
+    ui->owner = ui->actor = (int8_t)actor; ui->target = (int8_t)target;
+    ui->follower = -1;
     d20_ui_new_turn(ui);
+}
+void d20_ui_set_follower(D20Ui *ui, int follower)
+{
+    if (ui && follower >= 0 && follower < D20_MAX && follower != ui->owner && follower != ui->target)
+        ui->follower = (int8_t)follower;
 }
 static D20UiEvent reject(D20Ui *ui, D20UiReason why)
 {
@@ -331,15 +337,96 @@ D20UiReason d20_ui_potion_status(const D20Ui *ui, const D20Battle *b)
     return u->hp >= u->max_hp ? D20_UI_WHY_FULL_HP : D20_UI_WHY_NONE;
 }
 
+D20UiReason d20_ui_command_status(const D20Ui *ui, const D20Battle *b, bool bonus)
+{
+    if (!ui || !b || ui->owner < 0 || ui->owner >= b->count ||
+        ui->owner != d20_current(b) || ui->owner != d20_actor(b) ||
+        b->units[ui->owner].role != HUMAN || b->units[ui->owner].hp <= 0)
+        return D20_UI_WHY_NOT_TURN;
+    if (ui->follower < 0 || ui->follower >= b->count)
+        return D20_UI_WHY_UNAVAILABLE;
+    const D20Unit *owner = &b->units[ui->owner], *p = &b->units[ui->follower];
+    if (!p->deployed || p->hp <= 0 || p->ready_round > b->round ||
+        p->owner != ui->owner || p->role != POKEMON)
+        return D20_UI_WHY_UNAVAILABLE;
+    if (p->commanded) return D20_UI_WHY_USED;
+    if (bonus && !owner->bonus) return D20_UI_WHY_NO_BONUS;
+    if (!bonus && !owner->action) return D20_UI_WHY_NO_ACTION;
+    return D20_UI_WHY_NONE;
+}
+
+static D20UiEvent follower_press(D20Ui *ui, D20Battle *b, D20UiKey key)
+{
+    if (ui->mode == D20_UI_MOVE_PREVIEW) return ui_move(ui, b, key);
+    if (ui->mode == D20_UI_ATTACK_PREVIEW) {
+        if (key == D20_UI_KEY_B) {
+            ui->mode = D20_UI_MENU;
+            return D20_UI_EVENT_CANCELLED;
+        }
+        if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+        D20Move move = (D20Move)ui->selectedMove;
+        D20AttackStatus status = d20_attack_status(b, ui->actor, ui->target, move);
+        if (status != D20_ATTACK_OK) return reject(ui, attack_reason(status));
+        ui->attack = d20_attack(b, ui->actor, ui->target, move);
+        if (!ui->attack.legal) return reject(ui, D20_UI_WHY_NOT_TURN);
+        ui->spentAction = 1;
+        ui->mode = D20_UI_MENU;
+        ui->row = 3; /* Return to trainer after the move resolves. */
+        ui->item = D20_UI_ITEM_END;
+        return D20_UI_EVENT_ATTACKED;
+    }
+    if (key == D20_UI_KEY_UP || key == D20_UI_KEY_DOWN) {
+        ui->row = (ui->row + (key == D20_UI_KEY_UP ? 3 : 1)) % 4;
+        return D20_UI_EVENT_CURSOR;
+    }
+    if (key == D20_UI_KEY_B || (key == D20_UI_KEY_A && ui->row == 3)) {
+        if (!d20_select(b, ui->owner)) return reject(ui, D20_UI_WHY_NOT_TURN);
+        ui->actor = ui->owner;
+        ui->page = D20_PAGE_COMMANDS;
+        return D20_UI_EVENT_TRAINER_SELECTED;
+    }
+    if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+    if (ui->row == 0) {
+        ui->item = D20_UI_ITEM_MOVE;
+        return ui_menu(ui, b, key);
+    }
+    D20Move move = ui->row == 1 ? THUNDERBOLT : QUICK_ATTACK;
+    D20AttackStatus status = d20_attack_status(b, ui->actor, ui->target, move);
+    if (status != D20_ATTACK_OK) return reject(ui, attack_reason(status));
+    ui->selectedMove = move;
+    ui->mode = D20_UI_ATTACK_PREVIEW;
+    return D20_UI_EVENT_PREVIEW_ATTACK;
+}
+
 D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
 {
     if (!ui || !b || key == D20_UI_KEY_NONE) return D20_UI_EVENT_NONE;
     if (ui->actor < 0 || ui->actor >= b->count || ui->target < 0 ||
         ui->target >= b->count || b->outcome != FIGHTING ||
-        d20_current(b) != ui->actor || d20_actor(b) != ui->actor)
+        d20_current(b) != ui->owner || d20_actor(b) != ui->actor)
         return reject(ui, D20_UI_WHY_NOT_TURN);
     ui->reason = D20_UI_WHY_NONE;
     ui->spentAction = ui->spentMovement = ui->healed = 0;
+    if (ui->page == D20_PAGE_FOLLOWER && ui->actor == ui->follower)
+        return follower_press(ui, b, key);
+    if (ui->actor != ui->owner) return reject(ui, D20_UI_WHY_NOT_TURN);
+    if (ui->page == D20_PAGE_COMMAND_CONFIRM) {
+        const bool bonus = ui->commandUsesBonus;
+        if (key == D20_UI_KEY_B) {
+            ui->page = bonus ? D20_PAGE_BONUS : D20_PAGE_ACTION;
+            return D20_UI_EVENT_CANCELLED;
+        }
+        if (key != D20_UI_KEY_A) return D20_UI_EVENT_NONE;
+        D20UiReason why = d20_ui_command_status(ui, b, bonus);
+        if (why != D20_UI_WHY_NONE) return reject(ui, why);
+        if (!d20_command(b, ui->owner, ui->follower, bonus))
+            return reject(ui, D20_UI_WHY_UNAVAILABLE);
+        ui->spentAction = !bonus;
+        ui->actor = ui->follower;
+        ui->page = D20_PAGE_FOLLOWER;
+        ui->row = 0;
+        return D20_UI_EVENT_COMMAND;
+    }
     if (ui->mode != D20_UI_MENU) {
         D20UiEvent e = d20_ui_press(ui, b, key);
         if (e == D20_UI_EVENT_MOVED) ui->command = D20_CMD_ACTION;
@@ -392,6 +479,21 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         if (ui->row == count - 1) {
             ui->page = D20_PAGE_COMMANDS;
             return D20_UI_EVENT_CANCELLED;
+        }
+        if (ui->follower >= 0 && ui->row == 2 &&
+            (ui->page == D20_PAGE_ACTION || ui->page == D20_PAGE_BONUS)) {
+            const bool bonus = ui->page == D20_PAGE_BONUS;
+            D20UiReason why = d20_ui_command_status(ui, b, bonus);
+            if (why == D20_UI_WHY_USED && d20_select(b, ui->follower)) {
+                ui->actor = ui->follower;
+                ui->page = D20_PAGE_FOLLOWER;
+                ui->row = 0;
+                return D20_UI_EVENT_FOLLOWER_SELECTED;
+            }
+            if (why != D20_UI_WHY_NONE) return reject(ui, why);
+            ui->commandUsesBonus = bonus;
+            ui->page = D20_PAGE_COMMAND_CONFIRM;
+            return D20_UI_EVENT_CURSOR;
         }
         if (ui->page == D20_PAGE_ACTION && ui->row < 2) {
             ui->item = ui->row == 0 ? D20_UI_ITEM_ATTACK : D20_UI_ITEM_DASH;
