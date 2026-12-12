@@ -1,0 +1,483 @@
+#include "d20_field.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static int checks;
+#define CHECK(x) do { checks++; assert(x); } while (0)
+typedef struct {int minx,maxx,miny,maxy,wallx,wally,calls;} FakeMap;
+static bool blocked(int x,int y,void *context)
+{
+    FakeMap *f=(FakeMap *)context;
+    f->calls++;
+    return x<f->minx||x>f->maxx||y<f->miny||y>f->maxy||(x==f->wallx&&y==f->wally);
+}
+static FakeMap open_map(void)
+{
+    FakeMap f={0,100,0,100,-999,-999,0};
+    return f;
+}
+static void test_world_projection(void)
+{
+    D20Battle b; D20FieldProjection p;
+    FakeMap f=open_map(); int wx,wy,x,y;
+    f.wallx=42;f.wally=25;
+    d20_init(&b,1);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(f.calls==D20_W*D20_H);
+    CHECK(p.originX==35&&p.originY==21);
+    CHECK(b.map[4][7]=='#');
+    CHECK(d20_field_to_world(&p,5,4,&wx,&wy));
+    CHECK(wx==40&&wy==25);
+    CHECK(d20_field_to_local(&p,wx,wy,&x,&y));
+    CHECK(x==5&&y==4);
+    CHECK(!d20_field_to_local(&p,99,99,&x,&y));
+    CHECK(!d20_field_to_world(&p,-1,4,&wx,&wy));
+    CHECK(!d20_field_project(&b,&p,40,25,NULL,&f));
+}
+static void test_boundaries_and_fail_closed(void)
+{
+    D20Battle b; D20FieldProjection p; FakeMap f=open_map();
+    d20_init(&b,2); f.maxx=7;f.maxy=7;
+    CHECK(d20_field_project(&b,&p,2,2,blocked,&f));
+    CHECK(b.map[0][0]=='#');
+    f=open_map();f.wallx=40;f.wally=25;
+    CHECK(!d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(b.map[4][5]=='#');
+}
+static void test_encounter(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e;FakeMap f=open_map();
+    d20_init(&b,2026);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_demo(&b,&p,&e));
+    CHECK(e.human==0&&e.pokemon==1&&e.enemy==2);
+    CHECK(!b.units[e.pokemon].deployed && b.units[e.pokemon].owner==e.human);
+    CHECK(b.units[e.enemy].team==1);
+    CHECK(d20_los(&b,b.units[e.human].x,b.units[e.human].y,
+                     b.units[e.enemy].x,b.units[e.enemy].y));
+    CHECK(d20_start(&b));
+    CHECK(!d20_field_spawn_demo(&b,&p,&e));
+    CHECK(!d20_field_project(&b,&p,40,25,blocked,&f));
+}
+static void test_trapped(void)
+{
+    D20Battle b;D20FieldProjection p;D20FieldEncounter e;FakeMap f=open_map();
+    d20_init(&b,9);
+    f.minx=f.maxx=40;f.miny=f.maxy=25;
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_demo(&b,&p,&e));
+    CHECK(b.count==0);
+}
+static void test_existing_actor_encounter(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e;
+    FakeMap f=open_map();
+    f.wallx=41; f.wally=25;
+    d20_init(&b,12);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_existing(&b,&p,&e,42,25));
+    CHECK(b.count==0);
+    CHECK(!d20_field_spawn_existing(&b,&p,&e,40,25));
+    CHECK(b.count==0);
+    CHECK(d20_field_spawn_existing(&b,&p,&e,41,25));
+    CHECK(b.count==3);
+    CHECK(b.units[e.enemy].x==6&&b.units[e.enemy].y==4);
+    CHECK(b.map[4][6]=='.');
+    CHECK(!d20_field_spawn_existing(&b,&p,&e,41,25));
+    CHECK(d20_start(&b));
+}
+static void no_pokemon(const D20Battle *b, const D20FieldEncounter *e)
+{
+    CHECK(b->count==2 && e->pokemon==-1);
+    for(int i=0;i<b->count;i++) CHECK(b->units[i].role!=POKEMON);
+}
+static void test_human_fixture_win(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; D20FieldReport r={0};
+    D20FieldReturn out; FakeMap f=open_map(); int wx,wy;
+    d20_init(&b,0xF17E);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_WIN));
+    no_pokemon(&b,&e);
+    CHECK(b.map[4][7]=='#'&&b.map[3][7]=='#'&&b.map[5][7]=='#');
+    CHECK(d20_engagement_distance(&b,e.human,e.enemy)==6);
+    CHECK(d20_start(&b));
+    CHECK(!d20_field_finish(&b,&p,&e,&out));
+    CHECK(d20_field_run(&b,60,&r));
+    CHECK(r.ally_turns>=1 && r.enemy_turns>=1 && r.turns==r.ally_turns+r.enemy_turns);
+    CHECK(r.ally_moved>=4 && r.enemy_moved>=1 && r.attacks>=1);
+    CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0 && b.units[e.human].hp>0);
+    CHECK(d20_current(&b)==-1);
+    CHECK(d20_field_finish(&b,&p,&e,&out));
+    CHECK(out.outcome==ALLIES_WIN && out.hero_alive && !out.foe_alive);
+    CHECK(out.hero_world_x==40 && out.hero_world_y==25);
+    CHECK(d20_field_to_world(&p,b.units[e.enemy].x,b.units[e.enemy].y,&wx,&wy));
+    CHECK(out.foe_world_x==wx && out.foe_world_y==wy);
+}
+static void test_human_fixture_lose(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; D20FieldReport r={0};
+    D20FieldReturn out; FakeMap f=open_map();
+    d20_init(&b,0xBAD);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+    no_pokemon(&b,&e);
+    CHECK(b.units[e.human].hp==1 && b.units[e.enemy].hp==100);
+    CHECK(d20_start(&b));
+    CHECK(d20_field_run(&b,12,&r));
+    CHECK(r.turns<=12 && r.enemy_turns>=1 && r.enemy_turns<=6);
+    CHECK(r.enemy_moved>=1 && r.attacks>=1);
+    CHECK(b.outcome==ENEMIES_WIN && b.units[e.human].hp==0 && b.units[e.enemy].hp==100);
+    CHECK(d20_field_finish(&b,&p,&e,&out));
+    CHECK(out.outcome==ENEMIES_WIN && !out.hero_alive && out.foe_alive);
+    CHECK(out.hero_world_x==40 && out.hero_world_y==25);
+}
+static void test_human_fixture_rejects(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; FakeMap f=open_map();
+    d20_init(&b,3); f.wallx=42; f.wally=25;
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_WIN));
+    CHECK(b.count==0);
+    f=open_map(); d20_init(&b,3);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,(D20FieldFixture)7));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+}
+static void test_existing_human_encounter(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e;
+    FakeMap f=open_map(); D20FieldReport r={0}; D20FieldReturn out;
+    f.wallx=41; f.wally=25;
+    d20_init(&b,0xF17E);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_existing_human(&b,&p,&e,42,25));
+    CHECK(!d20_field_spawn_existing_human(&b,&p,&e,40,25));
+    CHECK(b.count==0);
+    CHECK(d20_field_spawn_existing_human(&b,&p,&e,41,25));
+    no_pokemon(&b,&e);
+    CHECK(b.units[e.human].hp==26 && b.units[e.enemy].hp==7);
+    CHECK(b.units[e.enemy].x==6 && b.units[e.enemy].y==4 && b.map[4][6]=='.');
+    CHECK(d20_start(&b));
+    CHECK(d20_field_run(&b,60,&r));
+    CHECK(b.outcome==ALLIES_WIN && d20_field_finish(&b,&p,&e,&out));
+    CHECK(out.hero_alive && !out.foe_alive);
+    CHECK(!d20_field_spawn_existing_human(&b,&p,&e,41,25));
+}
+static bool same_state(const D20Battle *a, const D20Battle *b)
+{
+    return memcmp(a, b, sizeof(*a)) == 0;
+}
+static void ui_setup(D20Battle *b, D20FieldEncounter *e, D20Ui *ui, int seed)
+{
+    D20FieldProjection p; FakeMap f=open_map();
+    f.wallx=41; f.wally=25;
+    d20_init(b,(uint32_t)seed);
+    CHECK(d20_field_project(b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_existing_human(b,&p,e,41,25));
+    CHECK(d20_start(b));
+    while (d20_current(b)!=e->human) CHECK(d20_next(b));
+    d20_ui_init(ui,e->human,e->enemy);
+}
+static void test_ui_preview_cancel_and_confirm(void)
+{
+    D20Battle b,before; D20FieldEncounter e; D20Ui ui; D20Unit *h; int x,y,reach;
+    ui_setup(&b,&e,&ui,7);
+    h=&b.units[e.human]; x=h->x; y=h->y;
+    CHECK(h->movement==6 && h->action==1 && ui.mode==D20_UI_MENU && ui.item==D20_UI_ITEM_MOVE);
+    /* Previewing and cancelling Move is free: the whole battle is bit-identical. */
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    CHECK(ui.mode==D20_UI_MOVE_PREVIEW && ui.reachCount>0 && ui.cursorX==x && ui.cursorY==y);
+    CHECK(ui.dist[y][x]==D20_UNREACHABLE && ui.dist[y+1][x]==1 && ui.dist[y+2][x]==2);
+    CHECK(ui.dist[y][x+1]==D20_UNREACHABLE); /* Goblin's neighbour: not reachable through it */
+    CHECK(same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR && ui.cursorY==y+1);
+    CHECK(same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    CHECK(ui.mode==D20_UI_MENU && same_state(&b,&before));
+    /* Attack preview likewise spends nothing and rolls no dice. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_RIGHT)==D20_UI_EVENT_CURSOR && ui.item==D20_UI_ITEM_ATTACK);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_ATTACK);
+    before=b; /* menu cursor is UI state; the battle itself must not move */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b,&before) && h->action==1 && b.units[e.enemy].hp==7);
+    /* Confirming a move spends exactly the previewed path cost, not the Action. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_LEFT)==D20_UI_EVENT_CURSOR && ui.item==D20_UI_ITEM_MOVE);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    reach=ui.reachCount;
+    CHECK(reach>0);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_DOWN)==D20_UI_EVENT_CURSOR);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_LEFT)==D20_UI_EVENT_CURSOR);
+    CHECK(ui.dist[ui.cursorY][ui.cursorX]==3);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_MOVED);
+    CHECK(h->x==x-1 && h->y==y+2 && h->movement==3 && h->action==1);
+    CHECK(ui.spentMovement==3 && ui.spentAction==0 && ui.mode==D20_UI_MENU);
+    /* Walk back adjacent, then confirm an attack: Action spent, movement kept. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_NONE);
+    CHECK(ui.item==D20_UI_ITEM_ATTACK);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_OUT_OF_RANGE);
+    CHECK(h->action==1 && h->movement==3);
+}
+static void test_ui_rejections_spend_nothing(void)
+{
+    D20Battle b,before; D20FieldEncounter e; D20Ui ui; D20Unit *h;
+    ui_setup(&b,&e,&ui,9);
+    h=&b.units[e.human];
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_MOVE);
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED); /* own tile */
+    CHECK(ui.mode==D20_UI_MOVE_PREVIEW && ui.reason==D20_UI_WHY_UNREACHABLE && same_state(&b,&before));
+    /* The Goblin's own tile can never be entered. */
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_RIGHT)==D20_UI_EVENT_CURSOR);
+    CHECK(ui.cursorX==b.units[e.enemy].x && ui.cursorY==b.units[e.enemy].y);
+    CHECK(ui.dist[ui.cursorY][ui.cursorX]==D20_UNREACHABLE);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && same_state(&b,&before));
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_B)==D20_UI_EVENT_CANCELLED);
+    /* Dash spends the Action for movement; a second Dash is refused for free. */
+    ui.item=D20_UI_ITEM_DASH;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_DASHED);
+    CHECK(h->action==0 && h->movement==12);
+    before=b; ui.item=D20_UI_ITEM_DASH;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && same_state(&b,&before));
+    ui.item=D20_UI_ITEM_ATTACK;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_NO_ACTION);
+    CHECK(same_state(&b,&before));
+    /* End Turn hands the initiative on; the menu refuses input off-turn. */
+    ui.item=D20_UI_ITEM_END;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_ENDED_TURN);
+    CHECK(d20_current(&b)!=e.human && ui.item==D20_UI_ITEM_MOVE);
+    before=b;
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED && ui.reason==D20_UI_WHY_NOT_TURN);
+    CHECK(same_state(&b,&before));
+}
+static void test_ui_victory_through_menu(void)
+{
+    D20Battle b; D20FieldEncounter e; D20Ui ui; int turns=0;
+    ui_setup(&b,&e,&ui,0xF17E);
+    while (b.outcome==FIGHTING && turns++<40) {
+        if (d20_current(&b)!=e.human) { CHECK(d20_next(&b)); continue; }
+        d20_ui_new_turn(&ui);
+        ui.item=D20_UI_ITEM_ATTACK;
+        if (d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_PREVIEW_ATTACK) {
+            D20UiEvent ev=d20_ui_press(&ui,&b,D20_UI_KEY_A);
+            CHECK(ev==D20_UI_EVENT_ATTACKED && ui.attack.legal && b.units[e.human].action==0);
+        }
+        if (b.outcome==FIGHTING) {
+            ui.item=D20_UI_ITEM_END;
+            CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_ENDED_TURN);
+        }
+    }
+    CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
+    CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
+}
+static void test_battle_menu_resources(void)
+{
+    D20Battle b, before;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b, &e, &ui, 7);
+    b.units[e.enemy].hp = b.units[e.enemy].max_hp = 50;
+    D20Unit *h = &b.units[e.human];
+#define PRESS(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(PRESS(UP) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_ACTION);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ACTION);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_PREVIEW_ATTACK);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_ACTION);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_PREVIEW_ATTACK);
+    CHECK(PRESS(A) == D20_UI_EVENT_ATTACKED && h->action == 0 && h->bonus == 1);
+    CHECK(PRESS(DOWN) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_BONUS);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_FULL_HP && same_state(&b, &before));
+    h->hp -= 3;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_WIND_CONFIRM);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_BONUS);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_BONUS);
+    CHECK(ui.healed >= 2 && ui.healed <= 3 && h->hp == before.units[e.human].hp + ui.healed);
+    CHECK(h->bonus == 0 && h->action == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
+    CHECK(PRESS(UP) == D20_UI_EVENT_CURSOR && PRESS(LEFT) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_INSPECT);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_INSPECT && PRESS(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(RIGHT) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(h->action == 1 && h->bonus == 1 && h->reaction == 1 && ui.windUsed);
+    CHECK(d20_ui_wind_status(&ui, &b) == D20_UI_WHY_USED);
+#undef PRESS
+}
+static void test_healing_potion(void)
+{
+    D20Battle b, before, rolls;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b,&e,&ui,7);
+    D20Unit *h = &b.units[e.human];
+#define PRESS(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(h->healing_potions == 1 && !ui.windUsed);
+    CHECK(PRESS(RIGHT) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_ITEMS);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ITEMS);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_FULL_HP);
+    CHECK(same_state(&b, &before));
+    h->hp -= 12;
+    h->bonus = 0;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_NO_BONUS);
+    CHECK(same_state(&b, &before));
+    h->bonus = 1;
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_POTION_CONFIRM);
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_ITEMS);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && same_state(&b, &before));
+    rolls = before;
+    int expected = d20_roll(&rolls, 4) + 2;
+    expected += d20_roll(&rolls, 4);
+    CHECK(PRESS(A) == D20_UI_EVENT_POTION && ui.healed == expected);
+    CHECK(h->hp == before.units[e.human].hp + expected && h->healing_potions == 0);
+    CHECK(h->action == 1 && h->bonus == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
+    CHECK(b.rng == rolls.rng && !ui.windUsed);
+    CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_ITEMS);
+    before = b;
+    CHECK(PRESS(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_NO_STOCK);
+    CHECK(same_state(&b, &before));
+    CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(PRESS(DOWN) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(h->healing_potions == 0 && h->bonus == 1 && !ui.windUsed);
+    CHECK(d20_ui_wind_status(&ui,&b) == D20_UI_WHY_NONE);
+#undef PRESS
+}
+static void test_follower_battle_menu(bool use_bonus)
+{
+    D20Battle b, before; D20FieldProjection projection; D20FieldEncounter e;
+    FakeMap f = open_map();
+    D20Ui ui;
+    d20_init(&b, 92);
+    f.wallx = 41; f.wally = 25;
+    CHECK(d20_field_project(&b, &projection, 40, 25, blocked, &f));
+    CHECK(d20_field_spawn_existing(&b, &projection, &e, 41, 25));
+    D20Unit *owner = &b.units[e.human], *pk = &b.units[e.pokemon];
+    pk->deployed = 1;
+    pk->x = owner->x;
+    pk->y = owner->y + 1;
+    b.units[e.enemy].stats[DEX] = 1;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    d20_ui_init(&ui, e.human, e.enemy);
+    const D20Move loadout[] = {THUNDERBOLT, QUICK_ATTACK};
+    d20_ui_set_follower(&ui, e.pokemon, loadout, 2);
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR);
+    if (use_bonus) CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    uint8_t *pool = use_bonus ? &owner->bonus : &owner->action;
+    *pool = 0;
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_REJECTED);
+    CHECK(ui.reason == (use_bonus ? D20_UI_WHY_NO_BONUS : D20_UI_WHY_NO_ACTION));
+    CHECK(same_state(&b, &before));
+    *pool = 1;
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && ui.page == D20_PAGE_COMMAND_CONFIRM);
+    CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_COMMAND && d20_actor(&b) == e.pokemon);
+    CHECK(*pool == 0 && (use_bonus ? owner->action : owner->bonus) == 1 && owner->reaction == 1);
+    CHECK(ui.page == D20_PAGE_FOLLOWER && pk->commanded && pk->action);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_MOVE);
+    CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR && MENU(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_MOVE && MENU(RIGHT) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_MOVED && pk->x == before.units[e.pokemon].x + 1);
+    CHECK(pk->movement + 1 == before.units[e.pokemon].movement);
+    CHECK(owner->x == before.units[e.human].x && owner->y == before.units[e.human].y);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(pk->action == 0 && owner->action == before.units[e.human].action);
+    CHECK(MENU(B) == D20_UI_EVENT_TRAINER_SELECTED && d20_actor(&b) == e.human);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_FOLLOWER_SELECTED && pk->action == 0);
+    CHECK(*pool == 0 && (use_bonus ? owner->action : owner->bonus) == 1);
+    CHECK(MENU(B) == D20_UI_EVENT_TRAINER_SELECTED);
+    ui.command = D20_CMD_END;
+    CHECK(MENU(A) == D20_UI_EVENT_ENDED_TURN);
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    CHECK(!pk->commanded && owner->bonus && owner->action);
+#undef MENU
+}
+static void test_exact_follower_move_rows(void)
+{
+    D20Battle b, before;
+    D20FieldProjection projection;
+    D20FieldEncounter e;
+    FakeMap f = open_map();
+    D20Ui ui;
+    d20_init(&b, 92);
+    f.wallx = 41; f.wally = 25;
+    CHECK(d20_field_project(&b, &projection, 40, 25, blocked, &f));
+    CHECK(d20_field_spawn_existing(&b, &projection, &e, 41, 25));
+    D20Unit *owner = &b.units[e.human], *pk = &b.units[e.pokemon];
+    pk->deployed = 1;
+    pk->x = owner->x + 1;
+    pk->y = owner->y + 1;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    d20_ui_init(&ui, e.human, e.enemy);
+    const D20Move loadout[] = {TACKLE, (D20Move)55, TACKLE};
+    d20_ui_set_follower(&ui, e.pokemon, loadout, 3);
+    CHECK(ui.followerMoveCount == 1 && ui.followerMoves[0] == TACKLE);
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && MENU(A) == D20_UI_EVENT_COMMAND);
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && ui.row == 2);
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && ui.row == 1);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && ui.selectedMove == TACKLE);
+    CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&before, &b));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(!pk->action && ui.row == 2);
+    CHECK(MENU(A) == D20_UI_EVENT_TRAINER_SELECTED);
+    d20_ui_set_follower(&ui, e.pokemon, NULL, 0);
+    CHECK(ui.followerMoveCount == 0);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_FOLLOWER_SELECTED && ui.row == 0);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && ui.row == 1);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_TRAINER_SELECTED);
+    CHECK(before.rng == b.rng && before.units[e.human].action == owner->action);
+#undef MENU
+}
+
+int main(void)
+{
+    test_world_projection();test_boundaries_and_fail_closed();
+    test_encounter();test_trapped();test_existing_actor_encounter();
+    printf("PASS: overworld map adapter (%d assertions, 5 scenarios)\n",checks);
+    test_human_fixture_win();test_human_fixture_lose();test_human_fixture_rejects();
+    test_existing_human_encounter();
+    printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
+    test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
+    test_ui_victory_through_menu();test_battle_menu_resources();test_healing_potion();
+    printf("PASS: tactical action menu preview, cancel and confirm\n");
+    test_follower_battle_menu(false);test_follower_battle_menu(true);
+    test_exact_follower_move_rows();
+    printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
+    return 0;
+}
