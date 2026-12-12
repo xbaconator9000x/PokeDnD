@@ -198,6 +198,31 @@ def authored_replay_map(original: str) -> str:
     return json.dumps(data, indent=2) + "\n"
 
 
+def authored_fighter_goblin_map(original: str) -> str:
+    """Append the separate Pokemon-free Goblin after the authored Rocket.
+
+    It becomes local ID 6 and is only reachable through the replay-only
+    adapter path; the Rocket event and every upstream event stay untouched.
+    """
+    data = json.loads(original)
+    if data.get("id") != "MAP_OLDALE_TOWN":
+        raise RuntimeError("Unexpected replay map identity")
+    objects = data["object_events"]
+    if len(objects) != 5 or objects[4].get("graphics_id") != "OBJ_EVENT_GFX_ROCKET_M":
+        raise RuntimeError("Authored Rocket must precede the Goblin fixture")
+    x, y = 10, 11
+    for kind in ("object_events", "warp_events", "coord_events", "bg_events"):
+        if any(e.get("x") == x and e.get("y") == y for e in data.get(kind, [])):
+            raise RuntimeError("Replay Goblin location conflicts with existing map event")
+    objects.append({
+        "graphics_id": "OBJ_EVENT_GFX_BUG_CATCHER", "x": x, "y": y,
+        "elevation": 3, "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+        "movement_range_x": 0, "movement_range_y": 0,
+        "trainer_type": "TRAINER_TYPE_NONE", "trainer_sight_or_berry_tree_id": "0",
+        "script": "0", "flag": "0",
+    })
+    return json.dumps(data, indent=2) + "\n"
+
 def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False):
     upstream = upstream.resolve()
     sha = subprocess.check_output(["git", "-C", str(upstream),
@@ -258,7 +283,8 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
         replay_modified = replay_original.replace(original_warp, replay_warp, 1)
     replay_map = upstream / "data/maps/OldaleTown/map.json"
     if field_replay:
-        map_modified = authored_replay_map(replay_map.read_text(encoding="utf-8"))
+        map_modified = authored_fighter_goblin_map(
+            authored_replay_map(replay_map.read_text(encoding="utf-8")))
     # Heap accounting is required by both native ELF audit paths.
     heap_target = upstream / "src/malloc.c"
     heap_modified = instrument_heap(heap_target.read_text(encoding="utf-8"))

@@ -75,6 +75,67 @@ sleep 2; snap 03-after-title-select
 sleep 10; snap 04-world-candidate
 # Run the authored encounter in a separate cold emulator session.
 # No debug battle, dynamic allocation chord, or inherited reset state.
+if [ "${3:-debug}" = "fighter-goblin" ]; then
+  # Pokemon-free Fighter vs Goblin: every transition is a real key press into
+  # the running ROM; EWRAM is only sampled, never written or warped.
+  fg_outcome() {
+    python3 - "$OUT/runtime-probe.csv" <<'FGOUT'
+import csv,sys
+with open(sys.argv[1],newline="") as f:
+    print(list(csv.DictReader(f))[-1]["last_outcome"])
+FGOUT
+  }
+  fg_moved() {
+    python3 - "$OUT/runtime-probe.csv" <<'FGMOVE'
+import csv,sys
+with open(sys.argv[1],newline="") as f:
+    raise SystemExit(0 if int(list(csv.DictReader(f))[-1]["post_cancel_moves"]) >= 1 else 1)
+FGMOVE
+  }
+  sample fg-baseline
+  key Up
+  sleep 1; snap 05-fighter-goblin-facing
+  key x
+  sleep 2; snap 30-fighter-goblin-encounter
+  sample fg-start
+  key Left; sleep 1
+  key Right; sleep 1
+  snap 30b-fighter-goblin-moved
+  sample fg-moved
+  for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    key Return
+    sleep 1
+    if [ "$attempt" = 1 ]; then snap 31-fighter-goblin-action; else snap "31-fighter-goblin-action-$attempt"; fi
+    sample "fg-attack-$attempt"
+    if [ "$(fg_outcome)" = 1 ]; then break; fi
+    key z; sleep 1
+  done
+  test "$(fg_outcome)" = 1 || { echo "FAIL: native Fighter did not defeat Goblin" >&2; exit 1; }
+  key x
+  sleep 1; snap 31b-fighter-goblin-result-acknowledged
+  sample fg-confirmed
+  resumed_dir=""
+  for direction in Right Left Up Down; do
+    key "$direction"
+    sleep 2
+    snap "32-fighter-goblin-returned-${direction,,}"
+    sample "fg-resumed-${direction,,}"
+    resumed_dir="${direction,,}"
+    if fg_moved; then break; fi
+  done
+  fg_frames=("05-fighter-goblin-facing" "30-fighter-goblin-encounter" "31-fighter-goblin-action" "32-fighter-goblin-returned-$resumed_dir")
+  {
+    printf 'capture,colors,sha256\n'
+    for frame in "${fg_frames[@]}"; do
+      printf '%s.png,%s,%s\n' "$frame" "$(identify -format %k "$OUT/$frame.png")" "$(sha256sum "$OUT/$frame.png" | cut -d' ' -f1)"
+    done
+  } > "$OUT/lcd-fighter-goblin-manifest.csv"
+  sha256sum "$ROM" | awk '{print $1}' > "$OUT/rom-sha256.txt"
+  python3 integration/emerald/validate_runtime_resources.py "$OUT"
+  python3 integration/emerald/validate_runtime_resources.py "$OUT" --verify
+  python3 integration/emerald/validate_fighter_goblin.py "$OUT"
+  exit 0
+fi
 if [ "${3:-debug}" = "natural" ]; then
   sample natural-baseline
   key Down

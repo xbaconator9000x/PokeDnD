@@ -20,6 +20,10 @@ bool d20_field_to_local(const D20FieldProjection *p, int wx, int wy, int *x, int
 bool d20_field_spawn_existing(D20Battle *b, const D20FieldProjection *p,
                               D20FieldEncounter *ids, int enemyWorldX,
                               int enemyWorldY);
+/* Pokemon-free variant of the above: Fighter vs Goblin, ids->pokemon == -1. */
+bool d20_field_spawn_existing_human(D20Battle *b, const D20FieldProjection *p,
+                                    D20FieldEncounter *ids, int enemyWorldX,
+                                    int enemyWorldY);
 bool d20_field_spawn_demo(D20Battle *b, const D20FieldProjection *p,
                           D20FieldEncounter *ids);
 

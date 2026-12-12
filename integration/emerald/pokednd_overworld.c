@@ -130,6 +130,9 @@ static void PokeDnD_SampleSystemStack(void)
 /* These local IDs are reserved only while this debug fight is active. */
 #define D20_ROCKET_LOCAL_ID 231
 #define D20_PIKACHU_LOCAL_ID 232
+/* Replay-only authored Oldale object event (index 6 of the map, local ID 6). */
+#define D20_GOBLIN_LOCAL_ID 6
+#define D20_GOBLIN_GFX OBJ_EVENT_GFX_BUG_CATCHER
 #define D20_DEBUG_CHORD (L_BUTTON | R_BUTTON | START_BUTTON)
 /* Explicit optional debug variants: hold UP or DOWN with L+R+START.
  * These create low-HP *starting positions*, not scripted wins/losses.
@@ -177,6 +180,24 @@ EWRAM_DATA volatile u32 gPokeDnDImpactFrames;
 /* Native evidence: count successful Dash actions and resulting tile budget. */
 EWRAM_DATA volatile u32 gPokeDnDDashCount;
 EWRAM_DATA volatile u32 gPokeDnDLastDashMovement;
+/* Pokemon-free Fighter vs Goblin evidence, written only by the live adapter.
+ * State: 0 idle, 1 entered, 2 moved, 3 attacked, 4 resolved, 5 returned.
+ * Roles are the D20 roles of the two actors; Pokemon id is 0xFFFFFFFF when
+ * the encounter has no Pokemon unit. Name tags are the HUD's own charmap
+ * bytes; steps/attacks count legal core actions, never injected inputs. */
+EWRAM_DATA volatile u32 gPokeDnDFgState;
+EWRAM_DATA volatile u32 gPokeDnDFgHumanRole;
+EWRAM_DATA volatile u32 gPokeDnDFgEnemyRole;
+EWRAM_DATA volatile u32 gPokeDnDFgPokemonId;
+EWRAM_DATA volatile u32 gPokeDnDFgUnitCount;
+EWRAM_DATA volatile u32 gPokeDnDFgHumanTag;
+EWRAM_DATA volatile u32 gPokeDnDFgEnemyTag;
+EWRAM_DATA volatile u32 gPokeDnDFgSteps;
+EWRAM_DATA volatile u32 gPokeDnDFgAttacks;
+EWRAM_DATA volatile u32 gPokeDnDFgEnemyAttacks;
+EWRAM_DATA volatile u32 gPokeDnDFgCompletions;
+static EWRAM_DATA u16 sEnemyGfx;
+static EWRAM_DATA bool8 sFighterGoblin;
 static EWRAM_DATA u8 sImpactObjectId;
 static EWRAM_DATA u8 sImpactSpriteId;
 static EWRAM_DATA u8 sImpactLocalId;
@@ -364,7 +385,7 @@ static void CleanupCombat(bool8 restorePlayer)
         sMapNum == gSaveBlock1Ptr->location.mapNum &&
         sRocketObjectId < OBJECT_EVENTS_COUNT &&
         gObjectEvents[sRocketObjectId].active &&
-        gObjectEvents[sRocketObjectId].graphicsId == OBJ_EVENT_GFX_ROCKET_M &&
+        gObjectEvents[sRocketObjectId].graphicsId == sEnemyGfx &&
         gObjectEvents[sRocketObjectId].localId == sRocketOriginalLocalId &&
         gObjectEvents[sRocketObjectId].mapGroup == sMapGroup &&
         gObjectEvents[sRocketObjectId].mapNum == sMapNum)
@@ -379,7 +400,7 @@ static void CleanupCombat(bool8 restorePlayer)
             gPokeDnDNaturalCleanupStatus = 3;
         else if (sRocketObjectId >= OBJECT_EVENTS_COUNT ||
                  !gObjectEvents[sRocketObjectId].active ||
-                 gObjectEvents[sRocketObjectId].graphicsId != OBJ_EVENT_GFX_ROCKET_M ||
+                 gObjectEvents[sRocketObjectId].graphicsId != sEnemyGfx ||
                  gObjectEvents[sRocketObjectId].localId != sRocketOriginalLocalId ||
                  gObjectEvents[sRocketObjectId].mapGroup != sMapGroup ||
                  gObjectEvents[sRocketObjectId].mapNum != sMapNum ||
@@ -404,6 +425,7 @@ static void CleanupCombat(bool8 restorePlayer)
         gObjectEvents[sPikachuObjectId].mapGroup == sMapGroup)
         RemoveObjectEvent(&gObjectEvents[sPikachuObjectId]);
     sActive = FALSE;
+    sFighterGoblin = FALSE;
     sRocketIsExisting = FALSE;
     sRocketObjectId = OBJECT_EVENTS_COUNT;
     sPikachuObjectId = OBJECT_EVENTS_COUNT;
@@ -465,6 +487,15 @@ static bool SpawnPikachu(void)
     }
     return false;
 }
+static bool8 IsAuthoredGoblin(const struct ObjectEvent *obj)
+{
+#ifdef POKEDND_NATIVE_REPLAY_ROCKET
+    return obj->graphicsId == D20_GOBLIN_GFX && obj->localId == D20_GOBLIN_LOCAL_ID;
+#else
+    (void)obj;
+    return FALSE;
+#endif
+}
 static bool StartCombat(u8 scenario, u8 existingRocketId)
 {
 #ifdef POKEDND_NATIVE_REPLAY_ROCKET
@@ -473,19 +504,23 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
 #endif
     struct MapPosition player;
     int wx, wy;
+    bool8 goblin = FALSE;
     /* Avoid scripts, link rooms, active movement and accidental re-entry. */
     if (sActive)
         return false;
-    /* A natural encounter must still refer to the same live Rocket on the
-     * player's map. Never read a stale/recycled object slot. */
+    /* A natural encounter must still refer to the same live Rocket (or the
+     * authored replay Goblin) on the player's map. Never read a stale slot. */
     if (existingRocketId < OBJECT_EVENTS_COUNT) {
         const struct ObjectEvent *rocket = &gObjectEvents[existingRocketId];
+        goblin = IsAuthoredGoblin(rocket);
         if (!rocket->active || rocket->isPlayer || rocket->invisible ||
-            rocket->graphicsId != OBJ_EVENT_GFX_ROCKET_M ||
+            (rocket->graphicsId != OBJ_EVENT_GFX_ROCKET_M && !goblin) ||
             rocket->mapGroup != gSaveBlock1Ptr->location.mapGroup ||
             rocket->mapNum != gSaveBlock1Ptr->location.mapNum)
             return false;
     }
+    if (goblin)
+        scenario = D20_SCENARIO_STANDARD;
     sWatchPostCancelMove = FALSE;
     sSawPostCancelDpad = FALSE;
     gPokeDnDPostCancelMoves = 0;
@@ -510,7 +545,8 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
     if (!d20_field_project(&sBattle,&sProjection,player.x,player.y,
                            D20MapBlocked,NULL) ||
         !(existingRocketId < OBJECT_EVENTS_COUNT
-          ? d20_field_spawn_existing(&sBattle, &sProjection, &sUnits,
+          ? (goblin ? d20_field_spawn_existing_human : d20_field_spawn_existing)(
+              &sBattle, &sProjection, &sUnits,
               gObjectEvents[existingRocketId].currentCoords.x,
               gObjectEvents[existingRocketId].currentCoords.y)
           : d20_field_spawn_demo(&sBattle,&sProjection,&sUnits))) {
@@ -530,7 +566,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         gPokeDnDStartFailure = 4;
         return false;
     }
-    if (!TryGetObjectEventIdByLocalIdAndMap(D20_PIKACHU_LOCAL_ID,
+    if (!goblin && !TryGetObjectEventIdByLocalIdAndMap(D20_PIKACHU_LOCAL_ID,
             gSaveBlock1Ptr->location.mapNum,
             gSaveBlock1Ptr->location.mapGroup, &sPikachuObjectId)) {
         gPokeDnDStartFailure = 5;
@@ -559,6 +595,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         gPokeDnDStartFailure = 6;
         return false;
     }
+    if (!goblin) {
     sBattle.units[sUnits.human].stats[DEX] = 14;
     sBattle.units[sUnits.pokemon].stats[DEX] = 16;
     sBattle.units[sUnits.pokemon].stats[CHA] = 18;
@@ -576,6 +613,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         sBattle.units[sUnits.human].ac = 2;
         sBattle.units[sUnits.enemy].stats[STR] = 18;
     }
+    }
     if (!d20_start(&sBattle)) {
         /* The encounter is not active yet: CleanupCombat cannot own this
          * sprite. Roll back the freshly allocated Rocket explicitly. */
@@ -591,6 +629,21 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         return false;
     }
     sActive = TRUE;
+    sFighterGoblin = goblin;
+    sEnemyGfx = sRocketIsExisting ? gObjectEvents[sRocketObjectId].graphicsId
+                                  : OBJ_EVENT_GFX_ROCKET_M;
+    if (goblin) {
+        gPokeDnDFgState = 1;
+        gPokeDnDFgSteps = 0;
+        gPokeDnDFgAttacks = 0;
+        gPokeDnDFgEnemyAttacks = 0;
+        gPokeDnDFgHumanRole = sBattle.units[sUnits.human].role;
+        gPokeDnDFgEnemyRole = sBattle.units[sUnits.enemy].role;
+        gPokeDnDFgPokemonId = (u32)sUnits.pokemon;
+        gPokeDnDFgUnitCount = sBattle.count;
+        gPokeDnDFgHumanTag = PokeDnD_HudNameTag(FALSE);
+        gPokeDnDFgEnemyTag = PokeDnD_HudNameTag(TRUE);
+    }
     gPokeDnDDiagnosticState = 1;
     gPokeDnDMilestones |= 1u;
     FreezeSurroundingActors();
@@ -599,6 +652,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         CleanupCombat(FALSE);
         gPokeDnDDiagnosticState = 0;
         gPokeDnDMilestones = 0;
+        gPokeDnDFgState = 0;
         gPokeDnDStartFailure = 8; /* BG0 HUD allocation unavailable. */
         return false;
     }
@@ -617,6 +671,10 @@ static void DisplayBattleResult(void)
     gPokeDnDLastOutcome = sBattle.outcome;
     gPokeDnDLastHumanHp = sBattle.units[sUnits.human].hp;
     gPokeDnDLastEnemyHp = sBattle.units[sUnits.enemy].hp;
+    if (sFighterGoblin) {
+        gPokeDnDFgState = 4;
+        gPokeDnDFgCompletions++;
+    }
     PokeDnD_HudMessage(sBattle.outcome == ALLIES_WIN
                            ? COMPOUND_STRING("VICTORY - A CONTINUE")
                            : COMPOUND_STRING("DEFEAT - A CONTINUE"));
@@ -661,7 +719,8 @@ static void EnemyPhase(void)
     target = -1;
     if (d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.human) >= 0)
         target = sUnits.human;
-    if (d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.pokemon) >= 0 &&
+    if (sUnits.pokemon >= 0 &&
+        d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.pokemon) >= 0 &&
         (target < 0 ||
          d20_engagement_distance(&sBattle, sUnits.enemy, sUnits.pokemon) <
          d20_engagement_distance(&sBattle, sUnits.enemy, target)))
@@ -676,12 +735,16 @@ static void EnemyPhase(void)
      * adapter only moves the existing Emerald object after a legal step. */
     if (d20_approach(&sBattle, sUnits.enemy, target)) {
         MoveVisual(sUnits.enemy);
-        PokeDnD_HudMessage(COMPOUND_STRING("ROCKET ADVANCES"));
+        PokeDnD_HudMessage(sFighterGoblin ? COMPOUND_STRING("GOBLIN ADVANCES")
+                                          : COMPOUND_STRING("ROCKET ADVANCES"));
     }
     if (DistanceTo(sUnits.enemy,target) == 1) {
         D20Attack result = d20_attack(&sBattle,sUnits.enemy,target,TACKLE);
         if (result.legal) {
-            PokeDnD_HudAttack(COMPOUND_STRING("ROCKET TACKLE"), result);
+            PokeDnD_HudAttack(sFighterGoblin ? COMPOUND_STRING("GOBLIN STRIKE")
+                                             : COMPOUND_STRING("ROCKET TACKLE"), result);
+            if (sFighterGoblin)
+                gPokeDnDFgEnemyAttacks++;
             StartImpact(target, result);
         }
     }
@@ -719,9 +782,14 @@ static void MoveSelected(u16 newKeys)
     else if (newKeys & DPAD_LEFT) x--;
     else if (newKeys & DPAD_RIGHT) x++;
     else return;
-    if (d20_walk(&sBattle,id,x,y))
+    if (d20_walk(&sBattle,id,x,y)) {
         MoveVisual(id);
-    else
+        if (sFighterGoblin) {
+            gPokeDnDFgSteps++;
+            if (gPokeDnDFgState < 2)
+                gPokeDnDFgState = 2;
+        }
+    } else
         PokeDnD_HudMessage(COMPOUND_STRING("MOVE BLOCKED OR EXHAUSTED"));
 }
 /* Native field interaction prototype: pressing A next to an existing
@@ -839,7 +907,7 @@ static bool8 TryRocketFieldEncounter(u16 newKeys)
     for (int i = 0; i < OBJECT_EVENTS_COUNT; i++) {
         const struct ObjectEvent *obj = &gObjectEvents[i];
         if (!obj->active || obj->isPlayer ||
-            obj->graphicsId != OBJ_EVENT_GFX_ROCKET_M ||
+            (obj->graphicsId != OBJ_EVENT_GFX_ROCKET_M && !IsAuthoredGoblin(obj)) ||
             obj->localId == D20_ROCKET_LOCAL_ID ||
             obj->mapGroup != gSaveBlock1Ptr->location.mapGroup ||
             obj->mapNum != gSaveBlock1Ptr->location.mapNum ||
@@ -934,7 +1002,10 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
      * A KO caused by an input on this frame cannot auto-dismiss itself. */
     if (sResultShown) {
         if (newKeys & (A_BUTTON | B_BUTTON | START_BUTTON)) {
+            const bool8 fighterGoblin = sFighterGoblin;
             CleanupCombat(TRUE);
+            if (fighterGoblin)
+                gPokeDnDFgState = 5;
             ArmFieldReturnProbe();
             gPokeDnDOutcomeAcks++;
             gPokeDnDDiagnosticState = 5;
@@ -959,7 +1030,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
         return TRUE;
     }
     id = d20_actor(&sBattle);
-    if (d20_current(&sBattle) == sUnits.human &&
+    if (d20_current(&sBattle) == sUnits.human && id >= 0 &&
         (id == sUnits.human || id == sUnits.pokemon)) {
         MoveSelected(newKeys);
         if (id == sUnits.human) {
@@ -974,7 +1045,9 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                     PokeDnD_HudMessage(COMPOUND_STRING("DASH NEEDS AN ACTION"));
             } else {
             /* A is deployment. Both command types pay the trainer budget. */
-            if (newKeys & A_BUTTON) {
+            /* Without a Pokemon (Fighter vs Goblin) only START/Dash/B apply;
+             * A, L and R never deploy, command or spend a resource. */
+            if (sUnits.pokemon >= 0 && (newKeys & A_BUTTON)) {
                 if (!sBattle.units[sUnits.pokemon].deployed) {
                     if (!SpawnPikachu())
                         PokeDnD_HudMessage(COMPOUND_STRING("NO ACTION OR FREE TILE"));
@@ -984,14 +1057,14 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
                 else
                     PokeDnD_HudMessage(COMPOUND_STRING("COMMAND PIKACHU FIRST"));
             }
-            if (newKeys & L_BUTTON) {
+            if (sUnits.pokemon >= 0 && (newKeys & L_BUTTON)) {
                 if (d20_command(&sBattle,sUnits.human,sUnits.pokemon,false)) {
                     gPokeDnDMilestones |= 32u;
                     PokeDnD_HudMessage(COMPOUND_STRING("PIKA ACTION COMMAND"));
                 } else
                     PokeDnD_HudMessage(COMPOUND_STRING("ACTION COMMAND UNAVAILABLE"));
             }
-            if (newKeys & R_BUTTON) {
+            if (sUnits.pokemon >= 0 && (newKeys & R_BUTTON)) {
                 if (d20_command(&sBattle,sUnits.human,sUnits.pokemon,true)) {
                     gPokeDnDMilestones |= 32u;
                     PokeDnD_HudMessage(COMPOUND_STRING("PIKA BONUS COMMAND"));
@@ -1000,7 +1073,13 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
             }
             if (newKeys & START_BUTTON) {
                 D20Attack result = AttackWithFeedback(sUnits.human, sUnits.enemy, TACKLE,
-                                                       COMPOUND_STRING("HUMAN TACKLE"));
+                    sFighterGoblin ? COMPOUND_STRING("FIGHTER STRIKE")
+                                   : COMPOUND_STRING("HUMAN TACKLE"));
+                if (sFighterGoblin && result.legal) {
+                    gPokeDnDFgAttacks++;
+                    if (gPokeDnDFgState < 3)
+                        gPokeDnDFgState = 3;
+                }
                 StartImpact(sUnits.enemy, result);
             }
             }
@@ -1029,14 +1108,15 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
             }
         }
         if ((newKeys & B_BUTTON) && sBattle.outcome == FIGHTING) {
-            if (id == sUnits.pokemon) {
+            if (sUnits.pokemon >= 0 && id == sUnits.pokemon) {
                 if (d20_select(&sBattle,sUnits.human))
                     PokeDnD_HudMessage(COMPOUND_STRING("HUMAN SELECTED"));
             } else if (d20_next(&sBattle)) {
                 gPokeDnDDiagnosticState = 3;
                 gPokeDnDMilestones |= 4u;
                 PokeDnD_HudMessage(COMPOUND_STRING("INITIATIVE ADVANCES"));
-                if (sBattle.units[sUnits.pokemon].deployed &&
+                if (sUnits.pokemon >= 0 &&
+                    sBattle.units[sUnits.pokemon].deployed &&
                     sBattle.units[sUnits.pokemon].dodging)
                     gPokeDnDMilestones |= 128u;
             }

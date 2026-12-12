@@ -48,6 +48,16 @@ FIELDS = ("label", "trigger_count", "start_failure", "milestones",
 
 STACK_SAMPLE_NAMES = ("gPokeDnDStackSamplePeak", "gPokeDnDStackSampleCount", "gPokeDnDStackSampleInvalid")
 
+# Pokemon-free Fighter vs Goblin registers, kept in their own CSV so the
+# shared resource-validated runtime-probe.csv schema is unchanged.
+FG_NAMES = ("gPokeDnDFgState", "gPokeDnDFgHumanRole", "gPokeDnDFgEnemyRole",
+            "gPokeDnDFgPokemonId", "gPokeDnDFgUnitCount", "gPokeDnDFgHumanTag",
+            "gPokeDnDFgEnemyTag", "gPokeDnDFgSteps", "gPokeDnDFgAttacks",
+            "gPokeDnDFgEnemyAttacks", "gPokeDnDFgCompletions")
+FG_FIELDS = ("label", "state", "human_role", "enemy_role", "pokemon_id",
+             "unit_count", "human_tag", "enemy_tag", "steps", "attacks",
+             "enemy_attacks", "completions")
+
 HEAP_NAMES = ("gPokeDnDHeapCurrent", "gPokeDnDHeapPeak",
               "gPokeDnDHeapFailures", "gPokeDnDHeapCapacity", "gPokeDnDHeapEpoch")
 
@@ -236,7 +246,7 @@ def connect_gdb(port, timeout=25):
 
 def serve(elf, out, port, nm):
     out.mkdir(parents=True, exist_ok=True)
-    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES)
+    addresses = symbol_addresses(elf, nm, NAMES + HEAP_NAMES + STACK_SAMPLE_NAMES + FG_NAMES)
     bounds = stack_bounds(elf, nm)
     socket_path = out / "ewram-probe.sock"
     csv_path = out / "runtime-probe.csv"
@@ -249,6 +259,7 @@ def serve(elf, out, port, nm):
         server.bind(str(socket_path))
         server.listen(2)
         csv_path.write_text(",".join(FIELDS) + "\n")
+        (out / "runtime-fighter-goblin.csv").write_text(",".join(FG_FIELDS) + "\n")
         (out / "runtime-oam.csv").write_text("label,enabled_oam_entries,display_mode,obj_enabled\n")
         (out / "runtime-stack.csv").write_text("label,sp,bytes_above_iwram_base\n")
         (out / "runtime-heap.csv").write_text("label,current,peak,failures,capacity,epoch\n")
@@ -278,6 +289,8 @@ def serve(elf, out, port, nm):
                             csv.writer(samples_file).writerow([label, *bounds, *[values[name] for name in STACK_SAMPLE_NAMES]])
                         with (out / "runtime-video.csv").open("a", newline="") as video_file:
                             csv.writer(video_file).writerow([label, *values["video"]])
+                        with (out / "runtime-fighter-goblin.csv").open("a", newline="") as fg_file:
+                            csv.writer(fg_file).writerow([label, *[values[name] for name in FG_NAMES]])
                         row = [label] + [values[name] for name in NAMES]
                         with csv_path.open("a", newline="") as file:
                             csv.writer(file).writerow(row)

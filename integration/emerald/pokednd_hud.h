@@ -3,8 +3,10 @@
 
 #include "d20.h"
 
-/* Field-only display: no new Pokémon assets, menus or persistent state. */
+/* Field-only display: no new Pokémon assets, menus or persistent state.
+ * Pass pokemon < 0 for the Pokemon-free Fighter vs Goblin presentation. */
 bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy);
+u32 PokeDnD_HudNameTag(bool8 enemy);
 void PokeDnD_HudRedraw(const D20Battle *battle);
 void PokeDnD_HudMessage(const u8 *message);
 void PokeDnD_HudAttack(const u8 *move, D20Attack attack);

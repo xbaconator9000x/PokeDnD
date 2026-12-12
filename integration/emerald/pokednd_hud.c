@@ -34,6 +34,7 @@ static const u8 sTxtH[]         = _("H ");
 static const u8 sTxtP[]         = _("  P ");
 static const u8 sTxtR[]         = _("  R ");
 static const u8 sTxtSlash[]     = _("/");
+static const u8 sTxtSpace[]     = _("  ");
 static const u8 sTxtStowed[]    = _("STOWED");
 static const u8 sTxtDeploy[]    = _("A:DEPLOY START:HIT B:END");
 static const u8 sTxtTrainer[]   = _("A:PIKA START:HIT B:END");
@@ -48,6 +49,12 @@ static const u8 sTxtDodge[] = _(" P:DODGE");
 static const u8 sTxtEnemyTurn[] = _("ENEMY TURN");
 static const u8 sTxtFinish[]    = _("A/B: RETURN TO FIELD");
 static const u8 sTxtBegin[]     = _("ROCKET ENCOUNTER");
+/* Pokemon-free Fighter vs Goblin presentation (no Pokemon actor present). */
+static const u8 sTxtFighter[]   = _("FIGHTER");
+static const u8 sTxtGoblin[]    = _("GOBLIN");
+static const u8 sTxtFgBegin[]   = _("GOBLIN ENCOUNTER");
+static const u8 sTxtFgControls[] = _("START:ATTACK PAD:MOVE B:END");
+static const u8 sTxtFgExtra[]   = _("L+START:DASH SELECT:EXIT");
 static const u8 sTxtRoll[]      = _(" d20:");
 static const u8 sTxtHit[]       = _(" HIT ");
 static const u8 sTxtCrit[]      = _(" CRIT ");
@@ -94,16 +101,52 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     int actor;
     if (!sHudOpen || battle == NULL)
         return;
-    if (sHumanId < 0 || sPokemonId < 0 || sEnemyId < 0 ||
+    if (sHumanId < 0 || sEnemyId < 0 ||
         sHumanId >= battle->count || sPokemonId >= battle->count ||
         sEnemyId >= battle->count)
         return;
 
     human = &battle->units[sHumanId];
-    pokemon = &battle->units[sPokemonId];
+    pokemon = sPokemonId >= 0 ? &battle->units[sPokemonId] : NULL;
     rocket = &battle->units[sEnemyId];
     actor = d20_actor(battle);
 
+    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
+    if (pokemon == NULL)
+    {
+        StringCopy(line, sTxtRound);
+        AppendNumber(line, battle->round);
+        StringAppend(line, sTxtTurn);
+        StringAppend(line, d20_current(battle) == sEnemyId ? sTxtGoblin : sTxtFighter);
+        if (actor >= 0 && actor < battle->count)
+        {
+            StringAppend(line, sTxtMove);
+            AppendNumber(line, battle->units[actor].movement);
+        }
+        PrintLine(line, 0);
+        StringCopy(line, sTxtFighter);
+        StringAppend(line, sTxtSpace);
+        AppendHp(line, human);
+        StringAppend(line, sTxtSpace);
+        StringAppend(line, sTxtGoblin);
+        StringAppend(line, sTxtSpace);
+        AppendHp(line, rocket);
+        PrintLine(line, 12);
+        StringCopy(line, sTxtAction);
+        AppendNumber(line, human->action);
+        PrintLine(line, 24);
+        if (battle->outcome != FIGHTING)
+            PrintLine(sTxtFinish, 36);
+        else if (d20_current(battle) == sEnemyId)
+            PrintLine(sTxtEnemyTurn, 36);
+        else
+            PrintLine(sTxtFgControls, 36);
+        PrintLine(battle->outcome == FIGHTING && d20_current(battle) != sEnemyId
+                      ? sTxtFgExtra : sTxtEnemyExtra, 48);
+        PrintLine(sHudMessage, 60);
+        CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
+        return;
+    }
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     StringCopy(line, sTxtRound);
     AppendNumber(line, battle->round);
@@ -240,11 +283,19 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
     sPokemonId = pokemon;
     sEnemyId = enemy;
     sHudOpen = TRUE;
-    StringCopy(sHudMessage, sTxtBegin);
+    StringCopy(sHudMessage, pokemon < 0 ? sTxtFgBegin : sTxtBegin);
     PutWindowTilemap(sHudWindowId);
     PokeDnD_HudRedraw(battle);
     CopyWindowToVram(sHudWindowId, COPYWIN_FULL);
     return TRUE;
+}
+
+/* First four charmap bytes of the actor name actually printed by the
+ * Pokemon-free HUD; native evidence decodes these instead of trusting labels. */
+u32 PokeDnD_HudNameTag(bool8 enemy)
+{
+    const u8 *name = enemy ? sTxtGoblin : sTxtFighter;
+    return name[0] | (name[1] << 8) | (name[2] << 16) | ((u32)name[3] << 24);
 }
 
 void PokeDnD_HudClose(void)

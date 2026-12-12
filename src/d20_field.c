@@ -1,5 +1,8 @@
 #include "d20_field.h"
 
+#define FIGHTER_TEMPLATE {{16, 12, 14, 10, 10, 10}, 30, 2, 26, 16}
+#define GOBLIN_TEMPLATE {{8, 14, 10, 8, 8, 8}, 5, 2, 7, 10}
+
 static int abs_int(int n) { return n < 0 ? -n : n; }
 bool d20_field_to_world(const D20FieldProjection *p, int x, int y, int *wx, int *wy)
 {
@@ -76,6 +79,30 @@ bool d20_field_spawn_existing(D20Battle *b, const D20FieldProjection *p,
     return ids->human >= 0 && ids->pokemon >= 0 && ids->enemy >= 0;
 }
 
+/* Pokemon-free encounter against a Goblin NPC that already stands on a
+ * blocked tile of the projection; no Pokemon actor is ever added. */
+bool d20_field_spawn_existing_human(D20Battle *b, const D20FieldProjection *p,
+                                    D20FieldEncounter *ids, int enemyWorldX,
+                                    int enemyWorldY)
+{
+    D20ActorTemplate fighter = FIGHTER_TEMPLATE;
+    D20ActorTemplate goblin = GOBLIN_TEMPLATE;
+    int ex, ey;
+    if (!b || !p || !ids || b->started || b->count ||
+        !d20_field_to_local(p, enemyWorldX, enemyWorldY, &ex, &ey) ||
+        b->map[p->centerY][p->centerX] != '.' ||
+        abs_int(ex - p->centerX) + abs_int(ey - p->centerY) != 1 ||
+        b->map[ey][ex] != '#')
+        return false;
+    b->map[ey][ex] = '.';
+    ids->pokemon = -1;
+    ids->human = d20_add(b, HUMAN, -1, p->centerX, p->centerY, true);
+    ids->enemy = d20_add(b, ENEMY, -1, ex, ey, true);
+    return ids->human >= 0 && ids->enemy >= 0 &&
+           d20_apply_template(b, ids->human, &fighter) &&
+           d20_apply_template(b, ids->enemy, &goblin);
+}
+
 static bool area_clear(const D20Battle *b, const D20FieldProjection *p)
 {
     for (int y = p->centerY - 2; y <= p->centerY + 2; y++)
@@ -87,8 +114,8 @@ static bool area_clear(const D20Battle *b, const D20FieldProjection *p)
 bool d20_field_spawn_human_fixture(D20Battle *b, const D20FieldProjection *p,
                                    D20FieldEncounter *ids, D20FieldFixture fixture)
 {
-    D20ActorTemplate fighter = {{16, 12, 14, 10, 10, 10}, 30, 2, 26, 16};
-    D20ActorTemplate goblin = {{8, 14, 10, 8, 8, 8}, 5, 2, 7, 10};
+    D20ActorTemplate fighter = FIGHTER_TEMPLATE;
+    D20ActorTemplate goblin = GOBLIN_TEMPLATE;
     int cx, cy;
     if (!b || !p || !ids || b->started || b->count ||
         (unsigned int)fixture > (unsigned int)D20_FIELD_FIXTURE_LOSE ||
