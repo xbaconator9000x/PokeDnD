@@ -86,10 +86,71 @@ static void test_existing_actor_encounter(void)
     CHECK(!d20_field_spawn_existing(&b,&p,&e,41,25));
     CHECK(d20_start(&b));
 }
+static void no_pokemon(const D20Battle *b, const D20FieldEncounter *e)
+{
+    CHECK(b->count==2 && e->pokemon==-1);
+    for(int i=0;i<b->count;i++) CHECK(b->units[i].role!=POKEMON);
+}
+static void test_human_fixture_win(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; D20FieldReport r={0};
+    D20FieldReturn out; FakeMap f=open_map(); int wx,wy;
+    d20_init(&b,0xF17E);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_WIN));
+    no_pokemon(&b,&e);
+    CHECK(b.map[4][7]=='#'&&b.map[3][7]=='#'&&b.map[5][7]=='#');
+    CHECK(d20_engagement_distance(&b,e.human,e.enemy)==6);
+    CHECK(d20_start(&b));
+    CHECK(!d20_field_finish(&b,&p,&e,&out));
+    CHECK(d20_field_run(&b,60,&r));
+    CHECK(r.ally_turns>=1 && r.enemy_turns>=1 && r.turns==r.ally_turns+r.enemy_turns);
+    CHECK(r.ally_moved>=4 && r.enemy_moved>=1 && r.attacks>=1);
+    CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0 && b.units[e.human].hp>0);
+    CHECK(d20_current(&b)==-1);
+    CHECK(d20_field_finish(&b,&p,&e,&out));
+    CHECK(out.outcome==ALLIES_WIN && out.hero_alive && !out.foe_alive);
+    CHECK(out.hero_world_x==40 && out.hero_world_y==25);
+    CHECK(d20_field_to_world(&p,b.units[e.enemy].x,b.units[e.enemy].y,&wx,&wy));
+    CHECK(out.foe_world_x==wx && out.foe_world_y==wy);
+}
+static void test_human_fixture_lose(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; D20FieldReport r={0};
+    D20FieldReturn out; FakeMap f=open_map();
+    d20_init(&b,0xBAD);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+    no_pokemon(&b,&e);
+    CHECK(b.units[e.human].hp==1 && b.units[e.enemy].hp==100);
+    CHECK(d20_start(&b));
+    CHECK(d20_field_run(&b,12,&r));
+    CHECK(r.turns<=12 && r.enemy_turns>=1 && r.enemy_turns<=6);
+    CHECK(r.enemy_moved>=1 && r.attacks>=1);
+    CHECK(b.outcome==ENEMIES_WIN && b.units[e.human].hp==0 && b.units[e.enemy].hp==100);
+    CHECK(d20_field_finish(&b,&p,&e,&out));
+    CHECK(out.outcome==ENEMIES_WIN && !out.hero_alive && out.foe_alive);
+    CHECK(out.hero_world_x==40 && out.hero_world_y==25);
+}
+static void test_human_fixture_rejects(void)
+{
+    D20Battle b; D20FieldProjection p; D20FieldEncounter e; FakeMap f=open_map();
+    d20_init(&b,3); f.wallx=42; f.wally=25;
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_WIN));
+    CHECK(b.count==0);
+    f=open_map(); d20_init(&b,3);
+    CHECK(d20_field_project(&b,&p,40,25,blocked,&f));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,(D20FieldFixture)7));
+    CHECK(d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+    CHECK(!d20_field_spawn_human_fixture(&b,&p,&e,D20_FIELD_FIXTURE_LOSE));
+}
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
     test_encounter();test_trapped();test_existing_actor_encounter();
     printf("PASS: overworld map adapter (%d assertions, 5 scenarios)\n",checks);
+    test_human_fixture_win();test_human_fixture_lose();test_human_fixture_rejects();
+    printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     return 0;
 }

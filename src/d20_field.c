@@ -75,3 +75,88 @@ bool d20_field_spawn_existing(D20Battle *b, const D20FieldProjection *p,
     ids->enemy = d20_add(b, ENEMY, -1, ex, ey, true);
     return ids->human >= 0 && ids->pokemon >= 0 && ids->enemy >= 0;
 }
+
+static bool area_clear(const D20Battle *b, const D20FieldProjection *p)
+{
+    for (int y = p->centerY - 2; y <= p->centerY + 2; y++)
+        for (int x = p->centerX - 2; x <= p->centerX + 4; x++)
+            if (x < 0 || y < 0 || x >= D20_W || y >= D20_H || b->map[y][x] != '.')
+                return false;
+    return true;
+}
+bool d20_field_spawn_human_fixture(D20Battle *b, const D20FieldProjection *p,
+                                   D20FieldEncounter *ids, D20FieldFixture fixture)
+{
+    D20ActorTemplate fighter = {{16, 12, 14, 10, 10, 10}, 30, 2, 26, 16};
+    D20ActorTemplate goblin = {{8, 14, 10, 8, 8, 8}, 5, 2, 7, 10};
+    int cx, cy;
+    if (!b || !p || !ids || b->started || b->count ||
+        (unsigned int)fixture > (unsigned int)D20_FIELD_FIXTURE_LOSE ||
+        !area_clear(b, p)) return false;
+    cx = p->centerX; cy = p->centerY;
+    if (fixture == D20_FIELD_FIXTURE_WIN) {
+        /* Wall forces a six-tile detour; the Goblin is slow (one tile/turn). */
+        for (int dy = -1; dy <= 1; dy++)
+            if (!d20_wall(b, cx + 2, cy + dy, true)) return false;
+    } else {
+        /* Deliberately weak Fighter against a tough, mobile Goblin. */
+        D20ActorTemplate weakFighter = {{1, 1, 1, 10, 10, 10}, 5, 1, 1, 1};
+        D20ActorTemplate toughGoblin = {{12, 14, 12, 8, 8, 8}, 30, 2, 100, 20};
+        fighter = weakFighter; goblin = toughGoblin;
+    }
+    ids->pokemon = -1;
+    ids->human = d20_add(b, HUMAN, -1, cx, cy, true);
+    ids->enemy = d20_add(b, ENEMY, -1, cx + 3, cy, true);
+    return ids->human >= 0 && ids->enemy >= 0 &&
+           d20_apply_template(b, ids->human, &fighter) &&
+           d20_apply_template(b, ids->enemy, &goblin);
+}
+bool d20_field_auto_turn(D20Battle *b, D20FieldReport *r)
+{
+    int actor, target = -1, best = 1 << 20, before;
+    if (!b) return false;
+    actor = d20_current(b);
+    if (actor < 0 || d20_actor(b) != actor) return false;
+    for (int i = 0; i < b->count; i++) {
+        int d = d20_engagement_distance(b, actor, i);
+        if (d >= 0 && d < best) { best = d; target = i; }
+    }
+    before = b->units[actor].movement;
+    if (target >= 0) {
+        while (d20_engagement_distance(b, actor, target) > 0 &&
+               d20_approach(b, actor, target)) { }
+        if (d20_attack_status(b, actor, target, TACKLE) == D20_ATTACK_OK) {
+            (void)d20_attack(b, actor, target, TACKLE);
+            if (r) r->attacks++;
+        }
+    }
+    if (r) {
+        unsigned int spent = (unsigned int)(before - b->units[actor].movement);
+        r->turns++;
+        if (b->units[actor].team) { r->enemy_turns++; r->enemy_moved += spent; }
+        else { r->ally_turns++; r->ally_moved += spent; }
+    }
+    return b->outcome != FIGHTING || d20_next(b);
+}
+bool d20_field_run(D20Battle *b, unsigned int maxTurns, D20FieldReport *r)
+{
+    if (!b || !r || !b->started) return false;
+    for (unsigned int i = 0; i < maxTurns && b->outcome == FIGHTING; i++)
+        if (!d20_field_auto_turn(b, r)) return false;
+    return b->outcome != FIGHTING;
+}
+bool d20_field_finish(const D20Battle *b, const D20FieldProjection *p,
+                      const D20FieldEncounter *ids, D20FieldReturn *out)
+{
+    const D20Unit *h, *e;
+    if (!b || !p || !ids || !out || b->outcome == FIGHTING ||
+        ids->human < 0 || ids->human >= b->count ||
+        ids->enemy < 0 || ids->enemy >= b->count) return false;
+    h = &b->units[ids->human]; e = &b->units[ids->enemy];
+    out->outcome = b->outcome; out->hero_hp = h->hp;
+    out->hero_alive = h->hp > 0; out->foe_alive = e->hp > 0;
+    /* The player returns to the tile that started the encounter. */
+    return d20_field_to_world(p, p->centerX, p->centerY,
+                              &out->hero_world_x, &out->hero_world_y) &&
+           d20_field_to_world(p, e->x, e->y, &out->foe_world_x, &out->foe_world_y);
+}
