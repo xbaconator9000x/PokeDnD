@@ -14,8 +14,8 @@
       "instruction": "Fix actual exact-head failures first: three obsolete linker-bound tests require 1024 but source now correctly requires 1280 (1024 minimum plus 256 reserve), stack corruption tests must verify both zero-count extrema and invalid IRQ poisoning; normal non-replay ARM build is missing gPokeDnDHeapCurrent/Peak/Failures/Capacity/Epoch symbols required by ELF auditor. Resolve the actual intended production versus replay instrumentation contract without hiding missing symbols or relaxing safety. Inspect actual CI logs. Then get real input-driven debug and authored Oldale NPC retreat, victory and defeat replays passing with EWRAM resource evidence, actual LCD transitions, restored NPC state and post-combat field movement. Keep standalone D20 tests and original GBA demo passing. Preserve original 256KiB/32KiB memory limits and pinned upstream 4da9230cf7c1f1d7b0d47b45783b202666fffece. Do not fabricate probes or bypass input. Do not start DS or data-driven refactors before this gate."
     },
     {
-      "title": "Make the tactical core run a Pok\u00e9mon-free Fighter versus Goblin encounter",
-      "instruction": "Implement a deterministic human-only encounter fixture through the existing portable d20 public API and field adapter. No trainer, summon, species, capture or Pok\u00e9mon action should be required to enter, play, or finish that encounter. Add source changes plus focused tests wired into make test: movement, attack, AI turn, victory, and return of control to the field adapter. Do not bolt on a second combat engine, import copyrighted rules text, or claim this host fixture is a new Emerald map. Keep the existing native Emerald Rocket retreat, victory and defeat replay gate green and retain standalone GBA behaviour. Stop after this single increment. Print the exact marker PASS: Pokemon-free Fighter vs Goblin field round trip only after the focused assertions run and pass in make test.",
+      "title": "Make the tactical core run a Pokémon-free Fighter versus Goblin encounter",
+      "instruction": "Implement a deterministic human-only encounter fixture through the existing portable d20 public API and field adapter. No trainer, summon, species, capture or Pokémon action should be required to enter, play, or finish that encounter. Add source changes plus focused tests wired into make test: movement, attack, AI turn, victory, and return of control to the field adapter. Do not bolt on a second combat engine, import copyrighted rules text, or claim this host fixture is a new Emerald map. Keep the existing native Emerald Rocket retreat, victory and defeat replay gate green and retain standalone GBA behaviour. Stop after this single increment. Print the exact marker PASS: Pokemon-free Fighter vs Goblin field round trip only after the focused assertions run and pass in make test. The last candidate failed because one balanced encounter across seeds did not reliably witness both terminal outcomes and both movement paths. Use two explicit deterministic fixture setups: a winning scenario whose terrain/starting positions require and assert both turns and meaningful movement, and a losing scenario with deliberately weak Fighter stats and bounded enemy turns. Assert each expected result and restoration separately; do not demand that one balanced fixture randomly yields both outcomes, skip real actions, or remove coverage.",
       "required_evidence": {
         "workflow": "PokeDnD D20 core",
         "marker": "PASS: Pokemon-free Fighter vs Goblin field round trip"
@@ -26,11 +26,11 @@
     "Portable rules and platform isolation",
     "2024 SRD action economy and conditions",
     "Data-driven actor/class/encounter definitions",
-    "Pok\u00e9mon-free Fighter vs Goblin native Emerald",
+    "Pokémon-free Fighter vs Goblin native Emerald",
     "Native GBA tactical interface",
     "Character progression",
     "Spellcasting and effect engine",
-    "Optional source-verified Pok\u00e9mon 5e module",
+    "Optional source-verified Pokémon 5e module",
     "Mixed-party tactical encounters",
     "Campaign compiler and persistence",
     "GBA acceptance and DS handoff"
