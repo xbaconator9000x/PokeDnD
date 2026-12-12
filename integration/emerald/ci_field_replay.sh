@@ -109,6 +109,10 @@ FGMOVE
     # The visible enemy phase can own input on encounter entry and after
     # End Turn. Poll the read-only scheduler mirror; don't send menu buttons
     # until the active Fighter is at the idle battle menu.
+    # A full GDB sample stops the emulator while collecting dozens of
+    # registers. Give the 150-frame enemy phase uninterrupted guest time
+    # first; time spent inside the polling loop is not all guest time.
+    sleep 3.5
     for n in $(seq 1 8); do
       sample "tactic-wait-$phase-$n"
       if python3 - "$OUT/runtime-turnorder.csv" <<'FGREADY'

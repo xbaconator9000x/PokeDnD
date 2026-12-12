@@ -1,5 +1,7 @@
 """Mutation tests for the native Fighter/Goblin turn-order acceptance gate."""
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -106,7 +108,6 @@ class TurnOrderTests(unittest.TestCase):
         self.reject(lambda r, t: r["tactic-turn-back"].update(budget=budget(5, 1, 1)), "cancelling")
 
     def test_missing_sample_is_rejected(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "t.csv"
             path.write_text("label,order,counts,budget,rollover,ui\ntactic-turn-before,1,1,1,1,1\n")
@@ -123,6 +124,59 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("((u32)u->speed << 24)", adapter)
         self.assertNotIn("d20_speed_tiles(", hud)
         self.assertNotIn("d20_speed_tiles(u->speed)", adapter)
+
+    def test_readiness_gives_guest_frames_before_stopping_for_gdb(self):
+        script = (EMERALD / "ci_field_replay.sh").read_text(encoding="utf-8")
+        helper = script[script.index("  fg_wait_for_fighter() {"):]
+        helper = helper[:helper.index("\n  }") + len("\n  }")]
+        # Hosted failure 49034903013 remained on this Goblin witness for
+        # all eight polls. A sample pauses GBA time even though wall time
+        # continues. Permit a real settled Fighter witness only after one
+        # uninterrupted interval longer than the 150-frame phase.
+        harness = r"""
+set -eu
+OUT="$1"
+expected="$2"
+guest_interval=0
+sleep() { guest_interval="$1"; }
+sample() {
+    label="$1"
+    if awk -v elapsed="$guest_interval" 'BEGIN {exit !(elapsed >= 3.0)}'; then
+        if [ "$expected" = ready ]; then
+            # The matching live Fighter row: Human, next Goblin, page/mode idle.
+            active=33620480
+            ui=512
+        elif [ "$expected" = preview ]; then
+            # Ownership alone must not count while the Move preview is open.
+            active=33620480
+            ui=16777728
+        else
+            active=33619970
+            ui=512
+        fi
+    else
+        active=33619970
+        ui=512
+    fi
+    guest_interval=0
+    printf 'label,order,ui\n%s,%s,%s\n' "$label" "$active" "$ui" > "$OUT/runtime-turnorder.csv"
+    printf '%s,%s,%s\n' "$label" "$active" "$ui" >> "$OUT/polls"
+}
+"""
+        for scenario in ("ready", "goblin", "preview"):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(
+                    ["bash", "-c", harness + helper + "\nfg_wait_for_fighter opening\n",
+                     "probe-test", tmp, scenario], capture_output=True, text=True, check=False
+                )
+                polls = (Path(tmp) / "polls").read_text().splitlines()
+                if scenario == "ready":
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(polls, ["tactic-wait-opening-1,33620480,512"])
+                else:
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(len(polls), 8)
+                    self.assertIn("command menu did not become ready", result.stderr)
 
     def test_replay_runs_validator_with_physical_input(self):
         script = (EMERALD / "ci_field_replay.sh").read_text(encoding="utf-8")
