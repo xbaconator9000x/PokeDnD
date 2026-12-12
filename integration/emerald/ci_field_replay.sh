@@ -120,10 +120,23 @@ FGMOVE
   key x; snap 30d-fighter-goblin-target; sample tactic-strike-preview
   key z; sample tactic-strike-cancel
   for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    key x; key x
+    # mGBA samples newKeys on guest frames. Without an intervening
+    # released A frame this looks like one held A, not preview + confirm.
+    key x
+    sleep 0.20
+    key x
     sleep 1
     if [ "$attempt" = 1 ]; then snap 31-fighter-goblin-action; else snap "31-fighter-goblin-action-$attempt"; fi
     sample "fg-attack-$attempt"
+    python3 - "$OUT/runtime-tactical.csv" "$attempt" <<'FGATTACK'
+import csv, sys
+with open(sys.argv[1], newline="") as f:
+    row = list(csv.DictReader(f))[-1]
+event = int(row["event"])
+if row["label"] != "fg-attack-" + sys.argv[2] or event & 255 != 6 or (event >> 16) & 255 != 1:
+    raise SystemExit("FAIL: native Fighter Attack confirmation not received; " +
+                     f"menu={row['menu']} event={event} budget={row['budget']}")
+FGATTACK
     if [ "$(fg_outcome)" = 1 ]; then break; fi
     key x; sleep 1 # End Turn, then select Strike from Move
     key Down

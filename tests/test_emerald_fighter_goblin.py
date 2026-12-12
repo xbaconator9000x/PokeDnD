@@ -230,6 +230,9 @@ class FighterGoblinBuildTests(unittest.TestCase):
                      "snap 30-fighter-goblin-encounter", "snap 31-fighter-goblin-action",
                      "validate_fighter_goblin.py", "validate_tactical_replay.py", "validate_runtime_resources.py"):
             self.assertIn(text, block)
+        self.assertNotIn("key x; key x", block)
+        self.assertIn("key x\n    sleep 0.20\n    key x", block)
+        self.assertIn("native Fighter Attack confirmation not received", block)
         self.assertNotIn("PASS: native Pokemon-free", script)
 
 
