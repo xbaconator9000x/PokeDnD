@@ -19,7 +19,11 @@ static const struct WindowTemplate sHudWindow = {
     .tilemapLeft = 1,
     .tilemapTop = 0,
     .width = 28,
+#ifdef POKEDND_NATIVE_FOLLOWER
+    .height = 4, /* Keep the real encounter actors below a 32-px panel. */
+#else
     .height = 9,
+#endif
     .paletteNum = 15,
     .baseBlock = 0x40
 };
@@ -346,6 +350,28 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     actor = d20_actor(battle);
 
     if (pokemon == NULL) return;
+#ifdef POKEDND_NATIVE_FOLLOWER
+    /* The test keeps the proven Rocket controls, but not the debug-sized HUD
+     * that could cover Pikachu or the opposing actor on the field. */
+    FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
+    StringCopy(line, actor == sPokemonId ? COMPOUND_STRING("PIKACHU  HP ") : COMPOUND_STRING("TRAINER  HP "));
+    AppendHp(line, actor == sPokemonId ? pokemon : human);
+    StringAppend(line, COMPOUND_STRING("   ROCKET "));
+    AppendHp(line, rocket);
+    PrintLine(line, 0);
+    if (battle->outcome != FIGHTING)
+        PrintLine(sTxtFinish, 10);
+    else if (d20_current(battle) == sEnemyId)
+        PrintLine(sTxtEnemyTurn, 10);
+    else if (actor == sPokemonId)
+        PrintLine(sTxtPokemonAct, 10);
+    else
+        PrintLine(pokemon->deployed ? COMPOUND_STRING("L:ACTION R:BONUS ST:HIT B:END")
+                                     : sTxtDeploy, 10);
+    PrintLine(sHudMessage, 20);
+    CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
+    return;
+#endif
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY));
     StringCopy(line, sTxtRound);
     AppendNumber(line, battle->round);

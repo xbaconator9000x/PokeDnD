@@ -199,3 +199,27 @@ and turn resources untouched. The empty bag persists across turns and does
 not consume Second Wind's independent use. This slice is self-use only;
 the encounter loadout is not yet a campaign Bag or save-persistent. At full
 HP, the demo disables use so a potion cannot be wasted.
+
+### Opt-in HGSS-style Pikachu follower (native Oldale replay)
+
+For a disposable local fixture, use
+`python3 integration/emerald/apply.py UPSTREAM --field-replay --follower-replay`
+on the same pinned pokeemerald-expansion checkout, then build as usual. This
+uses Expansion's own available follower art and HGSS-style object movement;
+it doesn't import Heart & Soul code or change the ordinary build. The test
+new game gives the player one healthy Pikachu solely for fixture setup.
+
+Take a step to reveal the native follower. Approach the existing Rocket
+and press A while Pikachu is visible, stationary and adjacent. The tactical
+adapter borrows the actual follower object and starts it deployed rather
+than spawning a copy. On the trainer's turn R commands Pikachu for one
+Bonus Action (or L for one Action) and automatically selects it. The
+D-pad moves it and A uses Thunderbolt. These are the existing Rocket encounter controls.
+SELECT retreats to the field. The ordinary follower mover takes over again;
+if battle movement separated the actors, the same follower resumes from
+the player on the next walking step.
+
+This test fixture is Pikachu-only and limited to the Rocket encounter.
+It does not add follower commands to the Fighter/Goblin menu, import a
+campaign's follower data, or claim follower behavior on warp, indoors,
+surfing, or after a cold save.

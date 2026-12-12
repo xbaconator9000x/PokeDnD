@@ -223,7 +223,7 @@ def authored_fighter_goblin_map(original: str) -> str:
     })
     return json.dumps(data, indent=2) + "\n"
 
-def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False):
+def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False, follower_replay: bool = False):
     upstream = upstream.resolve()
     sha = subprocess.check_output(["git", "-C", str(upstream),
                                    "rev-parse", "HEAD"], text=True).strip()
@@ -263,6 +263,15 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
             raise RuntimeError(f"Missing own integration source: {origin}")
         if dest.exists():
             raise RuntimeError(f"Destination exists; refusing overwrite: {dest}")
+    if follower_replay and not field_replay:
+        raise RuntimeError("Follower replay requires the explicit outdoor fixture")
+    follower_config = upstream / "include/config/overworld.h"
+    if follower_replay:
+        settings = follower_config.read_text(encoding="utf-8")
+        anchor_follow = "#define OW_FOLLOWERS_ENABLED           FALSE"
+        if settings.count(anchor_follow) != 1:
+            raise RuntimeError("Pinned follower default changed")
+        settings = settings.replace(anchor_follow, "#define OW_FOLLOWERS_ENABLED           TRUE", 1)
     # Native upstream quickstart skips Birch's introduction but starts in the
     # moving truck. For automated combat replay only, use a deterministic
     # outdoor spawn clear of Oldale's warps, trigger tiles and fixed NPCs.
@@ -280,6 +289,11 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
                        "MAP_NUM(MAP_OLDALE_TOWN), WARP_ID_NONE, 10, 12);")
         if replay_original.count(original_warp) != 1:
             raise RuntimeError("Pinned truck start changed; refusing replay field warp")
+        if follower_replay:
+            replay_warp = ("{\n"
+                           "        CreateMonWithIVs(&gPlayerParty[0], SPECIES_PIKACHU, 8, 0x12345678, OTID_STRUCT_PLAYER_ID, 15);\n"
+                           "        gPartiesCount[B_TRAINER_PLAYER] = 1;\n"
+                           "        FlagSet(FLAG_SYS_POKEMON_GET);\n        " + replay_warp + "\n    }")
         replay_modified = replay_original.replace(original_warp, replay_warp, 1)
     replay_map = upstream / "data/maps/OldaleTown/map.json"
     if field_replay:
@@ -295,6 +309,8 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
     if check_only:
         print("PASS: upstream SHA, hook anchors and replay warp verified")
         return
+    if follower_replay:
+        follower_config.write_text(settings, encoding="utf-8")
     heap_target.write_text(heap_modified, encoding="utf-8")
     if field_replay:
         stack_target.write_text(stack_modified)
@@ -310,7 +326,11 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
         # This is a test fixture using the upstream's own Rocket graphics.
         actor = upstream / "src/pokednd_overworld.c"
         actor.write_text("#define POKEDND_NATIVE_REPLAY_ROCKET 1\n" +
+                         ("#define POKEDND_NATIVE_FOLLOWER 1\n" if follower_replay else "") +
                          actor.read_text(encoding="utf-8"), encoding="utf-8")
+    if follower_replay:
+        hud = upstream / "src/pokednd_hud.c"
+        hud.write_text("#define POKEDND_NATIVE_FOLLOWER 1\n" + hud.read_text(encoding="utf-8"), encoding="utf-8")
     print("PASS: installed PokeDnD source adapter in pinned Emerald checkout")
 
 if __name__ == "__main__":
@@ -319,6 +339,8 @@ if __name__ == "__main__":
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--field-replay", action="store_true",
                         help="CI-only: start outdoors in Oldale Town instead of the moving truck")
+    parser.add_argument("--follower-replay", action="store_true",
+                        help="Opt-in Pikachu follow-and-command fixture; requires --field-replay")
     args = parser.parse_args()
     install(args.upstream, check_only=args.check_only,
-            field_replay=args.field_replay)
+            field_replay=args.field_replay, follower_replay=args.follower_replay)
