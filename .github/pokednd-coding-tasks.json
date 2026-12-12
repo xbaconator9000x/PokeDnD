@@ -1,7 +1,7 @@
 {
   "version": 1,
   "max_attempts_per_stage": 4,
-  "max_published_candidates": 4,
+  "max_published_candidates": 5,
   "required_pr_workflows": [
     "PokeDnD D20 core",
     "PokeDnD GBA hardware demo build",
@@ -35,6 +35,14 @@
       "required_evidence": {
         "workflow": "POC-02 experimental Emerald field replay diagnostics",
         "marker": "PASS: native Fighter Goblin tactical menu preview cancel and return"
+      }
+    },
+    {
+      "title": "Show native Fighter versus Goblin turn order and resource rollover",
+      "instruction": "Implement one compact Pokémon-style turn-order ribbon for the existing native Fighter versus Goblin encounter (roadmap native GBA tactical interface). Use live scheduler order/active actor, not hardcoded animation order or an emulator probe. Keep the real on-map actors, reachable/target overlays, and the approved Emerald-style two-column battle menu. Show who's acting and who's next, including a readable Goblin turn as the actual AI acts, then return to the Fighter with accurate remaining movement, Action, and Bonus Action. Match native 240x160 UI and preserve board visibility, existing moves, timers, resource limits, prior tests and Rocket/follower behavior. Do not create a new encounter/rules system or reuse an old screenshot as proof. Add focused host assertions and genuine physical-input mGBA replay: spend movement and an action without ending the turn; End Turn once; verify native scheduler advances to the Goblin exactly once and its real turn appears on LCD; verify Fighter becomes active again with correctly refreshed budgets, then can enter a native command. Add an LCD evidence artifact showing the state changes without faked probes; again assert the cancel/confirm paths are not broken. Print the exact new acceptance marker only after host/native state and LCD assertions succeed. Stop at this one scope. No change to prior stages, CI gates, limits or data.",
+      "required_evidence": {
+        "workflow": "POC-02 experimental Emerald field replay diagnostics",
+        "marker": "PASS: native Fighter Goblin turn order and resource rollover"
       }
     }
   ],
