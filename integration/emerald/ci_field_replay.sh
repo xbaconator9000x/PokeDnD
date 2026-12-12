@@ -104,11 +104,38 @@ with open(sys.argv[1],newline="") as f:
     raise SystemExit(0 if int(list(csv.DictReader(f))[-1]["post_cancel_moves"]) >= 1 else 1)
 FGMOVE
   }
+  fg_wait_for_fighter() {
+    local phase="$1" n
+    # The visible enemy phase can own input on encounter entry and after
+    # End Turn. Poll the read-only scheduler mirror; don't send menu buttons
+    # until the active Fighter is at the idle battle menu.
+    for n in $(seq 1 8); do
+      sample "tactic-wait-$phase-$n"
+      if python3 - "$OUT/runtime-turnorder.csv" <<'FGREADY'
+import csv, sys
+with open(sys.argv[1], newline="") as f:
+    row = list(csv.DictReader(f))[-1]
+order = int(row["order"])
+ui = int(row["ui"])
+raise SystemExit(0 if order & 0xFF == 0 and (order >> 8) & 0xFF == 2
+                 and order >> 24 == 2 and ui & 0xFF0000FF == 0 else 1)
+FGREADY
+      then
+        return 0
+      fi
+      sleep 0.25
+    done
+    echo "FAIL: native Fighter command menu did not become ready ($phase)" >&2
+    return 1
+  }
   sample fg-baseline
   key Up
   sleep 1; snap 05-fighter-goblin-facing
   key x
-  sleep 2; snap 30-fighter-goblin-encounter
+  sleep 0.3; snap 35-fighter-goblin-opening-turn
+  sample tactic-turn-opening
+  fg_wait_for_fighter opening
+  snap 30-fighter-goblin-encounter
   sample fg-start
   key x; key Left; snap 30a-fighter-goblin-move-preview; sample tactic-move-preview
   key z; snap 30c-fighter-goblin-cancel; sample tactic-move-cancel
@@ -147,7 +174,7 @@ FGATTACK
       key x
       snap 33-fighter-goblin-turn-order-goblin
       sample tactic-turn-goblin
-      sleep 3.5
+      fg_wait_for_fighter rollover
       snap 34-fighter-goblin-turn-order-fighter
       sample tactic-turn-fighter
       key Up; key x; sleep 0.20 # Native command page after rollover.
@@ -156,7 +183,8 @@ FGATTACK
       sample tactic-turn-back
       key x; sleep 0.20 # Reopen Action; next A selects Attack.
     else
-      key x; sleep 1 # End Turn resets the grid cursor to Move.
+      key x # End Turn resets the grid cursor to Move.
+      fg_wait_for_fighter "retry-$attempt"
       key Up; key x; sleep 0.20 # Open Action; next A selects Attack.
     fi
   done
@@ -188,7 +216,7 @@ FGATTACK
   if [ -f "$OUT/33-fighter-goblin-turn-order-goblin.png" ]; then
     {
       printf 'capture,colors,sha256\n'
-      for frame in 33-fighter-goblin-turn-order-goblin 34-fighter-goblin-turn-order-fighter; do
+      for frame in 33-fighter-goblin-turn-order-goblin 34-fighter-goblin-turn-order-fighter 35-fighter-goblin-opening-turn; do
         printf '%s.png,%s,%s\n' "$frame" "$(identify -format %k "$OUT/$frame.png")" "$(sha256sum "$OUT/$frame.png" | cut -d' ' -f1)"
       done
     } > "$OUT/lcd-turn-order-manifest.csv"

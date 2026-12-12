@@ -278,7 +278,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         StringCopy(line, COMPOUND_STRING("Move "));
         AppendNumber(line, target->movement);
         StringAppend(line, sTxtSlash);
-        AppendNumber(line, d20_speed_tiles(target->speed));
+        AppendNumber(line, target->speed);
         StringAppend(line, COMPOUND_STRING(" tiles"));
         BoardText(sHudWindowId, line, 5, 9, TRUE);
         BoardText(sHudWindowId, COMPOUND_STRING("Acting..."), 5, 18, TRUE);
@@ -385,7 +385,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         StringCopy(line, COMPOUND_STRING("Move "));
         AppendNumber(line, actor->movement);
         StringAppend(line, sTxtSlash);
-        AppendNumber(line, d20_speed_tiles(actor->speed));
+        AppendNumber(line, actor->speed);
         StringAppend(line, COMPOUND_STRING(" tiles"));
         BoardText(sHudWindowId, line, 5, 9, TRUE);
         const u8 *roll = LastPlayerResult(ui, line);

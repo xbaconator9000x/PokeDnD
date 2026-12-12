@@ -12,8 +12,8 @@ def order(active, nxt, rnd, slots=2):
     return active | nxt << 8 | rnd << 16 | slots << 24
 
 
-def counts(begun, acted, regained):
-    return begun | acted << 8 | regained << 16
+def counts(begun, acted, regained, draws=None):
+    return begun | acted << 8 | regained << 16 | (begun if draws is None else draws) << 24
 
 
 def budget(move, action, bonus, speed=6):
@@ -52,6 +52,32 @@ class TurnOrderTests(unittest.TestCase):
     def test_accepts_scheduler_round_trip(self):
         turn.check(*good())
 
+    def test_accepts_round_wrap_at_goblin_with_goblin_first(self):
+        rows, tactical = good()
+        rows["tactic-turn-goblin"].update(order=order(2, 0, 2))
+        turn.check(rows, tactical)
+
+    def test_rejects_round_not_advancing(self):
+        def mutate(r, t):
+            for label in ("tactic-turn-fighter", "tactic-turn-command", "tactic-turn-back"):
+                r[label].update(order=order(0, 2, 1))
+        self.reject(mutate, "exactly one round")
+
+    def test_rejects_goblin_turn_without_a_draw(self):
+        self.reject(lambda r, t: r["tactic-turn-goblin"].update(counts=counts(1, 0, 0, 0)),
+                    "exactly once")
+
+    def test_initial_goblin_turn_must_complete_before_first_menu(self):
+        fresh = budget(6, 1, 1)
+        opening = dict(order=order(2, 0, 1), counts=counts(1, 0, 0))
+        ready = dict(order=order(0, 2, 1), counts=counts(1, 1, 1),
+                     ui=ui(0), budget=fresh, rollover=fresh)
+        rows = {"tactic-turn-opening": opening, "fg-start": ready}
+        turn.check_opening(rows)
+        ready["counts"] = opening["counts"]
+        with self.assertRaisesRegex(ValueError, "opening Goblin turn"):
+            turn.check_opening(rows)
+
     def test_goblin_must_be_active_and_next_is_fighter(self):
         self.reject(lambda r, t: r["tactic-turn-goblin"].update(order=order(0, 2, 1)), "exactly once")
 
@@ -89,10 +115,21 @@ class TurnOrderTests(unittest.TestCase):
 
 
 class ScriptTests(unittest.TestCase):
+    def test_native_movement_budget_uses_core_tiles_without_reconverting(self):
+        hud = (EMERALD / "pokednd_hud.c").read_text(encoding="utf-8")
+        adapter = (EMERALD / "pokednd_overworld.c").read_text(encoding="utf-8")
+        self.assertIn("AppendNumber(line, target->speed);", hud)
+        self.assertIn("AppendNumber(line, actor->speed);", hud)
+        self.assertIn("((u32)u->speed << 24)", adapter)
+        self.assertNotIn("d20_speed_tiles(", hud)
+        self.assertNotIn("d20_speed_tiles(u->speed)", adapter)
+
     def test_replay_runs_validator_with_physical_input(self):
         script = (EMERALD / "ci_field_replay.sh").read_text(encoding="utf-8")
         for needle in ("sample tactic-turn-goblin", "sample tactic-turn-fighter",
-                       "validate_turn_order.py", "lcd-turn-order-manifest.csv"):
+                       "sample tactic-turn-opening", "fg_wait_for_fighter opening",
+                       "fg_wait_for_fighter rollover", "validate_turn_order.py",
+                       "lcd-turn-order-manifest.csv"):
             self.assertIn(needle, script)
 
 

@@ -990,8 +990,9 @@ static void PublishTurnCounts(void)
 static u32 FighterBudgetWord(void)
 {
     const D20Unit *u = &sBattle.units[sUnits.human];
+    /* The core stores speed in tiles, just like remaining movement. */
     return (u32)u->movement | ((u32)u->action << 8) | ((u32)u->bonus << 16)
-         | ((u32)d20_speed_tiles(u->speed) << 24);
+         | ((u32)u->speed << 24);
 }
 
 static void ResetTurnOrderWitness(void)
