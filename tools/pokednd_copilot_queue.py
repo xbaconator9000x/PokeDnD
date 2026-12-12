@@ -105,11 +105,17 @@ def select():
     failures = wait_ci(c, s, sha)
     stage, attempt, total = s["stage"], s["attempt"], s["total"]
     if not failures:
+        evidence = c["tasks"][stage].get("required_evidence")
+        if evidence:
+            replay = latest_runs(sha, "pull_request")[evidence["workflow"]]
+            log = run("gh", "run", "view", str(replay["id"]), "--repo", REPO, "--log")
+            if not any(line.rstrip().endswith(evidence["marker"]) for line in log.splitlines()):
+                raise SystemExit("Green workflow lacks required stage evidence: " + evidence["marker"])
         summary(f"PASS exact-head acceptance: stage {stage+1}: {c['tasks'][stage]['title']}")
         stage += 1
         attempt = 0
     if stage == len(c["tasks"]):
-        summary("VERTICAL SLICE GATE PASSED: all four exact-head workflows and native replay markers verified. Stop for evidence review before starting the next roadmap scope.")
+        summary("QUEUE COMPLETE: all configured stages passed exact-head CI and their required evidence. Stop for evidence review before starting the next roadmap scope.")
         write_outputs(proceed="false")
         return
     if attempt >= c["max_attempts_per_stage"] or total >= c["max_published_candidates"]:
