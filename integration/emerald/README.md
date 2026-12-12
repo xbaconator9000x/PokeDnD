@@ -200,52 +200,53 @@ not consume Second Wind's independent use. This slice is self-use only;
 the encounter loadout is not yet a campaign Bag or save-persistent. At full
 HP, the demo disables use so a potion cannot be wasted.
 
-### Opt-in HGSS-style Pikachu follower (native Oldale replay)
+### Opt-in native party follower (Oldale replay)
 
-For a disposable local fixture, use
-`python3 integration/emerald/apply.py UPSTREAM --field-replay --follower-replay`
-on the same pinned pokeemerald-expansion checkout, then build as usual. This
-uses Expansion's own available follower art and HGSS-style object movement;
-it doesn't import Heart & Soul code or change the ordinary build. The test
-new game gives the player one healthy Pikachu solely for fixture setup.
+Install into a disposable pinned pokeemerald-expansion checkout and build:
 
-Take a step to reveal the native follower. Approach the existing Rocket
-and press A while Pikachu is visible, stationary and adjacent. The adapter
-borrows the existing follower object instead of spawning a battle copy.
-The same 2×3 Battle Menu opens with the trainer's Action, Bonus and Reaction
-counters. Navigate **Action → Command Pikachu** or **Bonus → Bonus Command**.
-The confirmation explicitly names the cost. A spends that pool only; B
-backs out without spending anything.
+```sh
+python3 integration/emerald/apply.py UPSTREAM --field-replay --follower-replay --follower-species bulbasaur
+make -C UPSTREAM -j4 all
+```
 
-Pikachu then gets its own menu for Move, Thunderbolt and Quick Attack. Move
-uses the normal reachable-tile preview and confirms a facing-aware walk.
-Attacks target the actual Rocket and spend Pikachu's Action, not a second
-trainer resource. B or Back to Trainer returns to the main menu. The same
-command row becomes Select Pikachu at no extra cost for the current turn;
-it does not refresh Pikachu's spent movement or attack. End Turn advances
-initiative. The replay still accepts SELECT for test retreat; a separate
-victory acknowledgement restores field control. On the next field step,
-the same object and sprite resume following if they were separated.
+`pikachu` is the default replay lead. It gets Thunderbolt and Quick Attack
+in its actual party slots solely for the developer replay. The Bulbasaur
+variant places a fainted Pikachu in slot one and a level 8 Bulbasaur in slot
+two, using Expansion's ordinary initial learnset. The adapter takes the
+same eligible conscious lead as the native follower, checks that its live
+graphics match, and borrows its existing object and sprite. It reads the
+party nickname and four known move slots rather than substituting an actor.
 
-To reproduce the replay after booting to Oldale (title SELECT in the
-developer build), tap Right, Left, Down to reveal Pikachu and face the
-Rocket, then A to start. On the initial Move command, press Up, Right, A to open Bonus;
-then Down twice to highlight Bonus Command. A opens the cost prompt, B
-cancels it, and A twice confirms. From Pikachu's Move row, press A, Up, A
-for the north tile. Then Down, A, A previews and confirms Thunderbolt.
-With the normal Rocket, B returns to trainer commands and SELECT retreats.
-For the Action variant, open Action with Up, A (no Right) and otherwise
-use the same inputs. Wait for each field movement to finish before issuing
-the next input.
+The only mapped moves are **Tackle, Quick Attack and Thunderbolt**. Other
+moves are omitted instead of renamed or replaced; if none are mapped, the
+follower can still move. This includes Bulbasaur's Growl, Vine Whip and
+Growth, so its attack list contains only Tackle. HP, speed, ability scores,
+rolls and damage still use the D20 prototype templates. The adapter neither
+rewrites moves nor syncs combat damage, stats, status or PP to the party.
 
-The local replay verified both Action and Bonus payment, cancellation before
-spend, movement preview without state changes, native one-tile follower
-movement, Thunderbolt, retreat and victory. For the success path, the
-existing opt-in L+A entry sets the Rocket to one HP, but all in-battle
-commands use D-pad/A/B and the attack still has to land. The normal A
-entry preserves the original Rocket stats. A Fighter/Goblin smoke run
-confirmed the original two-unit menu and attack/cancel behavior.
+Boot the developer fixture with title SELECT. In Oldale press Right, Left,
+Down, allowing field movement to complete between inputs, then A to
+start the Rocket encounter. At the initial Move cell, press Up,
+Right, A to open Bonus, Down twice to highlight Bonus Command, A to
+preview the cost, then B to cancel or A to pay. For Action use Up, A
+(no Right) and choose Command Follower. The visible counters show exactly
+which trainer resource was paid. Pikachu and Bulbasaur both open a separate
+follower menu; selecting them again in the same turn does not pay twice
+or refresh their movement or action.
 
-This remains a Pikachu-only test against the Oldale Rocket. It does not
-add a Pokémon actor to Fighter/Goblin, integrate the whole party, or
-verify moving between maps, interiors, surfing, or a cold save.
+From the follower's Move row, select A to preview a path. Pikachu can
+move one tile north and select Thunderbolt; Bulbasaur can move one tile
+south and select Tackle against the adjacent Rocket. Down, A, A
+from the follower's Move row previews then confirms its first known
+attack. B returns to trainer commands and SELECT is the developer
+retreat shortcut. On the next field step, the same sprite resumes
+following. L+A instead of A **at encounter entry only** selects the
+existing one-HP Rocket fixture for a repeatable victory replay; the move
+must still land through the rules engine.
+
+Local native mGBA passes cover both payment pools, cancellation without
+spending, actual follower movement and the two species' different move
+lists, then field control after retreat or victory. The two-unit
+Fighter/Goblin fixture remains separate. This is not yet a party swap
+menu, a campaign stat conversion, or validation of warps, interiors,
+surfing or cold saves.

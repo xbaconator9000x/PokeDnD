@@ -6,7 +6,8 @@
 
 /* Field-only display: no new Pokémon assets, menus or persistent state.
  * battleMenu selects the shared Emerald-style tactical presentation. */
-bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy, bool8 battleMenu);
+bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy, bool8 battleMenu, const u8 *followerName);
+const u8 *PokeDnD_HudMoveName(D20Move move);
 u32 PokeDnD_HudNameTag(bool8 enemy);
 void PokeDnD_HudTactical(const D20Battle *battle, const D20Ui *ui);
 void PokeDnD_HudRedraw(const D20Battle *battle);

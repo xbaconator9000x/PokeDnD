@@ -223,7 +223,8 @@ def authored_fighter_goblin_map(original: str) -> str:
     })
     return json.dumps(data, indent=2) + "\n"
 
-def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False, follower_replay: bool = False):
+def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False, follower_replay: bool = False,
+            follower_species: str = "pikachu"):
     upstream = upstream.resolve()
     sha = subprocess.check_output(["git", "-C", str(upstream),
                                    "rev-parse", "HEAD"], text=True).strip()
@@ -263,6 +264,8 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
             raise RuntimeError(f"Missing own integration source: {origin}")
         if dest.exists():
             raise RuntimeError(f"Destination exists; refusing overwrite: {dest}")
+    if follower_species not in ("pikachu", "bulbasaur") or (follower_species != "pikachu" and not follower_replay):
+        raise RuntimeError("Follower species is only for opt-in Pikachu/Bulbasaur replays")
     if follower_replay and not field_replay:
         raise RuntimeError("Follower replay requires the explicit outdoor fixture")
     follower_config = upstream / "include/config/overworld.h"
@@ -290,10 +293,27 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
         if replay_original.count(original_warp) != 1:
             raise RuntimeError("Pinned truck start changed; refusing replay field warp")
         if follower_replay:
-            replay_warp = ("{\n"
-                           "        CreateMonWithIVs(&gPlayerParty[0], SPECIES_PIKACHU, 8, 0x12345678, OTID_STRUCT_PLAYER_ID, 15);\n"
-                           "        gPartiesCount[B_TRAINER_PLAYER] = 1;\n"
-                           "        FlagSet(FLAG_SYS_POKEMON_GET);\n        " + replay_warp + "\n    }")
+            # Opt-in replay setup only. The runtime reads these real party
+            # slots and does not grant moves to a follower during encounters.
+            if follower_species == "bulbasaur":
+                # Put a fainted Pokémon ahead of Bulbasaur to verify that
+                # tactics uses the same conscious lead as the field follower.
+                party_setup = (
+                    "        u16 faintedHp = 0;\n"
+                    "        CreateMonWithIVs(&gParties[B_TRAINER_PLAYER][0], SPECIES_PIKACHU, 8, 0x12345678, OTID_STRUCT_PLAYER_ID, 15);\n"
+                    "        SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP, &faintedHp);\n"
+                    "        CreateMonWithIVs(&gParties[B_TRAINER_PLAYER][1], SPECIES_BULBASAUR, 8, 0x12345678, OTID_STRUCT_PLAYER_ID, 15);\n"
+                    "        GiveMonInitialMoveset(&gParties[B_TRAINER_PLAYER][1]);\n"
+                    "        gPartiesCount[B_TRAINER_PLAYER] = 2;\n")
+            else:
+                party_setup = (
+                    "        CreateMonWithIVs(&gParties[B_TRAINER_PLAYER][0], SPECIES_PIKACHU, 8, 0x12345678, OTID_STRUCT_PLAYER_ID, 15);\n"
+                    "        GiveMonInitialMoveset(&gParties[B_TRAINER_PLAYER][0]);\n"
+                    "        SetMonMoveSlot(&gParties[B_TRAINER_PLAYER][0], MOVE_THUNDERBOLT, 0);\n"
+                    "        SetMonMoveSlot(&gParties[B_TRAINER_PLAYER][0], MOVE_QUICK_ATTACK, 1);\n"
+                    "        gPartiesCount[B_TRAINER_PLAYER] = 1;\n")
+            replay_warp = ("{\n" + party_setup + "        FlagSet(FLAG_SYS_POKEMON_GET);\n        "
+                           + replay_warp + "\n    }")
         replay_modified = replay_original.replace(original_warp, replay_warp, 1)
     replay_map = upstream / "data/maps/OldaleTown/map.json"
     if field_replay:
@@ -340,7 +360,10 @@ if __name__ == "__main__":
     parser.add_argument("--field-replay", action="store_true",
                         help="CI-only: start outdoors in Oldale Town instead of the moving truck")
     parser.add_argument("--follower-replay", action="store_true",
-                        help="Opt-in Pikachu follow-and-command fixture; requires --field-replay")
+                        help="Opt-in party lead follow-and-command fixture; requires --field-replay")
+    parser.add_argument("--follower-species", choices=("pikachu", "bulbasaur"), default="pikachu",
+                        help="Starter Pokémon for the opt-in replay only")
     args = parser.parse_args()
     install(args.upstream, check_only=args.check_only,
-            field_replay=args.field_replay, follower_replay=args.follower_replay)
+            field_replay=args.field_replay, follower_replay=args.follower_replay,
+            follower_species=args.follower_species)

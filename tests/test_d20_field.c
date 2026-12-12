@@ -373,7 +373,8 @@ static void test_follower_battle_menu(bool use_bonus)
     CHECK(d20_start(&b));
     while (d20_current(&b) != e.human) CHECK(d20_next(&b));
     d20_ui_init(&ui, e.human, e.enemy);
-    d20_ui_set_follower(&ui, e.pokemon);
+    const D20Move loadout[] = {THUNDERBOLT, QUICK_ATTACK};
+    d20_ui_set_follower(&ui, e.pokemon, loadout, 2);
 #define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
     CHECK(MENU(UP) == D20_UI_EVENT_CURSOR);
     if (use_bonus) CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR);
@@ -419,6 +420,51 @@ static void test_follower_battle_menu(bool use_bonus)
     CHECK(!pk->commanded && owner->bonus && owner->action);
 #undef MENU
 }
+static void test_exact_follower_move_rows(void)
+{
+    D20Battle b, before;
+    D20FieldProjection projection;
+    D20FieldEncounter e;
+    FakeMap f = open_map();
+    D20Ui ui;
+    d20_init(&b, 92);
+    f.wallx = 41; f.wally = 25;
+    CHECK(d20_field_project(&b, &projection, 40, 25, blocked, &f));
+    CHECK(d20_field_spawn_existing(&b, &projection, &e, 41, 25));
+    D20Unit *owner = &b.units[e.human], *pk = &b.units[e.pokemon];
+    pk->deployed = 1;
+    pk->x = owner->x + 1;
+    pk->y = owner->y + 1;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != e.human) CHECK(d20_next(&b));
+    d20_ui_init(&ui, e.human, e.enemy);
+    const D20Move loadout[] = {TACKLE, (D20Move)55, TACKLE};
+    d20_ui_set_follower(&ui, e.pokemon, loadout, 3);
+    CHECK(ui.followerMoveCount == 1 && ui.followerMoves[0] == TACKLE);
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR && MENU(A) == D20_UI_EVENT_COMMAND);
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && ui.row == 2);
+    CHECK(MENU(UP) == D20_UI_EVENT_CURSOR && ui.row == 1);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && ui.selectedMove == TACKLE);
+    CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&before, &b));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(!pk->action && ui.row == 2);
+    CHECK(MENU(A) == D20_UI_EVENT_TRAINER_SELECTED);
+    d20_ui_set_follower(&ui, e.pokemon, NULL, 0);
+    CHECK(ui.followerMoveCount == 0);
+    CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(MENU(A) == D20_UI_EVENT_FOLLOWER_SELECTED && ui.row == 0);
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && ui.row == 1);
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_TRAINER_SELECTED);
+    CHECK(before.rng == b.rng && before.units[e.human].action == owner->action);
+#undef MENU
+}
+
 int main(void)
 {
     test_world_projection();test_boundaries_and_fail_closed();
@@ -431,6 +477,7 @@ int main(void)
     test_ui_victory_through_menu();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
+    test_exact_follower_move_rows();
     printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
     return 0;
 }

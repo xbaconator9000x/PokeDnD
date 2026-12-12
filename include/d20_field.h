@@ -76,10 +76,12 @@ typedef enum {
     D20_UI_WHY_UNREACHABLE, D20_UI_WHY_NO_ACTION, D20_UI_WHY_OUT_OF_RANGE,
     D20_UI_WHY_BLOCKED, D20_UI_WHY_NO_BONUS, D20_UI_WHY_USED, D20_UI_WHY_FULL_HP, D20_UI_WHY_UNAVAILABLE, D20_UI_WHY_NO_STOCK
 } D20UiReason;
+#define D20_FOLLOWER_MOVE_LIMIT 4
 typedef struct {
     uint8_t mode, item, cursorX, cursorY, reachCount;
     int8_t actor, target, owner, follower;
     uint8_t selectedMove, commandUsesBonus;
+    uint8_t followerMoveCount, followerMoves[D20_FOLLOWER_MOVE_LIMIT];
     uint8_t reason;
     uint8_t page, command, row, windUsed, healed;
     uint8_t spentMovement, spentAction; /* last confirmed action only */
@@ -87,7 +89,8 @@ typedef struct {
     uint8_t dist[D20_H][D20_W];         /* move preview costs */
 } D20Ui;
 void d20_ui_init(D20Ui *ui, int actor, int target);
-void d20_ui_set_follower(D20Ui *ui, int follower);
+/* Map adapters supply only supported, actually known moves, in party order. */
+void d20_ui_set_follower(D20Ui *ui, int follower, const D20Move *moves, unsigned count);
 /* Menu back to its start-of-turn state; keeps no preview. */
 void d20_ui_new_turn(D20Ui *ui);
 D20UiEvent d20_ui_press(D20Ui *ui, D20Battle *b, D20UiKey key);

@@ -22,6 +22,8 @@
 #include "fieldmap.h"
 #include "main.h"
 #include "pokemon.h"
+#include "party_menu.h"
+#include "constants/moves.h"
 #include "sprite.h"
 #include "script.h"
 #include "constants/event_objects.h"
@@ -265,7 +267,7 @@ static EWRAM_DATA bool8 sRocketIsExisting;
 static EWRAM_DATA u8 sRocketOriginalLocalId;
 static EWRAM_DATA s16 sRocketOriginalX;
 static EWRAM_DATA s16 sRocketOriginalY;
-static EWRAM_DATA u8 sPikachuObjectId;
+static EWRAM_DATA u8 sPokemonObjectId;
 static EWRAM_DATA u8 sActive;
 static EWRAM_DATA u8 sMapGroup;
 static EWRAM_DATA u8 sMapNum;
@@ -334,7 +336,7 @@ static void StartImpact(int target, D20Attack attack)
     if (target == sUnits.human)
         objectId = gPlayerAvatar.objectEventId;
     else if (target == sUnits.pokemon)
-        objectId = sPikachuObjectId;
+        objectId = sPokemonObjectId;
     else if (target == sUnits.enemy)
         objectId = sRocketObjectId;
     else
@@ -471,17 +473,17 @@ static void CleanupCombat(bool8 restorePlayer)
         gObjectEvents[sRocketObjectId].mapNum == sMapNum &&
         gObjectEvents[sRocketObjectId].mapGroup == sMapGroup)
         RemoveObjectEvent(&gObjectEvents[sRocketObjectId]);
-    if (sPikachuObjectId < OBJECT_EVENTS_COUNT &&
-        gObjectEvents[sPikachuObjectId].active &&
-        gObjectEvents[sPikachuObjectId].localId == D20_PIKACHU_LOCAL_ID &&
-        gObjectEvents[sPikachuObjectId].mapNum == sMapNum &&
-        gObjectEvents[sPikachuObjectId].mapGroup == sMapGroup)
-        RemoveObjectEvent(&gObjectEvents[sPikachuObjectId]);
+    if (sPokemonObjectId < OBJECT_EVENTS_COUNT &&
+        gObjectEvents[sPokemonObjectId].active &&
+        gObjectEvents[sPokemonObjectId].localId == D20_PIKACHU_LOCAL_ID &&
+        gObjectEvents[sPokemonObjectId].mapNum == sMapNum &&
+        gObjectEvents[sPokemonObjectId].mapGroup == sMapGroup)
+        RemoveObjectEvent(&gObjectEvents[sPokemonObjectId]);
 #ifdef POKEDND_NATIVE_FOLLOWER
-    if (sPikachuObjectId < OBJECT_EVENTS_COUNT && sMapGroup == gSaveBlock1Ptr->location.mapGroup &&
+    if (sPokemonObjectId < OBJECT_EVENTS_COUNT && sMapGroup == gSaveBlock1Ptr->location.mapGroup &&
         sMapNum == gSaveBlock1Ptr->location.mapNum) {
         struct ObjectEvent *obj = GetFollowerObject();
-        if (obj && obj == &gObjectEvents[sPikachuObjectId]) {
+        if (obj && obj == &gObjectEvents[sPokemonObjectId]) {
             const struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
             if (AbsCoord(obj->currentCoords.x - player->currentCoords.x) +
                 AbsCoord(obj->currentCoords.y - player->currentCoords.y) != 1) {
@@ -498,7 +500,7 @@ static void CleanupCombat(bool8 restorePlayer)
     sUsesBattleMenu = FALSE;
     sRocketIsExisting = FALSE;
     sRocketObjectId = OBJECT_EVENTS_COUNT;
-    sPikachuObjectId = OBJECT_EVENTS_COUNT;
+    sPokemonObjectId = OBJECT_EVENTS_COUNT;
 }
 static void MoveVisual(int id)
 {
@@ -510,15 +512,15 @@ static void MoveVisual(int id)
         return;
     if (id == sUnits.human) {
         MoveObjectEventToMapCoords(&gObjectEvents[gPlayerAvatar.objectEventId],wx,wy);
-    } else if (id == sUnits.pokemon && sPikachuObjectId < OBJECT_EVENTS_COUNT &&
-               gObjectEvents[sPikachuObjectId].active) {
+    } else if (id == sUnits.pokemon && sPokemonObjectId < OBJECT_EVENTS_COUNT &&
+               gObjectEvents[sPokemonObjectId].active) {
 #ifdef POKEDND_NATIVE_FOLLOWER
-        struct ObjectEvent *obj = &gObjectEvents[sPikachuObjectId];
+        struct ObjectEvent *obj = &gObjectEvents[sPokemonObjectId];
         const int dx = wx - obj->currentCoords.x, dy = wy - obj->currentCoords.y;
         if (dx || dy)
             ObjectEventTurn(obj, dx < 0 ? DIR_WEST : dx > 0 ? DIR_EAST : dy < 0 ? DIR_NORTH : DIR_SOUTH);
 #endif
-        MoveObjectEventToMapCoords(&gObjectEvents[sPikachuObjectId],wx,wy);
+        MoveObjectEventToMapCoords(&gObjectEvents[sPokemonObjectId],wx,wy);
     } else if (id == sUnits.enemy && sRocketObjectId < OBJECT_EVENTS_COUNT &&
                gObjectEvents[sRocketObjectId].active) {
         MoveObjectEventToMapCoords(&gObjectEvents[sRocketObjectId],wx,wy);
@@ -555,7 +557,7 @@ static bool SpawnPikachu(void)
             RemoveObjectEvent(&gObjectEvents[spriteId]);
             continue;
         }
-        sPikachuObjectId = spriteId;
+        sPokemonObjectId = spriteId;
         gPokeDnDDiagnosticState = 2;
         gPokeDnDMilestones |= 2u;
         PokeDnD_HudMessage(COMPOUND_STRING("PIKACHU DEPLOYED"));
@@ -578,15 +580,19 @@ static bool8 IsAuthoredGoblin(const struct ObjectEvent *obj)
 }
 #ifdef POKEDND_NATIVE_FOLLOWER
 /* The existing HGSS-style mover owns the sprite in the field. The tactical
- * engine borrows this exact ObjectEvent for the scoped Pikachu encounter. */
-static u8 AdoptPikachuFollower(const struct MapPosition *player, bool8 goblin)
+ * engine borrows this exact ObjectEvent for the party lead. */
+static u8 AdoptPartyFollower(const struct MapPosition *player, bool8 goblin,
+                            struct Pokemon **lead)
 {
     struct ObjectEvent *obj = GetFollowerObject();
     enum Species species;
     bool32 shiny, female;
     int x, y;
     if (goblin || !obj) return OBJECT_EVENTS_COUNT;
-    if (!GetFollowerInfo(&species, &shiny, &female) || species != SPECIES_PIKACHU ||
+    struct Pokemon *mon = GetFirstLiveMon();
+    if (!mon || !GetFollowerInfo(&species, &shiny, &female) ||
+        obj->graphicsId != GetGraphicsIdForMon(species, shiny, female) ||
+        obj->spriteId >= MAX_SPRITES || !gSprites[obj->spriteId].inUse ||
         obj->invisible || obj->frozen || obj->heldMovementActive ||
         (obj->singleMovementActive &&
          obj->movementActionId != GetWalkInPlaceNormalMovementAction(obj->facingDirection)) ||
@@ -600,7 +606,37 @@ static u8 AdoptPikachuFollower(const struct MapPosition *player, bool8 goblin)
      * The deployed actor now owns collision on this tile. */
     sBattle.map[y][x] = '.';
     p->x = x; p->y = y; p->deployed = TRUE;
+    *lead = mon;
     return obj - gObjectEvents;
+}
+
+/* Only these implemented, accurately labelled attacks cross the boundary.
+ * A different move is never silently translated to a similar D20 move. */
+static bool8 MapPartyMove(enum Move move, D20Move *out)
+{
+    switch (move) {
+    case MOVE_TACKLE: *out = TACKLE; return TRUE;
+    case MOVE_QUICK_ATTACK: *out = QUICK_ATTACK; return TRUE;
+    case MOVE_THUNDERBOLT: *out = THUNDERBOLT; return TRUE;
+    default: return FALSE;
+    }
+}
+
+EWRAM_DATA volatile u16 gPokeDnDLeadSpecies;
+EWRAM_DATA volatile u16 gPokeDnDLeadMoves[4];
+static void CapturePartyLoadout(D20Ui *ui, int follower, struct Pokemon *lead, u8 *name)
+{
+    D20Move moves[4];
+    unsigned count = 0;
+    static const u8 slots[] = {MON_DATA_MOVE1, MON_DATA_MOVE2, MON_DATA_MOVE3, MON_DATA_MOVE4};
+    GetMonNickname(lead, name);
+    gPokeDnDLeadSpecies = GetMonData(lead, MON_DATA_SPECIES);
+    for (unsigned i = 0; i < ARRAY_COUNT(slots); ++i) {
+        enum Move move = GetMonData(lead, slots[i]);
+        gPokeDnDLeadMoves[i] = move;
+        if (MapPartyMove(move, &moves[count])) count++;
+    }
+    d20_ui_set_follower(ui, follower, moves, count);
 }
 #endif
 static bool StartCombat(u8 scenario, u8 existingRocketId)
@@ -612,6 +648,14 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
     struct MapPosition player;
     int wx, wy;
     bool8 goblin = FALSE;
+    const u8 *followerLabel = NULL;
+#ifdef POKEDND_NATIVE_FOLLOWER
+    struct Pokemon *lead = NULL;
+    u8 leadName[POKEMON_NAME_LENGTH + 8];
+    gPokeDnDLeadSpecies = SPECIES_NONE;
+    for (unsigned i = 0; i < ARRAY_COUNT(gPokeDnDLeadMoves); ++i)
+        gPokeDnDLeadMoves[i] = MOVE_NONE;
+#endif
     /* Avoid scripts, link rooms, active movement and accidental re-entry. */
     if (sActive)
         return false;
@@ -675,16 +719,16 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
     }
     if (!goblin && !TryGetObjectEventIdByLocalIdAndMap(D20_PIKACHU_LOCAL_ID,
             gSaveBlock1Ptr->location.mapNum,
-            gSaveBlock1Ptr->location.mapGroup, &sPikachuObjectId)) {
+            gSaveBlock1Ptr->location.mapGroup, &sPokemonObjectId)) {
         gPokeDnDStartFailure = 5;
         return false;
     }
     sMapGroup = gSaveBlock1Ptr->location.mapGroup;
     sMapNum = gSaveBlock1Ptr->location.mapNum;
 #ifdef POKEDND_NATIVE_FOLLOWER
-    const u8 follower = AdoptPikachuFollower(&player, goblin);
+    const u8 follower = AdoptPartyFollower(&player, goblin, &lead);
     if (!goblin && GetFollowerObject() && follower == OBJECT_EVENTS_COUNT)
-        return false; /* Don't spawn a second Pikachu for an unready follower. */
+        return false; /* Don't spawn a second sprite for an unready follower. */
 #endif
     sElevation = player.elevation;
     sEntryX = player.x;
@@ -702,7 +746,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
             OBJ_EVENT_GFX_ROCKET_M, MOVEMENT_TYPE_NONE,
             D20_ROCKET_LOCAL_ID, wx, wy, sElevation);
     }
-    sPikachuObjectId = OBJECT_EVENTS_COUNT;
+    sPokemonObjectId = OBJECT_EVENTS_COUNT;
     if (sRocketObjectId == OBJECT_EVENTS_COUNT) {
         gPokeDnDStartFailure = 6;
         return false;
@@ -741,7 +785,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
         return false;
     }
 #ifdef POKEDND_NATIVE_FOLLOWER
-    sPikachuObjectId = follower;
+    sPokemonObjectId = follower;
     if (follower < OBJECT_EVENTS_COUNT) {
         struct ObjectEvent *obj = &gObjectEvents[follower];
         struct Sprite *sprite = &gSprites[obj->spriteId];
@@ -758,7 +802,12 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
 #endif
     if (sUsesBattleMenu) {
         d20_ui_init(&sTactical, sUnits.human, sUnits.enemy);
-        if (!goblin) d20_ui_set_follower(&sTactical, sUnits.pokemon);
+#ifdef POKEDND_NATIVE_FOLLOWER
+        if (lead) {
+            CapturePartyLoadout(&sTactical, sUnits.pokemon, lead, leadName);
+            followerLabel = leadName;
+        }
+#endif
         sTacticalShown = FALSE;
     }
     sEnemyGfx = sRocketIsExisting ? gObjectEvents[sRocketObjectId].graphicsId
@@ -779,7 +828,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
     gPokeDnDMilestones |= 1u;
     FreezeSurroundingActors();
     if (!PokeDnD_HudOpen(&sBattle, sUnits.human, sUnits.pokemon,
-                        sUnits.enemy, sUsesBattleMenu)) {
+                        sUnits.enemy, sUsesBattleMenu, followerLabel)) {
         CleanupCombat(FALSE);
         gPokeDnDDiagnosticState = 0;
         gPokeDnDMilestones = 0;
@@ -1154,7 +1203,7 @@ static void HandleTactical(u16 keys)
     if (sStepFrames || sWalkLeft) return;
     const bool8 directingFollower = sTactical.actor == sUnits.pokemon;
     const D20Unit *actor = &sBattle.units[sTactical.actor];
-    const u8 object = directingFollower ? sPikachuObjectId : gPlayerAvatar.objectEventId;
+    const u8 object = directingFollower ? sPokemonObjectId : gPlayerAvatar.objectEventId;
     if (key == D20_UI_KEY_A && sTactical.mode == D20_UI_MOVE_PREVIEW &&
         sTactical.dist[sTactical.cursorY][sTactical.cursorX] != D20_UNREACHABLE &&
         !StageWalk(actor, object)) {
@@ -1182,8 +1231,7 @@ static void HandleTactical(u16 keys)
         }
         if (directingFollower) gPokeDnDMilestones |= 64u;
         PokeDnD_HudAttack(!directingFollower ? COMPOUND_STRING("ATTACK") :
-            sTactical.selectedMove == THUNDERBOLT ? COMPOUND_STRING("THUNDERBOLT") :
-            COMPOUND_STRING("QUICK ATTACK"), sTactical.attack);
+            PokeDnD_HudMoveName(sTactical.selectedMove), sTactical.attack);
         StartImpact(sUnits.enemy, sTactical.attack);
         break;
     }
@@ -1194,7 +1242,7 @@ static void HandleTactical(u16 keys)
         break;
     case D20_UI_EVENT_COMMAND:
         gPokeDnDMilestones |= 32u;
-        PokeDnD_HudMessage(COMPOUND_STRING("PIKACHU COMMANDED"));
+        PokeDnD_HudMessage(COMPOUND_STRING("FOLLOWER COMMANDED"));
         break;
     case D20_UI_EVENT_POTION:
         PokeDnD_HudMessage(COMPOUND_STRING("POTION: HP RESTORED"));

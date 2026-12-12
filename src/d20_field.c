@@ -207,10 +207,20 @@ void d20_ui_init(D20Ui *ui, int actor, int target)
     ui->follower = -1;
     d20_ui_new_turn(ui);
 }
-void d20_ui_set_follower(D20Ui *ui, int follower)
+void d20_ui_set_follower(D20Ui *ui, int follower, const D20Move *moves, unsigned count)
 {
-    if (ui && follower >= 0 && follower < D20_MAX && follower != ui->owner && follower != ui->target)
-        ui->follower = (int8_t)follower;
+    if (!ui || follower < 0 || follower >= D20_MAX || follower == ui->owner || follower == ui->target)
+        return;
+    ui->follower = (int8_t)follower;
+    ui->followerMoveCount = 0;
+    for (unsigned i = 0; moves && i < count && i < D20_FOLLOWER_MOVE_LIMIT; ++i) {
+        if ((unsigned)moves[i] > (unsigned)SLEEP_POWDER) continue;
+        bool duplicate = false;
+        for (unsigned j = 0; j < ui->followerMoveCount; ++j)
+            if (ui->followerMoves[j] == (uint8_t)moves[i]) duplicate = true;
+        if (!duplicate)
+            ui->followerMoves[ui->followerMoveCount++] = (uint8_t)moves[i];
+    }
 }
 static D20UiEvent reject(D20Ui *ui, D20UiReason why)
 {
@@ -371,15 +381,16 @@ static D20UiEvent follower_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         if (!ui->attack.legal) return reject(ui, D20_UI_WHY_NOT_TURN);
         ui->spentAction = 1;
         ui->mode = D20_UI_MENU;
-        ui->row = 3; /* Return to trainer after the move resolves. */
+        ui->row = ui->followerMoveCount + 1; /* Back to Trainer after a confirmed attack. */
         ui->item = D20_UI_ITEM_END;
         return D20_UI_EVENT_ATTACKED;
     }
+    const unsigned rows = ui->followerMoveCount + 2; /* Move, supported attacks, Back. */
     if (key == D20_UI_KEY_UP || key == D20_UI_KEY_DOWN) {
-        ui->row = (ui->row + (key == D20_UI_KEY_UP ? 3 : 1)) % 4;
+        ui->row = (ui->row + (key == D20_UI_KEY_UP ? rows - 1 : 1)) % rows;
         return D20_UI_EVENT_CURSOR;
     }
-    if (key == D20_UI_KEY_B || (key == D20_UI_KEY_A && ui->row == 3)) {
+    if (key == D20_UI_KEY_B || (key == D20_UI_KEY_A && ui->row == rows - 1)) {
         if (!d20_select(b, ui->owner)) return reject(ui, D20_UI_WHY_NOT_TURN);
         ui->actor = ui->owner;
         ui->page = D20_PAGE_COMMANDS;
@@ -390,7 +401,8 @@ static D20UiEvent follower_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         ui->item = D20_UI_ITEM_MOVE;
         return ui_menu(ui, b, key);
     }
-    D20Move move = ui->row == 1 ? THUNDERBOLT : QUICK_ATTACK;
+    if (ui->row >= rows - 1) return reject(ui, D20_UI_WHY_UNAVAILABLE);
+    D20Move move = (D20Move)ui->followerMoves[ui->row - 1];
     D20AttackStatus status = d20_attack_status(b, ui->actor, ui->target, move);
     if (status != D20_ATTACK_OK) return reject(ui, attack_reason(status));
     ui->selectedMove = move;
