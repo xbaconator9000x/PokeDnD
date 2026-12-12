@@ -217,11 +217,13 @@ same eligible conscious lead as the native follower, checks that its live
 graphics match, and borrows its existing object and sprite. It reads the
 party nickname and four known move slots rather than substituting an actor.
 
-The only mapped moves are **Tackle, Quick Attack and Thunderbolt**. Other
-moves are omitted instead of renamed or replaced; if none are mapped, the
-follower can still move. This includes Bulbasaur's Growl, Vine Whip and
-Growth, so its attack list contains only Tackle. HP, speed, ability scores,
-rolls and damage still use the D20 prototype templates. The adapter neither
+The mapped moves are **Tackle, Vine Whip, Quick Attack and Thunderbolt**.
+Vine Whip uses the D20 prototype's Strength attack and 1d6 + Strength
+modifier on a hit, with two-tile reach and ordinary line of sight. This
+lets Bulbasaur hit a target it cannot Tackle without moving nearer.
+The others, including Growl and Growth, are still omitted rather than
+renamed or replaced. HP, speed, ability scores, rolls and damage still
+use the D20 prototype templates. The adapter neither
 rewrites moves nor syncs combat damage, stats, status or PP to the party.
 
 Boot the developer fixture with title SELECT. In Oldale press Right, Left,
@@ -238,7 +240,8 @@ From the follower's Move row, select A to preview a path. Pikachu can
 move one tile north and select Thunderbolt; Bulbasaur can move one tile
 south and select Tackle against the adjacent Rocket. Down, A, A
 from the follower's Move row previews then confirms its first known
-attack. B returns to trainer commands and SELECT is the developer
+attack. For Bulbasaur, Down twice instead selects Vine Whip. B returns to
+trainer commands and SELECT is the developer
 retreat shortcut. On the next field step, the same sprite resumes
 following. L+A instead of A **at encounter entry only** selects the
 existing one-HP Rocket fixture for a repeatable victory replay; the move

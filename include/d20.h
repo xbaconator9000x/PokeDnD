@@ -9,7 +9,7 @@
 #define D20_FEET_PER_TILE 5
 typedef enum { STR, DEX, CON, INT, WIS, CHA, ABILITIES } D20Stat;
 typedef enum { HUMAN, POKEMON, ENEMY } D20Role;
-typedef enum { TACKLE, QUICK_ATTACK, THUNDERBOLT, SLEEP_POWDER } D20Move;
+typedef enum { TACKLE, QUICK_ATTACK, THUNDERBOLT, SLEEP_POWDER, VINE_WHIP, D20_MOVE_COUNT } D20Move;
 typedef enum { FIGHTING, ALLIES_WIN, ENEMIES_WIN } D20Result;
 typedef struct {
     int8_t x, y, owner;
@@ -76,6 +76,8 @@ typedef enum {
     D20_ATTACK_NO_ACTION, D20_ATTACK_INVALID_TARGET,
     D20_ATTACK_OUT_OF_RANGE, D20_ATTACK_BLOCKED
 } D20AttackStatus;
+/* Orthogonal tile distance for a move; 0 means an invalid move. */
+uint8_t d20_move_reach(D20Move move);
 /* Pure legality query: never consumes an action or advances the RNG. */
 D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move);
 D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move);

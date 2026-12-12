@@ -382,17 +382,26 @@ static void resolve_victory(D20Battle *b)
     if (!foes) b->outcome = ALLIES_WIN;
     else if (!allies) b->outcome = ENEMIES_WIN;
 }
+uint8_t d20_move_reach(D20Move move)
+{
+    switch (move) {
+    case TACKLE: case QUICK_ATTACK: return 1;
+    case VINE_WHIP: return 2;
+    case SLEEP_POWDER: return 4;
+    case THUNDERBOLT: return 5;
+    default: return 0;
+    }
+}
 D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move)
 {
     const D20Unit *a, *t;
-    int range;
-    if (!b || actor < 0 || actor >= b->count || target < 0 || target >= b->count ||
-        (unsigned int)move > (unsigned int)SLEEP_POWDER) return D20_ATTACK_INVALID;
+    uint8_t range = d20_move_reach(move);
+    if (!b || actor < 0 || actor >= b->count || target < 0 || target >= b->count || !range)
+        return D20_ATTACK_INVALID;
     if (d20_actor(b) != actor) return D20_ATTACK_NOT_TURN;
     a = &b->units[actor]; t = &b->units[target];
     if (!a->deployed || a->hp <= 0 || !a->action) return D20_ATTACK_NO_ACTION;
     if (!t->deployed || t->hp <= 0 || a->team == t->team) return D20_ATTACK_INVALID_TARGET;
-    range = move == THUNDERBOLT ? 5 : move == SLEEP_POWDER ? 4 : 1;
     if (ab(a->x-t->x) + ab(a->y-t->y) > range) return D20_ATTACK_OUT_OF_RANGE;
     if (!d20_los(b, a->x, a->y, t->x, t->y)) return D20_ATTACK_BLOCKED;
     return D20_ATTACK_OK;

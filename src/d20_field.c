@@ -214,7 +214,7 @@ void d20_ui_set_follower(D20Ui *ui, int follower, const D20Move *moves, unsigned
     ui->follower = (int8_t)follower;
     ui->followerMoveCount = 0;
     for (unsigned i = 0; moves && i < count && i < D20_FOLLOWER_MOVE_LIMIT; ++i) {
-        if ((unsigned)moves[i] > (unsigned)SLEEP_POWDER) continue;
+        if ((unsigned)moves[i] >= D20_MOVE_COUNT) continue;
         bool duplicate = false;
         for (unsigned j = 0; j < ui->followerMoveCount; ++j)
             if (ui->followerMoves[j] == (uint8_t)moves[i]) duplicate = true;

@@ -420,6 +420,51 @@ static void test_follower_battle_menu(bool use_bonus)
     CHECK(!pk->commanded && owner->bonus && owner->action);
 #undef MENU
 }
+/* The native Bulbasaur move is a distinct attack: it must not silently
+ * collapse into Tackle or spend an action on a blocked target. */
+static void test_vine_whip_reach(void)
+{
+    D20Battle b, before;
+    D20Ui ui;
+    d20_init(&b, 42);
+    int owner = d20_add(&b, HUMAN, -1, 1, 1, true);
+    int p = d20_add(&b, POKEMON, owner, 2, 1, false);
+    int e = d20_add(&b, ENEMY, -1, 4, 1, true);
+    CHECK(owner >= 0 && p >= 0 && e >= 0);
+    b.units[p].deployed = true;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != owner) CHECK(d20_next(&b));
+    d20_ui_init(&ui, owner, e);
+    const D20Move moves[] = {TACKLE, VINE_WHIP, D20_MOVE_COUNT, VINE_WHIP};
+    d20_ui_set_follower(&ui, p, moves, 4);
+    CHECK(ui.followerMoveCount == 2 && ui.followerMoves[1] == VINE_WHIP);
+    CHECK(d20_command(&b, owner, p, true));
+    ui.actor = p;
+    ui.page = D20_PAGE_FOLLOWER;
+    ui.row = 1;
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_OUT_OF_RANGE);
+    CHECK(same_state(&b, &before));
+    CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(d20_wall(&b, 3, 1, true));
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_BLOCKED);
+    CHECK(same_state(&b, &before));
+    CHECK(d20_wall(&b, 3, 1, false));
+    b.units[e].x = 5;
+    CHECK(MENU(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_OUT_OF_RANGE);
+    b.units[e].x = 4;
+    before = b;
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && ui.selectedMove == VINE_WHIP);
+    CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&b, &before));
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(ui.attack.legal && ui.selectedMove == VINE_WHIP && b.rng != before.rng);
+    CHECK(!b.units[p].action && b.units[owner].action && !b.units[owner].bonus);
+    CHECK(b.units[p].x == 2 && b.units[p].movement == before.units[p].movement);
+#undef MENU
+}
+
 static void test_exact_follower_move_rows(void)
 {
     D20Battle b, before;
@@ -478,6 +523,7 @@ int main(void)
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();
+    test_vine_whip_reach();
     printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
     return 0;
 }

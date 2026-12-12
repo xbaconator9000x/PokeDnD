@@ -616,6 +616,7 @@ static bool8 MapPartyMove(enum Move move, D20Move *out)
 {
     switch (move) {
     case MOVE_TACKLE: *out = TACKLE; return TRUE;
+    case MOVE_VINE_WHIP: *out = VINE_WHIP; return TRUE;
     case MOVE_QUICK_ATTACK: *out = QUICK_ATTACK; return TRUE;
     case MOVE_THUNDERBOLT: *out = THUNDERBOLT; return TRUE;
     default: return FALSE;

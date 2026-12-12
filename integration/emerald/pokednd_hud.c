@@ -180,6 +180,7 @@ const u8 *PokeDnD_HudMoveName(D20Move move)
 {
     switch (move) {
     case TACKLE: return COMPOUND_STRING("Tackle");
+    case VINE_WHIP: return COMPOUND_STRING("Vine Whip");
     case QUICK_ATTACK: return COMPOUND_STRING("Quick Attack");
     case THUNDERBOLT: return COMPOUND_STRING("Thunderbolt");
     case SLEEP_POWDER: return COMPOUND_STRING("Sleep Powder");
@@ -284,6 +285,8 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
             if (controllingFollower) {
                 StringCopy(line, PokeDnD_HudMoveName(ui->selectedMove));
+                StringAppend(line, COMPOUND_STRING("  R"));
+                AppendNumber(line, d20_move_reach(ui->selectedMove));
                 StringAppend(line, COMPOUND_STRING("  AC "));
             } else {
                 StringCopy(line, hasFollower ? COMPOUND_STRING("Strike Rocket   AC ") :
@@ -306,8 +309,27 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         StringAppend(line, actor->action ? COMPOUND_STRING("1/1") : COMPOUND_STRING("0/1"));
         BoardText(sHudWindowId, line, 5, 9, TRUE);
         const u8 *roll = LastPlayerResult(ui, line);
-        BoardText(sHudWindowId, roll ? roll : !ui->followerMoveCount ?
-                  COMPOUND_STRING("No supported attacks") : COMPOUND_STRING("B: Back to Trainer"), 5, 18, TRUE);
+        const u8 *hint = COMPOUND_STRING("B: Back to Trainer");
+        if (!ui->followerMoveCount) {
+            hint = COMPOUND_STRING("No supported attacks");
+        } else if (!roll && ui->row > 0 && ui->row <= ui->followerMoveCount) {
+            D20Move move = ui->followerMoves[ui->row - 1];
+            D20AttackStatus status = d20_attack_status(b, ui->actor, ui->target, move);
+            if (status == D20_ATTACK_OUT_OF_RANGE)
+                hint = COMPOUND_STRING("Out of reach");
+            else if (status == D20_ATTACK_BLOCKED)
+                hint = COMPOUND_STRING("Blocked by terrain");
+            else if (status == D20_ATTACK_NO_ACTION)
+                hint = COMPOUND_STRING("Action already spent");
+            else if (status == D20_ATTACK_OK) {
+                StringCopy(line, COMPOUND_STRING("Reach: "));
+                u8 reach = d20_move_reach(move);
+                AppendNumber(line, reach);
+                StringAppend(line, reach == 1 ? COMPOUND_STRING(" tile") : COMPOUND_STRING(" tiles"));
+                hint = line;
+            }
+        }
+        BoardText(sHudWindowId, roll ? roll : hint, 5, 18, TRUE);
         const u8 rows = ui->followerMoveCount + 2;
         const u8 top = ui->row >= 3 ? ui->row - 2 : 0;
         for (u8 i = top; i < rows && i < top + 3; ++i) {
