@@ -833,7 +833,7 @@ static void HandleTactical(u16 keys)
     case D20_UI_EVENT_ATTACKED:
         gPokeDnDFgAttacks++;
         if (gPokeDnDFgState < 3) gPokeDnDFgState = 3;
-        PokeDnD_HudAttack(COMPOUND_STRING("STRIKE"), sTactical.attack);
+        PokeDnD_HudAttack(COMPOUND_STRING("ATTACK"), sTactical.attack);
         StartImpact(sUnits.enemy, sTactical.attack);
         break;
     case D20_UI_EVENT_DASHED:

@@ -53,8 +53,7 @@ static const u8 sTxtBegin[]     = _("ROCKET ENCOUNTER");
 static const u8 sTxtFighter[]   = _("FIGHTER");
 static const u8 sTxtGoblin[]    = _("GOBLIN");
 static const u8 sTxtFgBegin[]   = _("GOBLIN ENCOUNTER");
-static const u8 sTxtFgControls[] = _("START:ATTACK PAD:MOVE B:END");
-static const u8 sTxtFgExtra[]   = _("L+START:DASH SELECT:EXIT");
+static const u8 sTxtFgMenuHint[] = _("MENU: MOVE ATTACK DASH END");
 static const u8 sTxtRoll[]      = _(" d20:");
 static const u8 sTxtHit[]       = _(" HIT ");
 static const u8 sTxtCrit[]      = _(" CRIT ");
@@ -118,7 +117,7 @@ static void DrawPlan(const D20Battle *b, const D20Ui *ui)
 void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 {
     static const u8 *const items[] = {
-        COMPOUND_STRING("MOVE"), COMPOUND_STRING("STRIKE"),
+        COMPOUND_STRING("MOVE"), COMPOUND_STRING("ATTACK"),
         COMPOUND_STRING("DASH  1 ACTION"), COMPOUND_STRING("END TURN"),
     };
     u8 line[66];
@@ -154,7 +153,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         StringCopy(line, COMPOUND_STRING("1 ACTION   AC "));
         AppendNumber(line, target->ac);
         PrintLine(line, 37);
-        PrintLine(COMPOUND_STRING("A:STRIKE   B:CANCEL"), 48);
+        PrintLine(COMPOUND_STRING("A:ATTACK   B:CANCEL"), 48);
     } else {
         for (u8 i = 0; i < 4; ++i) {
             StringCopy(line, ui->item == i ? COMPOUND_STRING("> ") : COMPOUND_STRING("  "));
@@ -218,9 +217,8 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
         else if (d20_current(battle) == sEnemyId)
             PrintLine(sTxtEnemyTurn, 36);
         else
-            PrintLine(sTxtFgControls, 36);
-        PrintLine(battle->outcome == FIGHTING && d20_current(battle) != sEnemyId
-                      ? sTxtFgExtra : sTxtEnemyExtra, 48);
+            PrintLine(sTxtFgMenuHint, 36);
+        PrintLine(sTxtEnemyExtra, 48);
         PrintLine(sHudMessage, 60);
         CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
         return;
