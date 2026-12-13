@@ -87,6 +87,8 @@ typedef struct {
     uint8_t spentMovement, spentAction; /* last confirmed action only */
     D20Attack attack;                   /* last confirmed attack roll */
     uint8_t dist[D20_H][D20_W];         /* move preview costs */
+    bool deferMoveEffects;              /* Optional native field-animation handshake. */
+    D20PendingAttack pending;
 } D20Ui;
 void d20_ui_init(D20Ui *ui, int actor, int target);
 /* Map adapters supply only supported, actually known moves, in party order. */

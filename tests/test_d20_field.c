@@ -420,9 +420,9 @@ static void test_follower_battle_menu(bool use_bonus)
     CHECK(!pk->commanded && owner->bonus && owner->action);
 #undef MENU
 }
-/* The native Bulbasaur move is a distinct attack: it must not silently
- * collapse into Tackle or spend an action on a blocked target. */
-static void test_vine_whip_reach(void)
+/* Native mapped attacks retain their own range, action cost and RNG
+ * when presentation defers damage to the contact frame. */
+static void test_ranged_move(D20Move move, bool deferred)
 {
     D20Battle b, before;
     D20Ui ui;
@@ -435,9 +435,10 @@ static void test_vine_whip_reach(void)
     CHECK(d20_start(&b));
     while (d20_current(&b) != owner) CHECK(d20_next(&b));
     d20_ui_init(&ui, owner, e);
-    const D20Move moves[] = {TACKLE, VINE_WHIP, D20_MOVE_COUNT, VINE_WHIP};
+    const D20Move moves[] = {TACKLE, move, D20_MOVE_COUNT, move};
     d20_ui_set_follower(&ui, p, moves, 4);
-    CHECK(ui.followerMoveCount == 2 && ui.followerMoves[1] == VINE_WHIP);
+    ui.deferMoveEffects = deferred;
+    CHECK(ui.followerMoveCount == 2 && ui.followerMoves[1] == move);
     CHECK(d20_command(&b, owner, p, true));
     ui.actor = p;
     ui.page = D20_PAGE_FOLLOWER;
@@ -452,16 +453,68 @@ static void test_vine_whip_reach(void)
     CHECK(MENU(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_BLOCKED);
     CHECK(same_state(&b, &before));
     CHECK(d20_wall(&b, 3, 1, false));
-    b.units[e].x = 5;
+    b.units[e].x = 3 + d20_move_reach(move);
     CHECK(MENU(A) == D20_UI_EVENT_REJECTED && ui.reason == D20_UI_WHY_OUT_OF_RANGE);
     b.units[e].x = 4;
     before = b;
-    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && ui.selectedMove == VINE_WHIP);
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && ui.selectedMove == move);
     CHECK(MENU(B) == D20_UI_EVENT_CANCELLED && same_state(&b, &before));
     CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
-    CHECK(ui.attack.legal && ui.selectedMove == VINE_WHIP && b.rng != before.rng);
+    CHECK(ui.selectedMove == move && b.rng != before.rng);
+    if (deferred) {
+        CHECK(ui.pending.active && ui.pending.result.legal && !ui.attack.legal);
+        CHECK(b.outcome == FIGHTING && b.units[e].hp == before.units[e].hp);
+        const int targetHp = b.units[e].hp;
+        const uint32_t committedRng = b.rng;
+        CHECK(MENU(B) == D20_UI_EVENT_NONE && MENU(A) == D20_UI_EVENT_NONE);
+        CHECK(b.rng == committedRng && b.units[e].hp == targetHp && !b.units[p].action);
+        CHECK(d20_attack_resolve(&b, &ui.pending));
+        CHECK(!ui.pending.active && b.rng == committedRng &&
+              b.units[e].hp == targetHp - ui.pending.result.damage);
+        CHECK(!d20_attack_resolve(&b, &ui.pending));
+    } else {
+        CHECK(ui.attack.legal && !ui.pending.active);
+    }
     CHECK(!b.units[p].action && b.units[owner].action && !b.units[owner].bonus);
     CHECK(b.units[p].x == 2 && b.units[p].movement == before.units[p].movement);
+#undef MENU
+}
+
+static void test_deferred_melee(D20Move move)
+{
+    D20Battle b;
+    D20Ui ui;
+    d20_init(&b, 42);
+    int owner = d20_add(&b, HUMAN, -1, 1, 1, true);
+    int p = d20_add(&b, POKEMON, owner, 2, 1, false);
+    int e = d20_add(&b, ENEMY, -1, 3, 1, true);
+    CHECK(owner >= 0 && p >= 0 && e >= 0);
+    b.units[p].deployed = true;
+    b.units[e].ac = 1;
+    CHECK(d20_start(&b));
+    while (d20_current(&b) != owner) CHECK(d20_next(&b));
+    d20_ui_init(&ui, owner, e);
+    d20_ui_set_follower(&ui, p, &move, 1);
+    ui.deferMoveEffects = true;
+    CHECK(d20_command(&b, owner, p, false));
+    ui.actor = p;
+    ui.page = D20_PAGE_FOLLOWER;
+    ui.row = 1;
+    int hp = b.units[e].hp;
+    int movement = b.units[p].movement;
+    uint32_t rng = b.rng;
+#define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(B) == D20_UI_EVENT_CANCELLED);
+    CHECK(b.units[p].action && b.rng == rng && b.units[e].hp == hp);
+    CHECK(MENU(A) == D20_UI_EVENT_PREVIEW_ATTACK && MENU(A) == D20_UI_EVENT_ATTACKED);
+    CHECK(!b.units[p].action && b.units[p].movement == movement &&
+          b.units[p].x == 2 && b.units[p].y == 1 && b.units[owner].bonus == 1);
+    CHECK(ui.pending.active && b.units[e].hp == hp && b.rng != rng);
+    rng = b.rng;
+    CHECK(MENU(A) == D20_UI_EVENT_NONE && b.rng == rng && b.units[e].hp == hp);
+    CHECK(d20_attack_resolve(&b, &ui.pending));
+    CHECK(!d20_attack_resolve(&b, &ui.pending));
+    CHECK(b.units[e].hp == hp - ui.pending.result.damage);
 #undef MENU
 }
 
@@ -568,8 +621,12 @@ int main(void)
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();
-    test_vine_whip_reach();
     test_turn_order_and_resource_rollover();
+    test_ranged_move(VINE_WHIP, false);
+    test_ranged_move(VINE_WHIP, true);
+    test_ranged_move(THUNDERBOLT, true);
+    test_deferred_melee(TACKLE);
+    test_deferred_melee(QUICK_ATTACK);
     printf("PASS: follower command pay/cancel/reselect and separate movement/action budgets\n");
     return 0;
 }

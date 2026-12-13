@@ -13,6 +13,9 @@
  */
 #include "global.h"
 #include "constants/rgb.h"
+#include "constants/songs.h"
+#include "graphics.h"
+#include "sound.h"
 #include "d20.h"
 #include "d20_field.h"
 #include "pokednd_hud.h"
@@ -410,6 +413,7 @@ static void TickTacticalStep(bool8 finish);
 static void TacticalWitness(D20UiEvent event);
 static void ResetTurnOrderWitness(void);
 static u32 FighterBudgetWord(void);
+static void ResetMoveFx(void);
 
 static void CleanupCombat(bool8 restorePlayer)
 {
@@ -418,6 +422,7 @@ static void CleanupCombat(bool8 restorePlayer)
     PokeDnD_SampleSystemStack();
 #endif
     ClearBoardCues();
+    ResetMoveFx();
     sWalkLeft = 0;
     if (sMapGroup == gSaveBlock1Ptr->location.mapGroup && sMapNum == gSaveBlock1Ptr->location.mapNum)
         TickTacticalStep(TRUE);
@@ -821,6 +826,7 @@ static bool StartCombat(u8 scenario, u8 existingRocketId)
 #ifdef POKEDND_NATIVE_FOLLOWER
         if (lead) {
             CapturePartyLoadout(&sTactical, sUnits.pokemon, lead, leadName);
+            sTactical.deferMoveEffects = true;
             followerLabel = leadName;
         }
 #endif
@@ -1113,6 +1119,329 @@ static void ClearBoardCues(void)
     gPokeDnDBoardCueCount = 0;
 }
 
+/* Field-owned OBJ playback of pinned battle art. No battle script, BG
+ * changes, screen flash, heap decompression, or battle globals on the map. */
+#define D20_MOVE_FX_TAG 0xD20E
+#define D20_MOVE_FX_MAX 6
+#define D20_FX_CONTACT 10
+#define D20_FX_END 25
+static const u8 sVineTravelArt[] =
+    INCGFX_U8("graphics/battle_anims/sprites/vine_2.png", ".4bpp");
+static const u8 sVineImpactArt[] =
+    INCGFX_U8("graphics/battle_anims/sprites/slam_hit.png", ".4bpp");
+static const u8 sDashImpactArt[] =
+    INCGFX_U8("graphics/battle_anims/sprites/impact.png", ".4bpp");
+/* Two small line groups (horizontal/vertical), sharing the stock hitsplat
+ * palette. Unlike an afterimage this does not copy the actor sprite. */
+static const u32 sQuickDashArt[] = {
+    0, 0, 0, 0, 0, 0xFFCC0000, 0, 0,
+    0, 0, 0, 0, 0, 0x000CCFFF, 0, 0,
+    0xFFFFFCC0, 0, 0, 0xFCC00000, 0, 0, 0, 0,
+    0x0CCFFFFF, 0, 0, 0x000CCFFF, 0, 0, 0, 0,
+    0, 0xC0000000, 0xC0000000, 0xF0000000, 0xF0000000, 0xF00C0000, 0xF00C0000, 0xF00F0000,
+    0, 0, 0, 0, 0x00000C00, 0x00000C00, 0x00000F00, 0x00000F00,
+    0xF00F0000, 0xF00F0000, 0xF00F0000, 0xF00C0000, 0xF00C0000, 0xC0000000, 0xC0000000, 0,
+    0x00000F00, 0x00000F00, 0x00000F00, 0x00000C00, 0x00000C00, 0, 0, 0,
+};
+_Static_assert(sizeof(sDashImpactArt) == 0x200, "Basic hitsplat sheet layout changed");
+static const u8 sThunderboltArt[] =
+    INCBIN_U8("graphics/battle_anims/sprites/spark.4bpp");
+_Static_assert(sizeof(sVineTravelArt) == 0xA00, "Vine2 sheet layout changed");
+_Static_assert(sizeof(sVineImpactArt) == 0x1000, "SlamHit sheet layout changed");
+_Static_assert(sizeof(sThunderboltArt) == 0x300, "Thunderbolt segment sheet layout changed");
+static const struct OamData sMoveFxLargeOam = {.shape = 0, .size = 2, .priority = 1};
+static const struct OamData sMoveFxSmallOam = {.shape = 0, .size = 1, .priority = 1};
+static const struct SpriteTemplate sMoveFxLargeTemplate = {
+    .tileTag = D20_MOVE_FX_TAG, .paletteTag = D20_MOVE_FX_TAG, .oam = &sMoveFxLargeOam,
+    .anims = gDummySpriteAnimTable, .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+static const struct SpriteTemplate sMoveFxSmallTemplate = {
+    .tileTag = D20_MOVE_FX_TAG, .paletteTag = D20_MOVE_FX_TAG, .oam = &sMoveFxSmallOam,
+    .anims = gDummySpriteAnimTable, .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCallbackDummy
+};
+static EWRAM_DATA bool8 sMoveFxOwns, sMoveFxPositioned;
+static EWRAM_DATA u8 sMoveFxFrame, sMoveFxKind, sMoveFxCount;
+static EWRAM_DATA u8 sMoveFxIds[D20_MOVE_FX_MAX];
+static EWRAM_DATA s16 sMoveFxX, sMoveFxY, sMoveFxEndX, sMoveFxEndY;
+static EWRAM_DATA u16 sMoveFxTile;
+static EWRAM_DATA u8 sMoveFxPalette;
+static EWRAM_DATA bool8 sMoveFxDashBound;
+static EWRAM_DATA u8 sMoveFxDashSpriteId, sMoveFxDashLocalId;
+static EWRAM_DATA s16 sMoveFxDashBaseX, sMoveFxDashBaseY;
+static EWRAM_DATA s8 sMoveFxDashDX, sMoveFxDashDY;
+
+static struct Sprite *GetMoveFxDashActor(void)
+{
+    if (!sMoveFxDashBound || sPokemonObjectId >= OBJECT_EVENTS_COUNT)
+        return NULL;
+    struct ObjectEvent *obj = &gObjectEvents[sPokemonObjectId];
+    if (!obj->active || obj->localId != sMoveFxDashLocalId ||
+        obj->mapGroup != sMapGroup || obj->mapNum != sMapNum ||
+        obj->spriteId != sMoveFxDashSpriteId || obj->spriteId >= MAX_SPRITES ||
+        !gSprites[obj->spriteId].inUse)
+        return NULL;
+    return &gSprites[obj->spriteId];
+}
+
+static void ResetMoveFxDash(void)
+{
+    struct Sprite *sprite = GetMoveFxDashActor();
+    if (sprite) {
+        sprite->x2 = sMoveFxDashBaseX;
+        sprite->y2 = sMoveFxDashBaseY;
+    }
+    sMoveFxDashBound = FALSE;
+}
+
+
+static struct Sprite *MoveFxSprite(u8 index)
+{
+    if (index >= sMoveFxCount || sMoveFxIds[index] >= MAX_SPRITES)
+        return NULL;
+    struct Sprite *sprite = &gSprites[sMoveFxIds[index]];
+    if (!sprite->inUse ||
+        (sprite->template != &sMoveFxLargeTemplate && sprite->template != &sMoveFxSmallTemplate))
+        return NULL;
+    return sprite;
+}
+
+static void ReleaseMoveFxArt(void)
+{
+    if (!sMoveFxOwns)
+        return;
+    for (u8 i = 0; i < sMoveFxCount; i++) {
+        struct Sprite *sprite = MoveFxSprite(i);
+        if (sprite)
+            DestroySprite(sprite);
+    }
+    sMoveFxCount = 0;
+    if (GetSpriteTileStartByTag(D20_MOVE_FX_TAG) == sMoveFxTile && sMoveFxTile != 0xFFFF)
+        FreeSpriteTilesByTag(D20_MOVE_FX_TAG);
+    if (IndexOfSpritePaletteTag(D20_MOVE_FX_TAG) == sMoveFxPalette && sMoveFxPalette != 0xFF)
+        FreeSpritePaletteByTag(D20_MOVE_FX_TAG);
+    sMoveFxOwns = FALSE;
+}
+
+static void ResetMoveFx(void)
+{
+    ResetMoveFxDash();
+    ReleaseMoveFxArt();
+    sMoveFxFrame = 0;
+    sMoveFxPositioned = FALSE;
+    sTactical.pending.active = false;
+}
+
+static void LoadMoveFxArt(const u8 *art, u16 size, const u16 *pal)
+{
+    if (!sMoveFxPositioned || GetSpriteTileStartByTag(D20_MOVE_FX_TAG) != 0xFFFF ||
+        IndexOfSpritePaletteTag(D20_MOVE_FX_TAG) != 0xFF)
+        return;
+    const struct SpriteSheet sheet = {art, size, D20_MOVE_FX_TAG};
+    LoadSpriteSheet(&sheet);
+    sMoveFxTile = GetSpriteTileStartByTag(D20_MOVE_FX_TAG);
+    if (sMoveFxTile == 0xFFFF)
+        return;
+    sMoveFxOwns = TRUE;
+    sMoveFxPalette = LoadSpritePaletteWithTag(pal, D20_MOVE_FX_TAG);
+    if (sMoveFxPalette == 0xFF)
+        ReleaseMoveFxArt();
+}
+
+static void AddMoveFxSprite(bool8 small, s16 x, s16 y, u8 tile, bool8 hFlip)
+{
+    if (!sMoveFxOwns || sMoveFxCount == D20_MOVE_FX_MAX ||
+        x + gSpriteCoordOffsetX < 0 || x + gSpriteCoordOffsetX >= 240 ||
+        y + gSpriteCoordOffsetY < 25 || y + gSpriteCoordOffsetY >= 124)
+        return;
+    const struct SpriteTemplate *template = small ? &sMoveFxSmallTemplate : &sMoveFxLargeTemplate;
+    u32 id = CreateSprite(template, x, y, 0);
+    if (id >= MAX_SPRITES)
+        return;
+    sMoveFxIds[sMoveFxCount++] = id;
+    struct Sprite *sprite = &gSprites[id];
+    sprite->coordOffsetEnabled = TRUE;
+    sprite->animPaused = TRUE;
+    SetSpriteOamFlipBits(sprite, hFlip, FALSE);
+    sprite->oam.tileNum = sMoveFxTile + tile;
+}
+
+static void StartMoveFx(const D20Unit *actor, const D20Unit *target)
+{
+    int wx, wy;
+    ClearBoardCues();
+    sMoveFxFrame = 1;
+    sMoveFxKind = sTactical.pending.move;
+    sMoveFxPositioned = FALSE;
+    PokeDnD_HudMoveStage(sMoveFxKind, NULL);
+    if (!d20_field_to_world(&sProjection, actor->x, actor->y, &wx, &wy))
+        return;
+    SetSpritePosToMapCoords(wx, wy, &sMoveFxX, &sMoveFxY);
+    if (!d20_field_to_world(&sProjection, target->x, target->y, &wx, &wy))
+        return;
+    SetSpritePosToMapCoords(wx, wy, &sMoveFxEndX, &sMoveFxEndY);
+    sMoveFxPositioned = TRUE;
+    sMoveFxX += 8; sMoveFxEndX += 8;
+    sMoveFxY += 2; sMoveFxEndY += 1;
+    if (sMoveFxKind == TACKLE || sMoveFxKind == QUICK_ATTACK) {
+        /* The actor's real object and grid position never leave their tile. */
+        if (sPokemonObjectId < OBJECT_EVENTS_COUNT) {
+            const struct ObjectEvent *obj = &gObjectEvents[sPokemonObjectId];
+            sMoveFxDashLocalId = obj->localId;
+            sMoveFxDashSpriteId = obj->spriteId;
+            sMoveFxDashBound = TRUE;
+            struct Sprite *sprite = GetMoveFxDashActor();
+            if (sprite) {
+                sMoveFxDashBaseX = sprite->x2;
+                sMoveFxDashBaseY = sprite->y2;
+            } else {
+                sMoveFxDashBound = FALSE;
+            }
+        }
+        sMoveFxDashDX = target->x > actor->x ? 1 : target->x < actor->x ? -1 : 0;
+        sMoveFxDashDY = target->y > actor->y ? 1 : target->y < actor->y ? -1 : 0;
+        if (sMoveFxKind == QUICK_ATTACK) {
+            LoadMoveFxArt((const u8 *)sQuickDashArt, sizeof(sQuickDashArt), gBattleAnimSpritePal_NewImpact);
+            PlaySE(SE_M_JUMP_KICK);
+        }
+    } else if (sMoveFxKind == THUNDERBOLT) {
+        /* A miss cracks beside the target and never plays the contact pulse. */
+        if (!sTactical.pending.result.hit) {
+            sMoveFxEndX += sMoveFxEndX >= sMoveFxX ? 15 : -15;
+            sMoveFxEndY -= 6;
+        }
+        LoadMoveFxArt(sThunderboltArt, sizeof(sThunderboltArt), gBattleAnimSpritePal_Spark);
+        const int lean = sMoveFxEndX < sMoveFxX ? -3 : 3;
+        AddMoveFxSprite(TRUE, sMoveFxEndX + 3 * lean, sMoveFxEndY - 45, 8, FALSE);
+        PlaySE(SE_M_THUNDERBOLT);
+    } else {
+        if (!sTactical.pending.result.hit) {
+            sMoveFxEndX = (sMoveFxEndX * 3 + sMoveFxX) / 4;
+            sMoveFxEndY = (sMoveFxEndY * 3 + sMoveFxY) / 4 - 6;
+        }
+        LoadMoveFxArt(sVineTravelArt, sizeof(sVineTravelArt), gBattleAnimSpritePal_Vine2);
+        AddMoveFxSprite(FALSE, sMoveFxX, sMoveFxY, 0, sMoveFxEndX < sMoveFxX);
+        PlaySE(SE_M_JUMP_KICK);
+    }
+}
+
+static bool8 ResolveMoveFx(void)
+{
+    if (!d20_attack_resolve(&sBattle, &sTactical.pending))
+        return FALSE;
+    sTactical.attack = sTactical.pending.result;
+    StartImpact(sUnits.enemy, sTactical.attack);
+    if (sTactical.attack.hit)
+        PokeDnD_HudMoveStage(sMoveFxKind, &sBattle.units[sUnits.enemy]);
+    return sTactical.attack.hit;
+}
+
+static void TickThunderbolt(void)
+{
+    /* The stock ElectricBolt task uses the four Spark frames at tile offsets
+     * 8,12,16,20. Reassemble them from the sky to the target on the field. */
+    const int lean = sMoveFxEndX < sMoveFxX ? -3 : 3;
+    switch (sMoveFxFrame) {
+    case 4: AddMoveFxSprite(TRUE, sMoveFxEndX + 2 * lean, sMoveFxEndY - 31, 12, FALSE); break;
+    case 7: AddMoveFxSprite(TRUE, sMoveFxEndX + lean, sMoveFxEndY - 16, 16, FALSE); break;
+    case D20_FX_CONTACT:
+        if (ResolveMoveFx()) {
+            AddMoveFxSprite(TRUE, sMoveFxEndX, sMoveFxEndY - 1, 20, FALSE);
+            AddMoveFxSprite(TRUE, sMoveFxEndX - 12, sMoveFxEndY + 3, 8, TRUE);
+            AddMoveFxSprite(TRUE, sMoveFxEndX + 12, sMoveFxEndY - 3, 16, FALSE);
+            PlaySE(SE_M_THUNDERBOLT2);
+        }
+        break;
+    }
+    if (sMoveFxFrame >= 14) {
+        for (u8 i = 0; i < sMoveFxCount; i++) {
+            struct Sprite *sprite = MoveFxSprite(i);
+            if (sprite)
+                sprite->invisible = (sMoveFxFrame + i) % 4 < 2;
+        }
+    }
+}
+
+static void TickVineWhip(void)
+{
+    struct Sprite *sprite = MoveFxSprite(0);
+    if (sMoveFxFrame < D20_FX_CONTACT && sprite) {
+        const int f = sMoveFxFrame;
+        sprite->x = sMoveFxX + (sMoveFxEndX - sMoveFxX) * f / D20_FX_CONTACT;
+        sprite->y = sMoveFxY + (sMoveFxEndY - sMoveFxY) * f / D20_FX_CONTACT
+                    - f * (D20_FX_CONTACT - f) / 3;
+        sprite->oam.tileNum = sMoveFxTile + (f / 2) * 16;
+    } else if (sMoveFxFrame == D20_FX_CONTACT) {
+        ReleaseMoveFxArt();
+        if (ResolveMoveFx()) {
+            /* Stock Vine Whip uses the latter four 32×32 SlamHit frames. */
+            LoadMoveFxArt(sVineImpactArt + 0x800, 0x800, gBattleAnimSpritePal_WhipHit);
+            AddMoveFxSprite(FALSE, sMoveFxEndX, sMoveFxEndY, 0, sMoveFxEndX < sMoveFxX);
+            PlaySE(SE_M_SCRATCH);
+        }
+    } else if (sMoveFxFrame > D20_FX_CONTACT && sprite) {
+        const int f = sMoveFxFrame - D20_FX_CONTACT;
+        sprite->oam.tileNum = sMoveFxTile + min(f / 3, 3) * 16;
+    }
+}
+
+static void TickDashMove(void)
+{
+    /* Tackle has a readable pullback and weight; Quick Attack snaps forward
+     * at four ticks, with its own hit cue and no second grid move. */
+    static const s8 sTackle[] = {0, -1, -3, -3, -3, -2, 1, 4, 7, 10, 11, 10, 9, 8, 6, 4, 2, 1, 0};
+    static const s8 sQuick[] = {0, -1, -2, 4, 10, 13, 12, 8, 5, 2, 0};
+    const bool8 quick = sMoveFxKind == QUICK_ATTACK;
+    const u8 f = sMoveFxFrame;
+    const u8 contact = quick ? 5 : D20_FX_CONTACT;
+    s16 offset = quick ? (f < ARRAY_COUNT(sQuick) ? sQuick[f] : 0)
+                       : (f < ARRAY_COUNT(sTackle) ? sTackle[f] : 0);
+    if (!sTactical.pending.result.hit && offset > 0)
+        offset = offset * 2 / 3;
+    struct Sprite *sprite = GetMoveFxDashActor();
+    if (sprite) {
+        sprite->x2 = sMoveFxDashBaseX + sMoveFxDashDX * offset;
+        sprite->y2 = sMoveFxDashBaseY + sMoveFxDashDY * offset;
+    }
+    if (quick && f == 3) {
+        AddMoveFxSprite(TRUE, sMoveFxX - 7 * sMoveFxDashDX,
+                        sMoveFxY - 7 * sMoveFxDashDY,
+                        sMoveFxDashDY ? 4 : 0, sMoveFxDashDX < 0);
+    }
+    if (f == contact) {
+        ReleaseMoveFxArt();
+        if (ResolveMoveFx()) {
+            LoadMoveFxArt(sDashImpactArt, sizeof(sDashImpactArt), gBattleAnimSpritePal_NewImpact);
+            AddMoveFxSprite(FALSE, sMoveFxEndX, sMoveFxEndY, 0, FALSE);
+            PlaySE(quick ? SE_M_VITAL_THROW2 : SE_M_COMET_PUNCH);
+        }
+    } else if (f > contact + (quick ? 4 : 6)) {
+        ReleaseMoveFxArt();
+    }
+}
+
+static bool8 TickMoveFx(void)
+{
+    if (!sMoveFxFrame)
+        return FALSE;
+    if (sMoveFxKind == THUNDERBOLT)
+        TickThunderbolt();
+    else if (sMoveFxKind == VINE_WHIP)
+        TickVineWhip();
+    else
+        TickDashMove();
+    const u8 end = sMoveFxKind == QUICK_ATTACK ? 16 : sMoveFxKind == TACKLE ? 22 : D20_FX_END;
+    if (++sMoveFxFrame == end) {
+        ResetMoveFxDash();
+        ReleaseMoveFxArt();
+        sMoveFxFrame = 0;
+        if (sBattle.outcome == FIGHTING)
+            PokeDnD_HudTactical(&sBattle, &sTactical);
+    }
+    return TRUE;
+}
+
 static void AddBoardCue(u8 x, u8 y, u8 art)
 {
     int wx, wy;
@@ -1318,9 +1647,15 @@ static void HandleTactical(u16 keys)
             if (gPokeDnDFgState < 3) gPokeDnDFgState = 3;
         }
         if (directingFollower) gPokeDnDMilestones |= 64u;
-        PokeDnD_HudAttack(!directingFollower ? COMPOUND_STRING("ATTACK") :
-            PokeDnD_HudMoveName(sTactical.selectedMove), sTactical.attack);
-        StartImpact(sUnits.enemy, sTactical.attack);
+        if (sTactical.pending.active) {
+            StartMoveFx(actor, target);
+            TacticalWitness(event);
+            return;
+        } else {
+            PokeDnD_HudAttack(!directingFollower ? COMPOUND_STRING("ATTACK") :
+                PokeDnD_HudMoveName(sTactical.selectedMove), sTactical.attack);
+            StartImpact(sUnits.enemy, sTactical.attack);
+        }
         break;
     }
     case D20_UI_EVENT_DASHED:
@@ -1564,6 +1899,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
     }
     /* Field callback runs every native frame, even with no new keypress. */
     TickImpact();
+    if (TickMoveFx()) return TRUE;
     TickTacticalStep(FALSE);
     /* A result remains on screen until a separate A/START/B press.
      * A KO caused by an input on this frame cannot auto-dismiss itself. */

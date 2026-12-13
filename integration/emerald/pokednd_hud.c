@@ -576,6 +576,26 @@ void PokeDnD_HudRedraw(const D20Battle *battle)
     CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
 }
 
+/* Update only the affected fields while native OBJ animation is running.
+ * A full tactical pane redraw costs several LCD refreshes. */
+void PokeDnD_HudMoveStage(D20Move move, const D20Unit *target)
+{
+    if (!sHudOpen || sBoardStatusId == WINDOW_NONE)
+        return;
+    if (target) {
+        FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_WHITE, 149, 3, 65, 9);
+        BoardHealth(sBoardStatusId, 150, COMPOUND_STRING("Rocket"), target, TEXT_COLOR_GREEN);
+        CopyWindowToVram(sBoardStatusId, COPYWIN_GFX);
+    } else {
+        FillWindowPixelRect(sHudWindowId, TEXT_COLOR_WHITE, 3, 15, 210, 13);
+        u8 line[24];
+        StringCopy(line, PokeDnD_HudMoveName(move));
+        StringAppend(line, COMPOUND_STRING("!"));
+        BoardText(sHudWindowId, line, 7, 15, FALSE);
+        CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
+    }
+}
+
 void PokeDnD_HudMessage(const u8 *message)
 {
     if (sHudOpen && message != NULL)

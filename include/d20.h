@@ -35,6 +35,11 @@ typedef struct {
     int natural, total, damage;
     int second_roll; /* 0 normally; the second d20 when Dodge imposed disadvantage */
 } D20Attack;
+typedef struct {
+    D20Attack result;
+    uint8_t target, move;
+    bool active;
+} D20PendingAttack;
 /* Creator-defined actor template. No species or copyrighted rules data embedded. */
 typedef struct {
     uint8_t stats[ABILITIES];
@@ -84,5 +89,9 @@ typedef enum {
 uint8_t d20_move_reach(D20Move move);
 /* Pure legality query: never consumes an action or advances the RNG. */
 D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move);
+/* Begin commits the action and rolls but leaves target HP/status untouched.
+ * Resolve consumes the pending attack once. Initialize pending to zero. */
+bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move, D20PendingAttack *pending);
+bool d20_attack_resolve(D20Battle *b, D20PendingAttack *pending);
 D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move);
 #endif

@@ -421,15 +421,19 @@ D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20
     if (!d20_los(b, a->x, a->y, t->x, t->y)) return D20_ATTACK_BLOCKED;
     return D20_ATTACK_OK;
 }
-D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
+bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move,
+                      D20PendingAttack *pending)
 {
-    D20Attack result = {0, 0, 0, 0, 0, 0, 0};
+    D20Attack result = {0};
     D20Unit *a, *t;
     int roll, damage = 0, dice, sides;
     D20Stat stat;
-    if (d20_attack_status(b, actor, target, move) != D20_ATTACK_OK) return result;
+    if (!pending || pending->active ||
+        d20_attack_status(b, actor, target, move) != D20_ATTACK_OK)
+        return false;
     a = &b->units[actor]; t = &b->units[target];
     a->action = 0; result.legal = true;
+    pending->active = true; pending->target = target; pending->move = move;
     roll = d20_roll(b, 20);
     /* Dodge imposes disadvantage on attacks, not on CON saving throws. */
     if (move != SLEEP_POWDER && t->dodging) {
@@ -440,21 +444,47 @@ D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
     if (move == SLEEP_POWDER) {
         int dc = 8 + a->proficiency + d20_mod(a->stats[WIS]);
         result.total = roll + d20_mod(t->stats[CON]);
-        result.hit = result.total < dc; /* CON saving throw. */
-        if (result.hit) t->asleep = 1;
-        return result;
+        result.hit = result.total < dc;
+    } else {
+        stat = move == THUNDERBOLT ? CHA : move == QUICK_ATTACK ? DEX : STR;
+        result.total = roll + a->proficiency + d20_mod(a->stats[stat]);
+        result.crit = roll == 20;
+        result.hit = result.crit || (roll != 1 && result.total >= t->ac);
+        if (result.hit) {
+            dice = move == THUNDERBOLT ? 2 : 1;
+            sides = move == THUNDERBOLT ? 8 : 6;
+            for (int i = 0; i < dice * (result.crit ? 2 : 1); i++)
+                damage += d20_roll(b, sides);
+            if (move != THUNDERBOLT) damage += d20_mod(a->stats[stat]);
+            result.damage = damage < 0 ? 0 : damage;
+        }
     }
-    stat = move == THUNDERBOLT ? CHA : move == QUICK_ATTACK ? DEX : STR;
-    result.total = roll + a->proficiency + d20_mod(a->stats[stat]);
-    result.crit = roll == 20;
-    result.hit = result.crit || (roll != 1 && result.total >= t->ac);
-    if (!result.hit) return result;
-    dice = move == THUNDERBOLT ? 2 : 1;
-    sides = move == THUNDERBOLT ? 8 : 6;
-    for (int i = 0; i < dice * (result.crit ? 2 : 1); i++) damage += d20_roll(b, sides);
-    if (move != THUNDERBOLT) damage += d20_mod(a->stats[stat]);
-    if (damage < 0) damage = 0;
-    if (damage > t->hp) damage = t->hp;
-    t->hp = (int16_t)(t->hp - damage); result.damage = damage;
-    resolve_victory(b); return result;
+    pending->result = result;
+    return true;
+}
+bool d20_attack_resolve(D20Battle *b, D20PendingAttack *pending)
+{
+    if (!b || !pending || !pending->active) return false;
+    pending->active = false;
+    if (b->outcome != FIGHTING || pending->target >= b->count ||
+        !b->units[pending->target].deployed || b->units[pending->target].hp <= 0 ||
+        !pending->result.legal) return false;
+    D20Unit *target = &b->units[pending->target];
+    if (!pending->result.hit) return true;
+    if (pending->move == SLEEP_POWDER) {
+        target->asleep = 1;
+        return true;
+    }
+    if (pending->result.damage > target->hp)
+        pending->result.damage = target->hp;
+    target->hp -= (int16_t)pending->result.damage;
+    resolve_victory(b);
+    return true;
+}
+D20Attack d20_attack(D20Battle *b, int actor, int target, D20Move move)
+{
+    D20PendingAttack pending = {0};
+    if (d20_attack_begin(b, actor, target, move, &pending))
+        (void)d20_attack_resolve(b, &pending);
+    return pending.result;
 }

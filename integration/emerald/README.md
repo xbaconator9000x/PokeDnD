@@ -247,6 +247,32 @@ following. L+A instead of A **at encounter entry only** selects the
 existing one-HP Rocket fixture for a repeatable victory replay; the move
 must still land through the rules engine.
 
+Vine Whip plays on the tactical map. A traveling vine uses the pinned
+Expansion `Vine2` tiles/palette; its hit reuses the stock Vine Whip script's
+`SlamHit` tiles, `WhipHit` palette, four frame offsets/timings, and its
+sound effects. The field uses its own OAM and timer, not the battle script
+or battle renderer. Confirm spends the follower action and rolls once.
+Target HP and hit/KO are applied at contact, not on confirmation; cancel
+before confirmation is free. Other commands wait for the short animation.
+A miss ends the vine short of the target without an impact or damage. If
+OBJ resources are full, the timed rules result still completes without a
+visual. Cleanup releases only this effect's sprite resources.
+
+Thunderbolt uses the stock battle script's `Spark` atlas and palette: a
+staggered, target-centred bolt descends in sections, then briefly sparks
+around the target on a hit. A miss strikes off to the side, without
+contact frames or damage; it does not alter the map's brightness. The
+same commit/contact/cleanup code as Vine Whip applies; no more than six
+16×16 OBJs share the one 24-tile sheet and palette.
+
+Tackle and Quick Attack cue motion on the existing follower sprite. Tackle
+pulls back and lunges; Quick Attack uses a shorter snap and a direction-aware
+speed streak. Their hit uses the stock basic hitsplat art and each attack's
+native sound. The lunge is a render offset only, not movement or collision:
+the follower stays on its real tile and the offset is restored afterward.
+Missing the target creates no contact hitsplat. The tactical
+human attacks and any other unmapped Pokémon moves are unchanged.
+
 Local native mGBA passes cover both payment pools, cancellation without
 spending, actual follower movement and the two species' different move
 lists, then field control after retreat or victory. The two-unit

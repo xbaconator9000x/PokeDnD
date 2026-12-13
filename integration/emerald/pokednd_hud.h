@@ -11,6 +11,7 @@ const u8 *PokeDnD_HudMoveName(D20Move move);
 u32 PokeDnD_HudNameTag(bool8 enemy);
 void PokeDnD_HudTactical(const D20Battle *battle, const D20Ui *ui);
 void PokeDnD_HudRedraw(const D20Battle *battle);
+void PokeDnD_HudMoveStage(D20Move move, const D20Unit *target);
 void PokeDnD_HudMessage(const u8 *message);
 void PokeDnD_HudAttack(const u8 *move, D20Attack attack);
 void PokeDnD_HudClose(void);

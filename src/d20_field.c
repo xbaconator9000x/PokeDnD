@@ -377,8 +377,15 @@ static D20UiEvent follower_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         D20Move move = (D20Move)ui->selectedMove;
         D20AttackStatus status = d20_attack_status(b, ui->actor, ui->target, move);
         if (status != D20_ATTACK_OK) return reject(ui, attack_reason(status));
-        ui->attack = d20_attack(b, ui->actor, ui->target, move);
-        if (!ui->attack.legal) return reject(ui, D20_UI_WHY_NOT_TURN);
+        if (ui->deferMoveEffects &&
+            (move == VINE_WHIP || move == THUNDERBOLT || move == TACKLE || move == QUICK_ATTACK)) {
+            if (!d20_attack_begin(b, ui->actor, ui->target, move, &ui->pending))
+                return reject(ui, D20_UI_WHY_NOT_TURN);
+            ui->attack = (D20Attack){0};
+        } else {
+            ui->attack = d20_attack(b, ui->actor, ui->target, move);
+            if (!ui->attack.legal) return reject(ui, D20_UI_WHY_NOT_TURN);
+        }
         ui->spentAction = 1;
         ui->mode = D20_UI_MENU;
         ui->row = ui->followerMoveCount + 1; /* Back to Trainer after a confirmed attack. */
@@ -417,6 +424,7 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         ui->target >= b->count || b->outcome != FIGHTING ||
         d20_current(b) != ui->owner || d20_actor(b) != ui->actor)
         return reject(ui, D20_UI_WHY_NOT_TURN);
+    if (ui->pending.active) return D20_UI_EVENT_NONE;
     ui->reason = D20_UI_WHY_NONE;
     ui->spentAction = ui->spentMovement = ui->healed = 0;
     if (ui->page == D20_PAGE_FOLLOWER && ui->actor == ui->follower)
