@@ -15,7 +15,7 @@ info.write_text(src)
 
 skins = 'bandit goblin orc skeleton cultist hobgoblin frost_orc revenant'.split()
 fields = [('south',0),('north',0),('west',0)] + [(d,f) for d in ('south','north','west') for f in (7,8)]
-fields += [('west',f) for f in range(1,7)]
+fields += [(d,1) for d in ('south','north','west')]
 def words(data):
     return '{' + ','.join(map(str,unpack('<%dH' % (len(data)//2), data))) + '}'
 tiles, palettes = [], []
@@ -24,7 +24,7 @@ for skin in skins:
     assert all(f.stat().st_size == 512 for f in frames)
     tiles.append('{' + ','.join(words(f.read_bytes()) for f in frames) + '}')
     palettes.append(words(frames[0].with_suffix('.gbapal').read_bytes()))
-data = 'static const u16 sWalkTiles[8][15][256] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
+data = 'static const u16 sWalkTiles[8][12][256] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
 data += 'static const u16 sWalkPals[8][16] ALIGNED(4) = {' + ','.join(palettes) + '};\n'
 # The existing NPC uses a 16x32 OBJ. Retain only the central two tiles per row.
 gob = next(Path("walk/goblin/west").glob("0_*.4bpp")).read_bytes()
@@ -52,18 +52,13 @@ static void WalkPreview(void)
         index = 0;
     if (gSwingClock)
     {
-        u32 t = gSwingClock++;
-        u32 pose = t <= 7 ? 1 : t <= 19 ? 2 : t <= 24 ? 3 : t <= 31 ? 4 : t <= 40 ? 5 : 6;
-        index = 8 + pose;
-        sprite->x2 = t <= 19 ? 1 : t <= 24 ? -1 : t <= 31 ? -4 : t <= 40 ? -2 : 0;
-        gSwingWitness |= 1u << pose;
-        if (t >= 49)
-        {
-            sprite->x2 = 0;
+        // East uses the engine's existing horizontal flip.
+        index = 9 + (index < 3 ? index : (index - 3) / 2);
+        gSwingWitness |= 2;
+        if (++gSwingClock > 12)
             gSwingClock = 0;
-        }
     }
-    else if (gSwingWitness & 64)
+    else if (gSwingWitness & 2)
         gSwingWitness |= 128;
     for (u32 j = 0; j < OBJECT_EVENTS_COUNT; ++j)
     {
@@ -107,17 +102,33 @@ code = actor.read_text()
 anchor = '\n            gPokeDnDFgAttacks++;'
 assert code.count(anchor) == 1
 code = code.replace('static void TickImpact(void)', 'extern volatile u32 gSwingClock;\nextern volatile u32 gSwingWitness;\nstatic void TickImpact(void)')
-code = code.replace(anchor, anchor + '\n            if (sTactical.attack.hit) gSwingWitness |= 1;')
-# Queue only the confirmed melee action until contact. All rolls stay native.
+code = code.replace(anchor, anchor + """
+            gSwingClock = 1;
+            gSwingWitness = sTactical.attack.hit ? 1 : 0;""")
+code = code.replace('extern volatile u32 gSwingClock;', 'extern volatile u8 gWalkSkin;\nextern volatile u32 gSwingClock;')
+# Bit 3 selects the optional native hitsplat for a second capture.
 gate = """        if (sFighterGoblin && gSwingClock)
         {
-            if (gSwingClock == 25)
-                HandleTactical(A_BUTTON);
-        }
-        else if (sFighterGoblin && sTactical.mode == D20_UI_ATTACK_PREVIEW && (newKeys & A_BUTTON))
-        {
-            gSwingWitness = 0;
-            gSwingClock = 1;
+            if (gSwingClock == 4 && (gWalkSkin & 8) && sTactical.attack.hit && !sMoveFxFrame && !sMoveFxOwns)
+            {
+                int wx, wy;
+                const D20Unit *target = &sBattle.units[sUnits.enemy];
+                if (d20_field_to_world(&sProjection, target->x, target->y, &wx, &wy))
+                {
+                    s16 x, y;
+                    SetSpritePosToMapCoords(wx, wy, &x, &y);
+                    sMoveFxPositioned = TRUE;
+                    LoadMoveFxArt(sDashImpactArt, sizeof(sDashImpactArt), gBattleAnimSpritePal_NewImpact);
+                    AddMoveFxSprite(FALSE, x + 8, y + 1, 0, FALSE);
+                    if (sMoveFxCount)
+                        gSwingWitness |= 4;
+                    else
+                        ReleaseMoveFxArt();
+                    sMoveFxPositioned = FALSE;
+                }
+            }
+            if (gSwingClock == 9 && (gSwingWitness & 4))
+                ReleaseMoveFxArt();
         }
         else
             HandleTactical(newKeys);"""

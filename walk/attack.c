@@ -34,12 +34,12 @@ int main(int argc,char **argv){
     assert(state && c->saveState(c,state));
     FILE *log=fopen("evidence/attacks.csv","w");
     assert(log);
-    fprintf(log,"skin,frame,pose_mask,hit,returned\n");
-    for(int i=0;i<8;i++){
+    fprintf(log,"skin,frame,hand,hit,returned,impact\n");
+    for(int i=0;i<16;i++){
         if(i) assert(c->loadState(c,state));
         c->busWrite8(c,skin,i);
         char path[64];
-        snprintf(path,sizeof path,"%s.rgb",names[i]);
+        snprintf(path,sizeof path,"%s%s.rgb",names[i&7],i>=8?"-impact":"");
         FILE *out=fopen(path,"wb");
         assert(out);
         for(int f=-12;f<156;f++){
@@ -48,7 +48,7 @@ int main(int argc,char **argv){
             c->runFrame(c);
             if(f<0 || f%3)continue;
             unsigned w=c->busRead32(c,witness);
-            fprintf(log,"%s,%d,%u,%u,%u\n",names[i],f,(w>>1)&63,w&1,(w>>7)&1);
+            fprintf(log,"%s,%d,%u,%u,%u,%u\n",path,f,(w>>1)&1,w&1,(w>>7)&1,(w>>2)&1);
             assert(fwrite(lcd,sizeof lcd,1,out)==1);
         }
         fclose(out);

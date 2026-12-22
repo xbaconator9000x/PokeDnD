@@ -24,18 +24,17 @@ const motion=JSON.parse(fs.readFileSync('motion.json','utf8'))
 for(let [id,[type,face,cloth]] of Object.entries(cast)){
 fs.mkdirSync(id,{recursive:true})
 let palette=('000000 201b30 '+face+' '+cloth+' 462737 86503c ca8952 47516b 899ab1 d9eced fde175 f04c35').split(' ').map(s=>s.match(/../g).map(q=>Math.round(parseInt(q,16)*31/255)))
-for(let dir of ["south","north","west","east"])for(let [frame,[label,dx,dy,hx,hy,tx,ty]] of motion.entries()){
+for(let dir of ["south","north","west","east"])for(let [frame,label] of Object.entries(motion)){
 let side=dir=='west'||dir=='east',back=dir=='north'
-if(side)[hx,hy,tx,ty]=[[10,21,4,14],[13,16,10,6],[17,14,22,5],[10,15,4,8],[10,21,2,21],[11,22,4,28],[11,22,4,17],[11,21,5,14],[9,21,3,14]][frame]
-if(back&&frame>=3&&frame<7)[hx,hy,tx,ty]=[[5,16,2,7],[9,13,11,3],[11,14,16,4],[8,19,4,10]][frame-3]
+frame=Number(frame)
 let idx=Array(1024).fill(0)
 function dot(x,y,c){if(x<0||y<0||x>31||y>31)throw Error([x,y]);idx[x+y*32]=c}
 function oval(x,y,w,h,c){for(let a=-w;a<=w;a++)for(let b=-h;b<=h;b++)if((a/(w+.35))**2+(b/(h+.35))**2<=1)dot(x+a,y+b,c)}
 function line(x,y,u,v,c,r=0){let n=Math.max(Math.abs(u-x),Math.abs(v-y),1);for(let j=0;j<=n;j++)oval(Math.round(x+(u-x)*j/n),Math.round(y+(v-y)*j/n),r,r,c)}
 // Draw directly on the original foot anchor. Emerald mirrors west for east.
 const hood=type==='hood',skull=type==='skull',ears=type==='ears'||type==='tusk'
-const step=frame===7?1:frame===8?-1:0, attack=frame>0&&frame<7
-const X=16+(attack?dx:0), Y=10+(attack?dy:step?-1:0)
+const step=frame===7?1:frame===8?-1:0, attack=frame===1
+const X=16, Y=step?9:10
 
 function stamp(x,y,rows){
  rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')dot(x+i,y+j,parseInt(c,16))}))
@@ -77,16 +76,10 @@ if(back){
 }
 if(side&&!attack)arm(X+1,Y+12,X+1+step*3,Y+14)
 if(attack){
- let shoulder=side?X+1:X-4
- line(shoulder,Y+12,hx,hy,1,2);line(shoulder,Y+12,hx,hy,6,1)
+ // Extend only the near hand and forearm. The native effect owns contact art.
+ if(side)arm(X+1,Y+12,X-6,Y+12)
+ else arm(X-5,Y+12,X-6,Y+(back?8:16))
 }
-function sword(){
- let vx=tx-hx,vy=ty-hy,n=Math.hypot(vx,vy),gx=hx+Math.round(2*vx/n),gy=hy+Math.round(2*vy/n),u=Math.round(-2*vy/n),v=Math.round(2*vx/n)
- line(gx,gy,tx,ty,1,1);line(gx,gy,tx,ty,13)
- line(gx-u,gy-v,gx+u,gy+v,1,1);line(gx-u,gy-v,gx+u,gy+v,14)
- oval(hx,hy,2,1,1);oval(hx,hy,1,1,9);dot(hx,hy-1,10)
-}
-if(attack&&back)sword()
 // The upper half of the head remains visible from the elevated field camera.
 let crown=[
  '....1111....',
@@ -122,7 +115,7 @@ if(back){
  if(type==='tusk'){dot(X-3,Y+9,13);dot(X+2,Y+9,13)}
  if(ears)for(let k of [0,1])line(X-4+6*k,Y+5+k,X-2+6*k,Y+6-k,2)
 }
-if(attack&&!back)sword()
+
 if(back||dir==='east')idx=idx.map((v,k)=>idx[k-(k%32)*2+31])
 fs.mkdirSync(id+'/'+dir,{recursive:true})
 save(id+'/'+dir+'/'+frame+'_'+label,idx,palette)
