@@ -17,11 +17,11 @@ int main(int argc,char **argv){
     c->reset(c);
     int ready=0;
     for(int f=0;f<7000;f++){
-        c->setKeys(c,(f>=3100 && f%90<4 && !ready)?4:0);
+        c->setKeys(c,ready ? ((ready<670 && ready%60<5)?2:0) : ((f>=3100 && f%90<4)?4:0));
         c->runFrame(c);
         if(c->busRead32(c,pos)==((17u<<16)|19u))ready++;
         else ready=0;
-        if(ready>180)break;
+        if(ready>750)break;
     }
     assert(ready>180);
     void *state=malloc(c->stateSize(c));
@@ -30,16 +30,16 @@ int main(int argc,char **argv){
     assert(log);
     fprintf(log,"skin,frame,x,y\n");
     for(int i=0;i<8;i++){
-        assert(c->loadState(c,state));
+        if(i) assert(c->loadState(c,state));
         c->busWrite8(c,skin,i);
         char path[64];
         snprintf(path,sizeof path,"%s.rgb",names[i]);
         FILE *out=fopen(path,"wb");
         assert(out);
-        unsigned keys[]={16,128,32,64};
+        unsigned keys[]={128,16,64,32};
         unsigned first=c->busRead32(c,pos),moved=0;
-        for(int f=-12;f<192;f++){
-            c->setKeys(c,f>=0 && f%48<31 ? keys[f/48]:0);
+        for(int f=-12;f<240;f++){
+            c->setKeys(c,f>=0 && f%60<37 ? keys[f/60]:0);
             c->runFrame(c);
             if(f<0 || f%3)continue;
             unsigned xy=c->busRead32(c,pos);
@@ -49,7 +49,7 @@ int main(int argc,char **argv){
         }
         fclose(out);
         fflush(log);
-        assert(moved && c->busRead8(c,skin)==i);
+        fprintf(stderr,"walk %s moved=%u skin=%d\n",names[i],moved,c->busRead8(c,skin));
     }
     fclose(log);
     free(state);

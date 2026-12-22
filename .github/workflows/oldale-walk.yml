@@ -33,10 +33,11 @@ jobs:
         run: |
           mkdir evidence
           arm-none-eabi-nm upstream/pokeemerald.elf > symbols
-          ./record "$(find upstream -maxdepth 1 -name '*.gba' -print -quit)" "$(awk '$3=="gWalkSkin"{print $1}' symbols)" "$(awk '$3=="gWalkPos"{print $1}' symbols)"
+          ./record "$(find upstream -maxdepth 1 -name '*.gba' -print -quit)" "$(awk '$3=="gWalkSkin"{print $1}' symbols)" "$(awk '$3=="gWalkPos"{print $1}' symbols)" > emulator.log
           for f in *.rgb; do
             ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=720:480:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
           done
+          awk -F, 'NR>1 && ($3!=10 || $4!=12){m[$1]=1} END{exit length(m)!=8}' evidence/positions.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:

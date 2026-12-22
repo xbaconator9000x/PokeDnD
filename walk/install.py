@@ -39,7 +39,7 @@ static void WalkPreview(void)
         return;
     player = &gObjectEvents[gPlayerAvatar.objectEventId];
     sprite = &gSprites[gPlayerAvatar.spriteId];
-    if (!player->active || !sprite->inUse || !player->isPlayer)
+    if (!sprite->anims || !player->active || !sprite->inUse || !player->isPlayer)
         return;
     index = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.imageValue;
     if (index >= 9)
