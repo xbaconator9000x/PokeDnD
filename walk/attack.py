@@ -71,6 +71,12 @@ static void WalkPreview(void)
         if (foe->active && foe->localId == 6 && foe->spriteId < MAX_SPRITES && foe->graphicsId == OBJ_EVENT_GFX_BUG_CATCHER)
         {
             struct Sprite *target = &gSprites[foe->spriteId];
+            u32 pal = IndexOfSpritePaletteTag(0x6D71);
+            if (pal >= 16)
+                pal = AllocSpritePalette(0x6D71);
+            if (pal >= 16)
+                continue;
+            target->oam.paletteNum = pal;
             RequestSpriteCopy((const u8 *)sTargetTiles, (u8 *)OBJ_VRAM0 + target->oam.tileNum * 32, 256);
             LoadPalette(sWalkPals[1], OBJ_PLTT_ID(target->oam.paletteNum), 32);
         }
@@ -101,6 +107,20 @@ code = actor.read_text()
 anchor = '\n            gPokeDnDFgAttacks++;'
 assert code.count(anchor) == 1
 code = code.replace('static void TickImpact(void)', 'extern volatile u32 gSwingClock;\nextern volatile u32 gSwingWitness;\nstatic void TickImpact(void)')
-code = code.replace(anchor, anchor + '\n            gSwingClock = 1;\n            gSwingWitness = sTactical.attack.hit ? 1 : 0;')
-code = code.replace('    TickImpact();', '    if (!gSwingClock || gSwingClock >= 25)\n        TickImpact();')
+code = code.replace(anchor, anchor + '\n            if (sTactical.attack.hit) gSwingWitness |= 1;')
+# Queue only the confirmed melee action until contact. All rolls stay native.
+gate = """        if (sFighterGoblin && gSwingClock)
+        {
+            if (gSwingClock == 25)
+                HandleTactical(A_BUTTON);
+        }
+        else if (sFighterGoblin && sTactical.mode == D20_UI_ATTACK_PREVIEW && (newKeys & A_BUTTON))
+        {
+            gSwingWitness = 0;
+            gSwingClock = 1;
+        }
+        else
+            HandleTactical(newKeys);"""
+assert code.count('        HandleTactical(newKeys);') == 1
+code = code.replace('        HandleTactical(newKeys);', gate)
 actor.write_text(code)
