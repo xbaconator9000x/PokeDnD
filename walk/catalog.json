@@ -1,0 +1,1058 @@
+[
+  {
+    "id": "goblin_spearman",
+    "group": "road",
+    "priority": 1,
+    "path": "road/goblin_spearman",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "spear"
+  },
+  {
+    "id": "goblin_archer",
+    "group": "road",
+    "priority": 1,
+    "path": "road/goblin_archer",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "loose"
+  },
+  {
+    "id": "kobold",
+    "group": "road",
+    "priority": 1,
+    "path": "road/kobold",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "jab"
+  },
+  {
+    "id": "bandit",
+    "group": "road",
+    "priority": 1,
+    "path": "road/bandit",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "knife"
+  },
+  {
+    "id": "orc_warrior",
+    "group": "road",
+    "priority": 1,
+    "path": "road/orc_warrior",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "axe"
+  },
+  {
+    "id": "hobgoblin",
+    "group": "road",
+    "priority": 1,
+    "path": "road/hobgoblin",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "slash"
+  },
+  {
+    "id": "bugbear",
+    "group": "road",
+    "priority": 1,
+    "path": "road/bugbear",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "punch"
+  },
+  {
+    "id": "ogre",
+    "group": "road",
+    "priority": 1,
+    "path": "road/ogre",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "smash"
+  },
+  {
+    "id": "grey_wolf",
+    "group": "road",
+    "priority": 1,
+    "path": "road/grey_wolf",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "bite"
+  },
+  {
+    "id": "dire_wolf",
+    "group": "road",
+    "priority": 1,
+    "path": "road/dire_wolf",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "bite"
+  },
+  {
+    "id": "brown_bear",
+    "group": "road",
+    "priority": 1,
+    "path": "road/brown_bear",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "swipe"
+  },
+  {
+    "id": "wild_boar",
+    "group": "road",
+    "priority": 1,
+    "path": "road/wild_boar",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "gore"
+  },
+  {
+    "id": "giant_rat",
+    "group": "road",
+    "priority": 1,
+    "path": "road/giant_rat",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "bite"
+  },
+  {
+    "id": "giant_bat",
+    "group": "road",
+    "priority": 1,
+    "path": "road/giant_bat",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "giant_spider",
+    "group": "road",
+    "priority": 1,
+    "path": "road/giant_spider",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "pounce"
+  },
+  {
+    "id": "giant_snake",
+    "group": "road",
+    "priority": 1,
+    "path": "road/giant_snake",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "fangs"
+  },
+  {
+    "id": "skeleton_swordsman",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/skeleton_swordsman",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "slash"
+  },
+  {
+    "id": "skeleton_archer",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/skeleton_archer",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "loose"
+  },
+  {
+    "id": "zombie",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/zombie",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "grab"
+  },
+  {
+    "id": "ghoul",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/ghoul",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "rake"
+  },
+  {
+    "id": "white_ghost",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/white_ghost",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "haunt"
+  },
+  {
+    "id": "black_shadow",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/black_shadow",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "reach"
+  },
+  {
+    "id": "wraith",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/wraith",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "reach"
+  },
+  {
+    "id": "mummy",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/mummy",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "grab"
+  },
+  {
+    "id": "vampire",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/vampire",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "reach"
+  },
+  {
+    "id": "lich",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/lich",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "staff"
+  },
+  {
+    "id": "death_knight",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/death_knight",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "slash"
+  },
+  {
+    "id": "banshee",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/banshee",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "wail"
+  },
+  {
+    "id": "animated_armour",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/animated_armour",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "punch"
+  },
+  {
+    "id": "flying_sword",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/flying_sword",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "dive"
+  },
+  {
+    "id": "chest_mimic",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/chest_mimic",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "chomp"
+  },
+  {
+    "id": "gelatinous_cube",
+    "group": "crypt",
+    "priority": 2,
+    "path": "crypt/gelatinous_cube",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "crush"
+  },
+  {
+    "id": "giant_scorpion",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_scorpion",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "sting"
+  },
+  {
+    "id": "giant_centipede",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_centipede",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "curl"
+  },
+  {
+    "id": "giant_toad",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_toad",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "tongue"
+  },
+  {
+    "id": "giant_crab",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_crab",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "pinch"
+  },
+  {
+    "id": "crocodile",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/crocodile",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "snap"
+  },
+  {
+    "id": "shark",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/shark",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "bite"
+  },
+  {
+    "id": "giant_octopus",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_octopus",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "tentacle"
+  },
+  {
+    "id": "giant_eagle",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/giant_eagle",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "panther",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/panther",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "bite"
+  },
+  {
+    "id": "sabre_tooth_tiger",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/sabre_tooth_tiger",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "fangs"
+  },
+  {
+    "id": "elk",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/elk",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "gore"
+  },
+  {
+    "id": "raven",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/raven",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "gnoll",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/gnoll",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "slash"
+  },
+  {
+    "id": "lizardfolk",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/lizardfolk",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "spear"
+  },
+  {
+    "id": "harpy",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/harpy",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "forest_dryad",
+    "group": "wilds",
+    "priority": 3,
+    "path": "wilds/forest_dryad",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "vines"
+  },
+  {
+    "id": "red_dragon",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/red_dragon",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "breath"
+  },
+  {
+    "id": "blue_dragon",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/blue_dragon",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "breath"
+  },
+  {
+    "id": "green_dragon",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/green_dragon",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "breath"
+  },
+  {
+    "id": "black_dragon",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/black_dragon",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "breath"
+  },
+  {
+    "id": "wyvern",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/wyvern",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "breath"
+  },
+  {
+    "id": "griffon",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/griffon",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "hippogriff",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/hippogriff",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flap"
+  },
+  {
+    "id": "manticore",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/manticore",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "sting"
+  },
+  {
+    "id": "minotaur",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/minotaur",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "gore"
+  },
+  {
+    "id": "troll",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/troll",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "smash"
+  },
+  {
+    "id": "cyclops",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/cyclops",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "punch"
+  },
+  {
+    "id": "stone_golem",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/stone_golem",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "smash"
+  },
+  {
+    "id": "fire_elemental",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/fire_elemental",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "flare"
+  },
+  {
+    "id": "water_elemental",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/water_elemental",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "surge"
+  },
+  {
+    "id": "earth_elemental",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/earth_elemental",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "smash"
+  },
+  {
+    "id": "air_elemental",
+    "group": "bosses",
+    "priority": 4,
+    "path": "bosses/air_elemental",
+    "size": 32,
+    "anchor": [
+      16,
+      31
+    ],
+    "attack": "gust"
+  },
+  {
+    "id": "healing_potion",
+    "group": "items",
+    "priority": 1,
+    "path": "items/healing_potion",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "antitoxin",
+    "group": "items",
+    "priority": 1,
+    "path": "items/antitoxin",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "holy_water",
+    "group": "items",
+    "priority": 1,
+    "path": "items/holy_water",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "alchemist_fire",
+    "group": "items",
+    "priority": 1,
+    "path": "items/alchemist_fire",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "spell_scroll",
+    "group": "items",
+    "priority": 1,
+    "path": "items/spell_scroll",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "spellbook",
+    "group": "items",
+    "priority": 1,
+    "path": "items/spellbook",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "torch",
+    "group": "items",
+    "priority": 1,
+    "path": "items/torch",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "lantern",
+    "group": "items",
+    "priority": 1,
+    "path": "items/lantern",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "rope_coil",
+    "group": "items",
+    "priority": 1,
+    "path": "items/rope_coil",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "lock_picks",
+    "group": "items",
+    "priority": 1,
+    "path": "items/lock_picks",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "golden_key",
+    "group": "items",
+    "priority": 1,
+    "path": "items/golden_key",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "coin_pouch",
+    "group": "items",
+    "priority": 1,
+    "path": "items/coin_pouch",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "longsword",
+    "group": "items",
+    "priority": 1,
+    "path": "items/longsword",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "dagger",
+    "group": "items",
+    "priority": 1,
+    "path": "items/dagger",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "battleaxe",
+    "group": "items",
+    "priority": 1,
+    "path": "items/battleaxe",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "mace",
+    "group": "items",
+    "priority": 1,
+    "path": "items/mace",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "longbow",
+    "group": "items",
+    "priority": 1,
+    "path": "items/longbow",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "quiver",
+    "group": "items",
+    "priority": 1,
+    "path": "items/quiver",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "magic_staff",
+    "group": "items",
+    "priority": 1,
+    "path": "items/magic_staff",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "wand",
+    "group": "items",
+    "priority": 1,
+    "path": "items/wand",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "wood_shield",
+    "group": "items",
+    "priority": 1,
+    "path": "items/wood_shield",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "steel_helmet",
+    "group": "items",
+    "priority": 1,
+    "path": "items/steel_helmet",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "chain_mail",
+    "group": "items",
+    "priority": 1,
+    "path": "items/chain_mail",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  },
+  {
+    "id": "leather_boots",
+    "group": "items",
+    "priority": 1,
+    "path": "items/leather_boots",
+    "size": 24,
+    "anchor": [
+      12,
+      12
+    ],
+    "attack": null
+  }
+]

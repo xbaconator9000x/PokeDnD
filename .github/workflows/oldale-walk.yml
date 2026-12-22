@@ -16,7 +16,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=4 update -qq
           sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev build-essential libmgba-dev ffmpeg
           node walk/build.cjs
-          gcc -O2 walk/attack.c -lmgba -o record
+          gcc -O2 walk/roster.c -lmgba -o record
       - name: Build the pinned Emerald field replay
         env:
           GAME_VERSION: EMERALD
@@ -27,17 +27,17 @@ jobs:
           git -C upstream fetch --depth=1 https://github.com/rh-hideout/pokeemerald-expansion.git 4da9230cf7c1f1d7b0d47b45783b202666fffece
           git -C upstream checkout --detach FETCH_HEAD
           python3 integration/emerald/apply.py upstream --field-replay
-          python3 walk/attack.py
+          python3 walk/roster.py
           make -C upstream -j4 all > compile.log || { tail -40 compile.log; exit 1; }
-      - name: Select Attack and capture the eight sword animations
+      - name: Select Attack and capture all 72 creature poses
         run: |
           mkdir evidence
           arm-none-eabi-nm upstream/pokeemerald.elf > symbols
           ./record "$(find upstream -maxdepth 1 -name '*.gba' -print -quit)" "$(awk '$3=="gWalkSkin"{print $1}' symbols)" "$(awk '$3=="gWalkPos"{print $1}' symbols)" "$(awk '$3=="gSwingWitness"{print $1}' symbols)" > emulator.log
           for f in *.rgb; do
-            ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=720:480:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
+            ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=480:320:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
           done
-          awk -F, '$3==1 && $5==1 && $6==($1~/impact/ && $4==1){m[$1]=1} END{print length(m),"completed hand attacks";exit length(m)!=16}' evidence/attacks.csv
+          awk -F, '$3==1 && $5==1 && $6==($1~/impact/ && $4==1){m[$1]=1} END{print length(m),"completed roster attacks";exit length(m)!=144}' evidence/attacks.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
