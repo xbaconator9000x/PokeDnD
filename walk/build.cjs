@@ -32,55 +32,98 @@ let idx=Array(1024).fill(0)
 function dot(x,y,c){if(x<0||y<0||x>31||y>31)throw Error([x,y]);idx[x+y*32]=c}
 function oval(x,y,w,h,c){for(let a=-w;a<=w;a++)for(let b=-h;b<=h;b++)if((a/(w+.35))**2+(b/(h+.35))**2<=1)dot(x+a,y+b,c)}
 function line(x,y,u,v,c,r=0){let n=Math.max(Math.abs(u-x),Math.abs(v-y),1);for(let j=0;j<=n;j++)oval(Math.round(x+(u-x)*j/n),Math.round(y+(v-y)*j/n),r,r,c)}
-function blade(){let vx=tx-hx,vy=ty-hy,n=Math.hypot(vx,vy),gx=hx+Math.round(2*vx/n),gy=hy+Math.round(2*vy/n),u=Math.round(-2*vy/n),v=Math.round(2*vx/n)
-line(gx,gy,tx,ty,1,2);line(gx,gy,tx,ty,12,1);line(gx,gy,tx,ty,13)
-line(gx-u,gy-v,gx+u,gy+v,1,1);line(gx-u,gy-v,gx+u,gy+v,14)
-oval(hx,hy,2,2,1);oval(hx,hy,1,1,9);dot(hx,hy-1,10)
+// Draw directly on the original foot anchor. Emerald mirrors west for east.
+const hood=type==='hood',skull=type==='skull',ears=type==='ears'||type==='tusk'
+const step=frame===7?1:frame===8?-1:0, attack=frame>0&&frame<7
+const X=16+(attack?dx:0), Y=10+(attack?dy:step?-1:0)
+
+function stamp(x,y,rows){
+ rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')dot(x+i,y+j,parseInt(c,16))}))
 }
-if(back)blade()
-let X=16+dx,Y=12+dy
-for(let s of [-1,1]){
-let x=16+s*(side?(frame<7?1:frame==7?4:3):3),foot=frame<7?27:26+(frame==7?s:-s)
-oval(x,foot,3,3,1);oval(x,foot,2,2,8);line(x-1,foot-1,x+1,foot-1,10);line(x-1,foot+1,x+1,foot+1,9)}
-oval(X,Y+10,6,5,1);oval(X,Y+10,5,4,5);oval(X,Y+9,4,3,6)
-line(X-4,Y+11,X+4,Y+11,8,1);line(X-4,Y+10,X+4,Y+10,9);oval(X,Y+11,1,1,14);dot(X,Y+11,8)
-if(!side){line(X+5,Y+6,X+7,Y+10,1,3);line(X+5,Y+6,X+7,Y+10,5,2);oval(X+7,Y+10,2,2,2);oval(X+7,Y+9,1,1,4)
+function boot(x,y,near){
+ stamp(x-2,y-4,near?['1881','1991','1aa1','1991','1111']:['1881','1881','1991','1881','1111'])
 }
-let sx=side?X+2:X-5,sy=Y+6,ex=Math.round((sx+hx)/2)-1,ey=Math.round((sy+hy)/2)+2
-for(let [c,r] of [[1,3],[5,2],[6,1]]){line(sx,sy,ex,ey,c,r);line(ex,ey,hx,hy,c,r)}
-for(let s of [-1,1]){oval(X+s*5,Y+6,3,2,1);oval(X+s*5,Y+6,2,1,12);line(X+s*5-1,Y+5,X+s*5+1,Y+5,13)}
-let hood=type=='hood',skull=type=='skull'
-oval(X,Y,8,7,1);oval(X,Y-1,7,6,hood?5:2);oval(X,Y-2,6,5,hood?6:3);oval(X-2,Y-4,3,2,hood?7:4)
-if(type=='ears'||type=='tusk')for(let s of (side?[1]:[-1,1])){
-for(let j=0;j<5;j++){let x=X+s*(7+j);line(x,Y-1-j/2|0,x,Y+4-j,1);line(x,Y-(j>>1),x,Y+3-j,3);dot(x,Y+1-(j>>1),2)}}
-if(back){
-oval(X,Y+9,5,4,1);oval(X,Y+9,4,3,5);line(X-3,Y+8,X+3,Y+8,7)
-oval(X,Y+1,7,6,hood?5:2);oval(X,Y-1,6,5,hood?6:3);oval(X-2,Y-4,3,2,hood?7:4)
-if(skull)line(X-4,Y+3,X+4,Y+3,2)
-}else if(side){
-oval(X-4,Y+3,5,4,1);oval(X-4,Y+3,4,3,hood?8:3)
-oval(X-6,Y+2,skull?2:1,2,1);dot(X-6,Y+2,hood||skull?15:14)
-line(X-7,Y+1,X-4,Y,1)
-line(X-8,Y+5,X-5,Y+5,1)
-if(type=='tusk')line(X-7,Y+4,X-7,Y+6,13)
-if(type=='ears'||type=='tusk'){oval(X+3,Y+2,4,2,2);line(X,Y+1,X+6,Y,4)}
-if(skull)for(let j=-7;j<-2;j+=2)dot(X+j,Y+5,4)
-oval(X+2,Y+7,3,2,1);oval(X+2,Y+7,2,1,12);line(X+1,Y+6,X+3,Y+6,13)
-line(X+2,Y+8,hx,hy,1,2);line(X+2,Y+8,hx,hy,6,1)
+if(side){
+ let far=step*3
+ boot(16+far,step===1?29:30,false)
+ boot(16-far,step===-1?29:30,true)
+ if(step){line(16,25,16+far,27,8,1);line(16,25,16-far,27,8,1);line(15-far,28,16-far,28,10)}
 }else{
-oval(X,Y+3,hood?5:6,4,1);oval(X,Y+3,hood?4:5,3,hood?8:3)
-if(!hood)line(X-4,Y,X+4,Y,3)
-for(let s of [-1,1]){
-let x=X+3*s
-oval(x,Y+2,skull?2:1,skull?2:1,1);dot(x,Y+2,skull||hood?15:14)
-line(x+s,Y,x-s,Y+1,1)
-if(type=='tusk')line(x,Y+4,x,Y+6,13)}
-if(skull){dot(X,Y+3,1);for(let i=-2;i<=2;i+=2)line(X+i,Y+5,X+i,Y+6,4)}
-else if(hood){line(X-3,Y+5,X+3,Y+5,6);line(X-2,Y+6,X+2,Y+6,5)}
-else{line(X-2,Y+5,X+2,Y+5,1);dot(X,Y+3,4);dot(X-2,Y+5,13)}
+ for(let k of [-1,1]){
+ let foot=30+(k*step===1?-2:0)
+ boot(16+k*2,foot,true)
+ if(step*k===-1)line(15+k*2,27,16+k*2,27,8)
  }
-if(!back)blade()
-if(back||dir=='east')idx=idx.map((v,k)=>idx[k-(k%32)*2+31])
+}
+function arm(x,y,ex,ey){
+ line(x,y,ex,ey,1,2);line(x,y,ex,ey,5,1)
+ line(x,y,x,y+1,7,1)
+ stamp(ex-2,ey-1,['.11.','1341','1231','.11.'])
+}
+if(!side){
+ for(let k of [-1,1]){
+ if(attack&&k===-1)continue
+ arm(X+(k<0?-5:4),Y+12,X+(k<0?-5:5),Y+14+step*k)
+ }
+}else arm(X-2,Y+12,X-2-step*2,Y+14)
+stamp(X-4,Y+10,[
+ '11666611','15677761','15666651','15666551','15665551',
+ '18999981','188ee881','15555551','11111111'])
+if(back){
+ line(X-3,Y+16,X+3,Y+11,8,1);line(X-3,Y+16,X+3,Y+11,10)
+ line(X+1,Y+10,X+4,Y+13,12)
+}else if(!side){
+ line(X-2,Y+11,X+2,Y+14,8);dot(X,Y+13,10)
+}
+if(side&&!attack)arm(X+1,Y+12,X+1+step*3,Y+14)
+if(attack){
+ let shoulder=side?X+1:X-4
+ line(shoulder,Y+12,hx,hy,1,2);line(shoulder,Y+12,hx,hy,6,1)
+}
+function sword(){
+ let vx=tx-hx,vy=ty-hy,n=Math.hypot(vx,vy),gx=hx+Math.round(2*vx/n),gy=hy+Math.round(2*vy/n),u=Math.round(-2*vy/n),v=Math.round(2*vx/n)
+ line(gx,gy,tx,ty,1,1);line(gx,gy,tx,ty,13)
+ line(gx-u,gy-v,gx+u,gy+v,1,1);line(gx-u,gy-v,gx+u,gy+v,14)
+ oval(hx,hy,2,1,1);oval(hx,hy,1,1,9);dot(hx,hy-1,10)
+}
+if(attack&&back)sword()
+// The upper half of the head remains visible from the elevated field camera.
+let crown=[
+ '....1111....',
+ '..11233311..',
+ '.1234443331.',
+ '.1344433331.',
+ '123443333321',
+ '123333333321',
+ '123333333321',
+ '122333333221',
+ '.1223333221.',
+ '..12222221..',
+ '...111111...']
+if(hood)crown=crown.map(row=>row.replace(/[234]/g,v=>+v+3))
+stamp(X-6,Y,crown)
+if(ears){
+ if(!side)stamp(X-8,Y+5,['11.','131','123','.12'])
+ stamp(X+5,Y+5,['.11','131','321','21.'])
+}
+if(back){
+ if(skull)line(X-3,Y+8,X+2,Y+8,2)
+ if(hood)stamp(X-2,Y+7,['6665','5655','1551','.11.'])
+}else if(side){
+ stamp(X-6,Y+5,hood?['.12225','123333','131335','131225','156655','.15551']:skull?['.33333','311133','311133','331332','143421','.1111.']:['.33333','233333','331333','331333','123332','.12221'])
+ if(ears)stamp(X,Y+5,['...11','11131','34321','2321.','121..'])
+ if(type==='tusk')dot(X-5,Y+9,13)
+ if(hood)dot(X-4,Y+7,14)
+ if(skull)dot(X-4,Y+7,15)
+}else{
+ stamp(X-5,Y+5,hood?['5512222155','5133333315','5314444135','5314444135','1566666651','.15555551.']:skull?['3333333333','3111331113','3111331113','2311331132','1233113321','.14344341.','..111111..']:['2333333332','2333333332','2313333132','2313333132','1233333321','.12222221.','..111111..'])
+ if(hood){dot(X-3,Y+7,14);dot(X+2,Y+7,14)}
+ if(skull){dot(X-3,Y+7,15);dot(X+2,Y+7,15)}
+ if(type==='tusk'){dot(X-3,Y+9,13);dot(X+2,Y+9,13)}
+ if(ears)for(let k of [0,1])line(X-4+6*k,Y+5+k,X-2+6*k,Y+6-k,2)
+}
+if(attack&&!back)sword()
+if(back||dir==='east')idx=idx.map((v,k)=>idx[k-(k%32)*2+31])
 fs.mkdirSync(id+'/'+dir,{recursive:true})
 save(id+'/'+dir+'/'+frame+'_'+label,idx,palette)
 }}
