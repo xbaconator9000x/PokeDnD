@@ -113,7 +113,7 @@ assert code.count(anchor) == 1
 code = code.replace('static void TickImpact(void)', 'extern volatile u32 gSwingClock;\nextern volatile u32 gSwingWitness;\nstatic void TickImpact(void)')
 code = code.replace(anchor, anchor + """
             gSwingClock = 1;
-            gSwingWitness = sTactical.attack.hit ? 1 : 0;""")
+            gSwingWitness = (gSwingWitness & 48) | (sTactical.attack.hit ? 1 : 0);""")
 code = code.replace('extern volatile u32 gSwingClock;', 'extern volatile u8 gWalkSkin;\nextern volatile u32 gSwingClock;')
 # The second bank selects the optional native hitsplat for a second capture.
 gate = """        if (sFighterGoblin && gSwingClock)
