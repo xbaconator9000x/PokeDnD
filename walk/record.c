@@ -21,7 +21,7 @@ int main(int argc,char **argv){
         c->runFrame(c);
         if(c->busRead32(c,pos)==((17u<<16)|19u))ready++;
         else ready=0;
-        if(ready>750)break;
+        if(ready>1100)break;
     }
     assert(ready>180);
     void *state=malloc(c->stateSize(c));
@@ -36,10 +36,10 @@ int main(int argc,char **argv){
         snprintf(path,sizeof path,"%s.rgb",names[i]);
         FILE *out=fopen(path,"wb");
         assert(out);
-        unsigned keys[]={128,16,64,32};
+        unsigned keys[]={32,64,16,128,16};
         unsigned first=c->busRead32(c,pos),moved=0;
-        for(int f=-12;f<240;f++){
-            c->setKeys(c,f>=0 && f%60<37 ? keys[f/60]:0);
+        for(int f=-12;f<270;f++){
+            c->setKeys(c,f>=0 && f%54<(f<54?48:f>=216?16:32) ? keys[f/54]:0);
             c->runFrame(c);
             if(f<0 || f%3)continue;
             unsigned xy=c->busRead32(c,pos);
