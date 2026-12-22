@@ -19,22 +19,18 @@ int main(int argc,char **argv){
     for(int f=0;f<7000;f++){
         c->setKeys(c,ready ? ((ready<670 && ready%60<5)?2:0) : ((f>=3100 && f%90<4)?4:0));
         c->runFrame(c);
-        if(c->busRead32(c,pos)==((17u<<16)|19u))ready++;
+        if(c->busRead32(c,pos)==((17u<<16)|17u))ready++;
         else ready=0;
         if(ready>1100)break;
     }
     assert(ready>180);
     unsigned witness=strtoul(argv[4],NULL,16);
     assert(witness);
-    for(int f=0;f<260;f++){
-        c->setKeys(c,f<3?128:f>=24 && f<27?1:0);
-        c->runFrame(c);
-    }
     void *state=malloc(c->stateSize(c));
     assert(state && c->saveState(c,state));
     FILE *log=fopen("evidence/attacks.csv","w");
     assert(log);
-    fprintf(log,"skin,frame,attack,hit,returned,impact\n");
+    fprintf(log,"skin,frame,attack,hit,returned,impact,walk_mask,x,y\n");
     for(int i=0;i<144;i++){
         if(i) assert(c->loadState(c,state));
         c->busWrite8(c,skin,i);
@@ -42,13 +38,16 @@ int main(int argc,char **argv){
         snprintf(path,sizeof path,"%s%s.rgb",names[i%72],i>=72?"-impact":"");
         FILE *out=fopen(path,"wb");
         assert(out);
-        for(int f=-12;f<126;f++){
+        for(int t=-12;t<384;t++){
+            int f=t-258;
+            unsigned approach=t>=6 && t<43 ? 128 : t>=58 && t<61 ? 1:0;
             unsigned key=f>=6&&f<9 ? 64 : (f>=21&&f<24)||(f>=39&&f<42)||(f>=63&&f<66) ? 1:0;
-            c->setKeys(c,key);
+            c->setKeys(c,f<0?approach:key);
             c->runFrame(c);
-            if(f<0 || f%3)continue;
+            if(t<0 || t%3 || (t>=57 && f<0))continue;
             unsigned w=c->busRead32(c,witness);
-            fprintf(log,"%s,%d,%u,%u,%u,%u\n",path,f,(w>>1)&1,w&1,(w>>7)&1,(w>>2)&1);
+            unsigned xy=c->busRead32(c,pos);
+            fprintf(log,"%s,%d,%u,%u,%u,%u,%u,%u,%u\n",path,t,(w>>1)&1,w&1,(w>>7)&1,(w>>2)&1,(w>>4)&3,(xy>>16)-7,(xy&65535)-7);
             assert(fwrite(lcd,sizeof lcd,1,out)==1);
         }
         fclose(out);

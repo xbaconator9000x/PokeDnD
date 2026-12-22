@@ -9,7 +9,19 @@
       16,
       31
     ],
-    "attack": "spear"
+    "attack": "Level spear",
+    "title": "Goblin Spearman",
+    "pose": "Level spear",
+    "frames": [
+      [
+        "road/goblin_spearman/idle",
+        "road/goblin_spearman/attack",
+        "road/goblin_spearman/step_a",
+        "road/goblin_spearman/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "goblin_archer",
@@ -21,7 +33,19 @@
       16,
       31
     ],
-    "attack": "loose"
+    "attack": "Draw bow",
+    "title": "Goblin Archer",
+    "pose": "Draw bow",
+    "frames": [
+      [
+        "road/goblin_archer/idle",
+        "road/goblin_archer/attack",
+        "road/goblin_archer/step_a",
+        "road/goblin_archer/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "kobold",
@@ -33,7 +57,19 @@
       16,
       31
     ],
-    "attack": "jab"
+    "attack": "Claw swipe",
+    "title": "Kobold",
+    "pose": "Claw swipe",
+    "frames": [
+      [
+        "road/kobold/idle",
+        "road/kobold/attack",
+        "road/kobold/step_a",
+        "road/kobold/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "bandit",
@@ -45,7 +81,19 @@
       16,
       31
     ],
-    "attack": "knife"
+    "attack": "Dagger jab",
+    "title": "Bandit",
+    "pose": "Dagger jab",
+    "frames": [
+      [
+        "road/bandit/idle",
+        "road/bandit/attack",
+        "road/bandit/step_a",
+        "road/bandit/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "orc_warrior",
@@ -57,7 +105,19 @@
       16,
       31
     ],
-    "attack": "axe"
+    "attack": "Chop",
+    "title": "Orc Warrior",
+    "pose": "Chop",
+    "frames": [
+      [
+        "road/orc_warrior/idle",
+        "road/orc_warrior/attack",
+        "road/orc_warrior/step_a",
+        "road/orc_warrior/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "hobgoblin",
@@ -69,7 +129,19 @@
       16,
       31
     ],
-    "attack": "slash"
+    "attack": "Sword cut",
+    "title": "Hobgoblin",
+    "pose": "Sword cut",
+    "frames": [
+      [
+        "road/hobgoblin/idle",
+        "road/hobgoblin/attack",
+        "road/hobgoblin/step_a",
+        "road/hobgoblin/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "bugbear",
@@ -81,7 +153,19 @@
       16,
       31
     ],
-    "attack": "punch"
+    "attack": "Hook",
+    "title": "Bugbear",
+    "pose": "Hook",
+    "frames": [
+      [
+        "road/bugbear/idle",
+        "road/bugbear/attack",
+        "road/bugbear/step_a",
+        "road/bugbear/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "ogre",
@@ -93,7 +177,19 @@
       16,
       31
     ],
-    "attack": "smash"
+    "attack": "Hammer fist",
+    "title": "Ogre",
+    "pose": "Hammer fist",
+    "frames": [
+      [
+        "road/ogre/idle",
+        "road/ogre/attack",
+        "road/ogre/step_a",
+        "road/ogre/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "grey_wolf",
@@ -105,7 +201,19 @@
       16,
       31
     ],
-    "attack": "bite"
+    "attack": "Bite",
+    "title": "Grey Wolf",
+    "pose": "Bite",
+    "frames": [
+      [
+        "road/grey_wolf/idle",
+        "road/grey_wolf/attack",
+        "road/grey_wolf/step_a",
+        "road/grey_wolf/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "dire_wolf",
@@ -117,7 +225,19 @@
       16,
       31
     ],
-    "attack": "bite"
+    "attack": "Bite",
+    "title": "Dire Wolf",
+    "pose": "Bite",
+    "frames": [
+      [
+        "road/dire_wolf/idle",
+        "road/dire_wolf/attack",
+        "road/dire_wolf/step_a",
+        "road/dire_wolf/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "brown_bear",
@@ -129,7 +249,19 @@
       16,
       31
     ],
-    "attack": "swipe"
+    "attack": "Paw swipe",
+    "title": "Brown Bear",
+    "pose": "Paw swipe",
+    "frames": [
+      [
+        "road/brown_bear/idle",
+        "road/brown_bear/attack",
+        "road/brown_bear/step_a",
+        "road/brown_bear/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "wild_boar",
@@ -141,7 +273,19 @@
       16,
       31
     ],
-    "attack": "gore"
+    "attack": "Tusk charge",
+    "title": "Wild Boar",
+    "pose": "Tusk charge",
+    "frames": [
+      [
+        "road/wild_boar/idle",
+        "road/wild_boar/attack",
+        "road/wild_boar/step_a",
+        "road/wild_boar/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "giant_rat",
@@ -153,7 +297,19 @@
       16,
       31
     ],
-    "attack": "bite"
+    "attack": "Bite",
+    "title": "Giant Rat",
+    "pose": "Bite",
+    "frames": [
+      [
+        "road/giant_rat/idle",
+        "road/giant_rat/attack",
+        "road/giant_rat/step_a",
+        "road/giant_rat/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "giant_bat",
@@ -165,7 +321,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Diving bite",
+    "title": "Giant Bat",
+    "pose": "Diving bite",
+    "frames": [
+      [
+        "road/giant_bat/idle",
+        "road/giant_bat/attack",
+        "road/giant_bat/step_a",
+        "road/giant_bat/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "giant_spider",
@@ -177,7 +345,19 @@
       16,
       31
     ],
-    "attack": "pounce"
+    "attack": "Fang strike",
+    "title": "Giant Spider",
+    "pose": "Fang strike",
+    "frames": [
+      [
+        "road/giant_spider/idle",
+        "road/giant_spider/attack",
+        "road/giant_spider/step_a",
+        "road/giant_spider/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Scuttle"
   },
   {
     "id": "giant_snake",
@@ -189,7 +369,19 @@
       16,
       31
     ],
-    "attack": "fangs"
+    "attack": "Venom bite",
+    "title": "Giant Snake",
+    "pose": "Venom bite",
+    "frames": [
+      [
+        "road/giant_snake/idle",
+        "road/giant_snake/attack",
+        "road/giant_snake/step_a",
+        "road/giant_snake/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Undulation"
   },
   {
     "id": "skeleton_swordsman",
@@ -201,7 +393,19 @@
       16,
       31
     ],
-    "attack": "slash"
+    "attack": "Sword cut",
+    "title": "Skeleton Swordsman",
+    "pose": "Sword cut",
+    "frames": [
+      [
+        "crypt/skeleton_swordsman/idle",
+        "crypt/skeleton_swordsman/attack",
+        "crypt/skeleton_swordsman/step_a",
+        "crypt/skeleton_swordsman/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "skeleton_archer",
@@ -213,7 +417,19 @@
       16,
       31
     ],
-    "attack": "loose"
+    "attack": "Draw bow",
+    "title": "Skeleton Archer",
+    "pose": "Draw bow",
+    "frames": [
+      [
+        "crypt/skeleton_archer/idle",
+        "crypt/skeleton_archer/attack",
+        "crypt/skeleton_archer/step_a",
+        "crypt/skeleton_archer/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "zombie",
@@ -225,7 +441,19 @@
       16,
       31
     ],
-    "attack": "grab"
+    "attack": "Grasp",
+    "title": "Zombie",
+    "pose": "Grasp",
+    "frames": [
+      [
+        "crypt/zombie/idle",
+        "crypt/zombie/attack",
+        "crypt/zombie/step_a",
+        "crypt/zombie/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "ghoul",
@@ -237,7 +465,19 @@
       16,
       31
     ],
-    "attack": "rake"
+    "attack": "Claw rake",
+    "title": "Ghoul",
+    "pose": "Claw rake",
+    "frames": [
+      [
+        "crypt/ghoul/idle",
+        "crypt/ghoul/attack",
+        "crypt/ghoul/step_a",
+        "crypt/ghoul/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "white_ghost",
@@ -249,7 +489,19 @@
       16,
       31
     ],
-    "attack": "haunt"
+    "attack": "Haunt",
+    "title": "White Ghost",
+    "pose": "Haunt",
+    "frames": [
+      [
+        "crypt/white_ghost/idle",
+        "crypt/white_ghost/attack",
+        "crypt/white_ghost/step_a",
+        "crypt/white_ghost/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "black_shadow",
@@ -261,7 +513,19 @@
       16,
       31
     ],
-    "attack": "reach"
+    "attack": "Shadow reach",
+    "title": "Black Shadow",
+    "pose": "Shadow reach",
+    "frames": [
+      [
+        "crypt/black_shadow/idle",
+        "crypt/black_shadow/attack",
+        "crypt/black_shadow/step_a",
+        "crypt/black_shadow/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "wraith",
@@ -273,7 +537,19 @@
       16,
       31
     ],
-    "attack": "reach"
+    "attack": "Spectral grasp",
+    "title": "Wraith",
+    "pose": "Spectral grasp",
+    "frames": [
+      [
+        "crypt/wraith/idle",
+        "crypt/wraith/attack",
+        "crypt/wraith/step_a",
+        "crypt/wraith/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "mummy",
@@ -285,7 +561,19 @@
       16,
       31
     ],
-    "attack": "grab"
+    "attack": "Grasp",
+    "title": "Mummy",
+    "pose": "Grasp",
+    "frames": [
+      [
+        "crypt/mummy/idle",
+        "crypt/mummy/attack",
+        "crypt/mummy/step_a",
+        "crypt/mummy/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "vampire",
@@ -297,7 +585,19 @@
       16,
       31
     ],
-    "attack": "reach"
+    "attack": "Claw swipe",
+    "title": "Vampire",
+    "pose": "Claw swipe",
+    "frames": [
+      [
+        "crypt/vampire/idle",
+        "crypt/vampire/attack",
+        "crypt/vampire/step_a",
+        "crypt/vampire/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "lich",
@@ -309,7 +609,19 @@
       16,
       31
     ],
-    "attack": "staff"
+    "attack": "Staff cast",
+    "title": "Lich",
+    "pose": "Staff cast",
+    "frames": [
+      [
+        "crypt/lich/idle",
+        "crypt/lich/attack",
+        "crypt/lich/step_a",
+        "crypt/lich/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "death_knight",
@@ -321,7 +633,19 @@
       16,
       31
     ],
-    "attack": "slash"
+    "attack": "Sword cut",
+    "title": "Death Knight",
+    "pose": "Sword cut",
+    "frames": [
+      [
+        "crypt/death_knight/idle",
+        "crypt/death_knight/attack",
+        "crypt/death_knight/step_a",
+        "crypt/death_knight/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "banshee",
@@ -333,7 +657,19 @@
       16,
       31
     ],
-    "attack": "wail"
+    "attack": "Wail",
+    "title": "Banshee",
+    "pose": "Wail",
+    "frames": [
+      [
+        "crypt/banshee/idle",
+        "crypt/banshee/attack",
+        "crypt/banshee/step_a",
+        "crypt/banshee/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "animated_armour",
@@ -345,7 +681,19 @@
       16,
       31
     ],
-    "attack": "punch"
+    "attack": "Gauntlet strike",
+    "title": "Animated Armour",
+    "pose": "Gauntlet strike",
+    "frames": [
+      [
+        "crypt/animated_armour/idle",
+        "crypt/animated_armour/attack",
+        "crypt/animated_armour/step_a",
+        "crypt/animated_armour/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "flying_sword",
@@ -357,7 +705,19 @@
       16,
       31
     ],
-    "attack": "dive"
+    "attack": "Diving slash",
+    "title": "Flying Sword",
+    "pose": "Diving slash",
+    "frames": [
+      [
+        "crypt/flying_sword/idle",
+        "crypt/flying_sword/attack",
+        "crypt/flying_sword/step_a",
+        "crypt/flying_sword/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "chest_mimic",
@@ -369,7 +729,19 @@
       16,
       31
     ],
-    "attack": "chomp"
+    "attack": "Snap shut",
+    "title": "Chest Mimic",
+    "pose": "Snap shut",
+    "frames": [
+      [
+        "crypt/chest_mimic/idle",
+        "crypt/chest_mimic/attack",
+        "crypt/chest_mimic/step_a",
+        "crypt/chest_mimic/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hop"
   },
   {
     "id": "gelatinous_cube",
@@ -381,7 +753,19 @@
       16,
       31
     ],
-    "attack": "crush"
+    "attack": "Engulf",
+    "title": "Gelatinous Cube",
+    "pose": "Engulf",
+    "frames": [
+      [
+        "crypt/gelatinous_cube/idle",
+        "crypt/gelatinous_cube/attack",
+        "crypt/gelatinous_cube/step_a",
+        "crypt/gelatinous_cube/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Ooze"
   },
   {
     "id": "giant_scorpion",
@@ -393,7 +777,19 @@
       16,
       31
     ],
-    "attack": "sting"
+    "attack": "Tail sting",
+    "title": "Giant Scorpion",
+    "pose": "Tail sting",
+    "frames": [
+      [
+        "wilds/giant_scorpion/idle",
+        "wilds/giant_scorpion/attack",
+        "wilds/giant_scorpion/step_a",
+        "wilds/giant_scorpion/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Scuttle"
   },
   {
     "id": "giant_centipede",
@@ -405,7 +801,19 @@
       16,
       31
     ],
-    "attack": "curl"
+    "attack": "Mandible strike",
+    "title": "Giant Centipede",
+    "pose": "Mandible strike",
+    "frames": [
+      [
+        "wilds/giant_centipede/idle",
+        "wilds/giant_centipede/attack",
+        "wilds/giant_centipede/step_a",
+        "wilds/giant_centipede/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Undulation"
   },
   {
     "id": "giant_toad",
@@ -417,7 +825,19 @@
       16,
       31
     ],
-    "attack": "tongue"
+    "attack": "Tongue flick",
+    "title": "Giant Toad",
+    "pose": "Tongue flick",
+    "frames": [
+      [
+        "wilds/giant_toad/idle",
+        "wilds/giant_toad/attack",
+        "wilds/giant_toad/step_a",
+        "wilds/giant_toad/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hop"
   },
   {
     "id": "giant_crab",
@@ -429,7 +849,19 @@
       16,
       31
     ],
-    "attack": "pinch"
+    "attack": "Pincer snap",
+    "title": "Giant Crab",
+    "pose": "Pincer snap",
+    "frames": [
+      [
+        "wilds/giant_crab/idle",
+        "wilds/giant_crab/attack",
+        "wilds/giant_crab/step_a",
+        "wilds/giant_crab/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Scuttle"
   },
   {
     "id": "crocodile",
@@ -441,7 +873,19 @@
       16,
       31
     ],
-    "attack": "snap"
+    "attack": "Jaw snap",
+    "title": "Crocodile",
+    "pose": "Jaw snap",
+    "frames": [
+      [
+        "wilds/crocodile/idle",
+        "wilds/crocodile/attack",
+        "wilds/crocodile/step_a",
+        "wilds/crocodile/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "shark",
@@ -453,7 +897,19 @@
       16,
       31
     ],
-    "attack": "bite"
+    "attack": "Bite",
+    "title": "Shark",
+    "pose": "Bite",
+    "frames": [
+      [
+        "wilds/shark/idle",
+        "wilds/shark/attack",
+        "wilds/shark/step_a",
+        "wilds/shark/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Undulation"
   },
   {
     "id": "giant_octopus",
@@ -465,7 +921,19 @@
       16,
       31
     ],
-    "attack": "tentacle"
+    "attack": "Tentacle grab",
+    "title": "Giant Octopus",
+    "pose": "Tentacle grab",
+    "frames": [
+      [
+        "wilds/giant_octopus/idle",
+        "wilds/giant_octopus/attack",
+        "wilds/giant_octopus/step_a",
+        "wilds/giant_octopus/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Scuttle"
   },
   {
     "id": "giant_eagle",
@@ -477,7 +945,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Talon dive",
+    "title": "Giant Eagle",
+    "pose": "Talon dive",
+    "frames": [
+      [
+        "wilds/giant_eagle/idle",
+        "wilds/giant_eagle/attack",
+        "wilds/giant_eagle/step_a",
+        "wilds/giant_eagle/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "panther",
@@ -489,7 +969,19 @@
       16,
       31
     ],
-    "attack": "bite"
+    "attack": "Pounce",
+    "title": "Panther",
+    "pose": "Pounce",
+    "frames": [
+      [
+        "wilds/panther/idle",
+        "wilds/panther/attack",
+        "wilds/panther/step_a",
+        "wilds/panther/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "sabre_tooth_tiger",
@@ -501,7 +993,19 @@
       16,
       31
     ],
-    "attack": "fangs"
+    "attack": "Sabre bite",
+    "title": "Sabre Tooth Tiger",
+    "pose": "Sabre bite",
+    "frames": [
+      [
+        "wilds/sabre_tooth_tiger/idle",
+        "wilds/sabre_tooth_tiger/attack",
+        "wilds/sabre_tooth_tiger/step_a",
+        "wilds/sabre_tooth_tiger/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "elk",
@@ -513,7 +1017,19 @@
       16,
       31
     ],
-    "attack": "gore"
+    "attack": "Antler charge",
+    "title": "Elk",
+    "pose": "Antler charge",
+    "frames": [
+      [
+        "wilds/elk/idle",
+        "wilds/elk/attack",
+        "wilds/elk/step_a",
+        "wilds/elk/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Alternating paws or hooves"
   },
   {
     "id": "raven",
@@ -525,7 +1041,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Peck",
+    "title": "Raven",
+    "pose": "Peck",
+    "frames": [
+      [
+        "wilds/raven/idle",
+        "wilds/raven/attack",
+        "wilds/raven/step_a",
+        "wilds/raven/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "gnoll",
@@ -537,7 +1065,19 @@
       16,
       31
     ],
-    "attack": "slash"
+    "attack": "Weapon swing",
+    "title": "Gnoll",
+    "pose": "Weapon swing",
+    "frames": [
+      [
+        "wilds/gnoll/idle",
+        "wilds/gnoll/attack",
+        "wilds/gnoll/step_a",
+        "wilds/gnoll/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "lizardfolk",
@@ -549,7 +1089,19 @@
       16,
       31
     ],
-    "attack": "spear"
+    "attack": "Spear jab",
+    "title": "Lizardfolk",
+    "pose": "Spear jab",
+    "frames": [
+      [
+        "wilds/lizardfolk/idle",
+        "wilds/lizardfolk/attack",
+        "wilds/lizardfolk/step_a",
+        "wilds/lizardfolk/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "harpy",
@@ -561,7 +1113,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Talon dive",
+    "title": "Harpy",
+    "pose": "Talon dive",
+    "frames": [
+      [
+        "wilds/harpy/idle",
+        "wilds/harpy/attack",
+        "wilds/harpy/step_a",
+        "wilds/harpy/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "forest_dryad",
@@ -573,7 +1137,19 @@
       16,
       31
     ],
-    "attack": "vines"
+    "attack": "Leaf cast",
+    "title": "Forest Dryad",
+    "pose": "Leaf cast",
+    "frames": [
+      [
+        "wilds/forest_dryad/idle",
+        "wilds/forest_dryad/attack",
+        "wilds/forest_dryad/step_a",
+        "wilds/forest_dryad/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "red_dragon",
@@ -585,7 +1161,19 @@
       16,
       31
     ],
-    "attack": "breath"
+    "attack": "Fire breath",
+    "title": "Red Dragon",
+    "pose": "Fire breath",
+    "frames": [
+      [
+        "bosses/red_dragon/idle",
+        "bosses/red_dragon/attack",
+        "bosses/red_dragon/step_a",
+        "bosses/red_dragon/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "blue_dragon",
@@ -597,7 +1185,19 @@
       16,
       31
     ],
-    "attack": "breath"
+    "attack": "Lightning breath",
+    "title": "Blue Dragon",
+    "pose": "Lightning breath",
+    "frames": [
+      [
+        "bosses/blue_dragon/idle",
+        "bosses/blue_dragon/attack",
+        "bosses/blue_dragon/step_a",
+        "bosses/blue_dragon/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "green_dragon",
@@ -609,7 +1209,19 @@
       16,
       31
     ],
-    "attack": "breath"
+    "attack": "Poison breath",
+    "title": "Green Dragon",
+    "pose": "Poison breath",
+    "frames": [
+      [
+        "bosses/green_dragon/idle",
+        "bosses/green_dragon/attack",
+        "bosses/green_dragon/step_a",
+        "bosses/green_dragon/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "black_dragon",
@@ -621,7 +1233,19 @@
       16,
       31
     ],
-    "attack": "breath"
+    "attack": "Acid breath",
+    "title": "Black Dragon",
+    "pose": "Acid breath",
+    "frames": [
+      [
+        "bosses/black_dragon/idle",
+        "bosses/black_dragon/attack",
+        "bosses/black_dragon/step_a",
+        "bosses/black_dragon/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "wyvern",
@@ -633,7 +1257,19 @@
       16,
       31
     ],
-    "attack": "breath"
+    "attack": "Fang strike",
+    "title": "Wyvern",
+    "pose": "Fang strike",
+    "frames": [
+      [
+        "bosses/wyvern/idle",
+        "bosses/wyvern/attack",
+        "bosses/wyvern/step_a",
+        "bosses/wyvern/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "griffon",
@@ -645,7 +1281,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Beak strike",
+    "title": "Griffon",
+    "pose": "Beak strike",
+    "frames": [
+      [
+        "bosses/griffon/idle",
+        "bosses/griffon/attack",
+        "bosses/griffon/step_a",
+        "bosses/griffon/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "hippogriff",
@@ -657,7 +1305,19 @@
       16,
       31
     ],
-    "attack": "flap"
+    "attack": "Talon dive",
+    "title": "Hippogriff",
+    "pose": "Talon dive",
+    "frames": [
+      [
+        "bosses/hippogriff/idle",
+        "bosses/hippogriff/attack",
+        "bosses/hippogriff/step_a",
+        "bosses/hippogriff/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "manticore",
@@ -669,7 +1329,19 @@
       16,
       31
     ],
-    "attack": "sting"
+    "attack": "Bite",
+    "title": "Manticore",
+    "pose": "Bite",
+    "frames": [
+      [
+        "bosses/manticore/idle",
+        "bosses/manticore/attack",
+        "bosses/manticore/step_a",
+        "bosses/manticore/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Wingbeat"
   },
   {
     "id": "minotaur",
@@ -681,7 +1353,19 @@
       16,
       31
     ],
-    "attack": "gore"
+    "attack": "Horn charge",
+    "title": "Minotaur",
+    "pose": "Horn charge",
+    "frames": [
+      [
+        "bosses/minotaur/idle",
+        "bosses/minotaur/attack",
+        "bosses/minotaur/step_a",
+        "bosses/minotaur/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "troll",
@@ -693,7 +1377,19 @@
       16,
       31
     ],
-    "attack": "smash"
+    "attack": "Claw swipe",
+    "title": "Troll",
+    "pose": "Claw swipe",
+    "frames": [
+      [
+        "bosses/troll/idle",
+        "bosses/troll/attack",
+        "bosses/troll/step_a",
+        "bosses/troll/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "cyclops",
@@ -705,7 +1401,19 @@
       16,
       31
     ],
-    "attack": "punch"
+    "attack": "Hammer fist",
+    "title": "Cyclops",
+    "pose": "Hammer fist",
+    "frames": [
+      [
+        "bosses/cyclops/idle",
+        "bosses/cyclops/attack",
+        "bosses/cyclops/step_a",
+        "bosses/cyclops/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "stone_golem",
@@ -717,7 +1425,19 @@
       16,
       31
     ],
-    "attack": "smash"
+    "attack": "Stone fist",
+    "title": "Stone Golem",
+    "pose": "Stone fist",
+    "frames": [
+      [
+        "bosses/stone_golem/idle",
+        "bosses/stone_golem/attack",
+        "bosses/stone_golem/step_a",
+        "bosses/stone_golem/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "fire_elemental",
@@ -729,7 +1449,19 @@
       16,
       31
     ],
-    "attack": "flare"
+    "attack": "Flame burst",
+    "title": "Fire Elemental",
+    "pose": "Flame burst",
+    "frames": [
+      [
+        "bosses/fire_elemental/idle",
+        "bosses/fire_elemental/attack",
+        "bosses/fire_elemental/step_a",
+        "bosses/fire_elemental/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "water_elemental",
@@ -741,7 +1473,19 @@
       16,
       31
     ],
-    "attack": "surge"
+    "attack": "Wave crash",
+    "title": "Water Elemental",
+    "pose": "Wave crash",
+    "frames": [
+      [
+        "bosses/water_elemental/idle",
+        "bosses/water_elemental/attack",
+        "bosses/water_elemental/step_a",
+        "bosses/water_elemental/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
   },
   {
     "id": "earth_elemental",
@@ -753,7 +1497,19 @@
       16,
       31
     ],
-    "attack": "smash"
+    "attack": "Rock slam",
+    "title": "Earth Elemental",
+    "pose": "Rock slam",
+    "frames": [
+      [
+        "bosses/earth_elemental/idle",
+        "bosses/earth_elemental/attack",
+        "bosses/earth_elemental/step_a",
+        "bosses/earth_elemental/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Stride"
   },
   {
     "id": "air_elemental",
@@ -765,7 +1521,275 @@
       16,
       31
     ],
-    "attack": "gust"
+    "attack": "Whirlwind",
+    "title": "Air Elemental",
+    "pose": "Whirlwind",
+    "frames": [
+      [
+        "bosses/air_elemental/idle",
+        "bosses/air_elemental/attack",
+        "bosses/air_elemental/step_a",
+        "bosses/air_elemental/step_b"
+      ]
+    ],
+    "directions": "South only",
+    "gait": "Hover"
+  },
+  {
+    "id": "rig_bandit",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/bandit",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Bandit",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/bandit/south/0_ready",
+        "rig/bandit/south/1_hand"
+      ],
+      [
+        "rig/bandit/west/0_ready",
+        "rig/bandit/west/1_hand"
+      ],
+      [
+        "rig/bandit/north/0_ready",
+        "rig/bandit/north/1_hand"
+      ],
+      [
+        "rig/bandit/east/0_ready",
+        "rig/bandit/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_goblin",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/goblin",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Goblin",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/goblin/south/0_ready",
+        "rig/goblin/south/1_hand"
+      ],
+      [
+        "rig/goblin/west/0_ready",
+        "rig/goblin/west/1_hand"
+      ],
+      [
+        "rig/goblin/north/0_ready",
+        "rig/goblin/north/1_hand"
+      ],
+      [
+        "rig/goblin/east/0_ready",
+        "rig/goblin/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_orc",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/orc",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Orc",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/orc/south/0_ready",
+        "rig/orc/south/1_hand"
+      ],
+      [
+        "rig/orc/west/0_ready",
+        "rig/orc/west/1_hand"
+      ],
+      [
+        "rig/orc/north/0_ready",
+        "rig/orc/north/1_hand"
+      ],
+      [
+        "rig/orc/east/0_ready",
+        "rig/orc/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_skeleton",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/skeleton",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Skeleton",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/skeleton/south/0_ready",
+        "rig/skeleton/south/1_hand"
+      ],
+      [
+        "rig/skeleton/west/0_ready",
+        "rig/skeleton/west/1_hand"
+      ],
+      [
+        "rig/skeleton/north/0_ready",
+        "rig/skeleton/north/1_hand"
+      ],
+      [
+        "rig/skeleton/east/0_ready",
+        "rig/skeleton/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_cultist",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/cultist",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Cultist",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/cultist/south/0_ready",
+        "rig/cultist/south/1_hand"
+      ],
+      [
+        "rig/cultist/west/0_ready",
+        "rig/cultist/west/1_hand"
+      ],
+      [
+        "rig/cultist/north/0_ready",
+        "rig/cultist/north/1_hand"
+      ],
+      [
+        "rig/cultist/east/0_ready",
+        "rig/cultist/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_hobgoblin",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/hobgoblin",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Hobgoblin",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/hobgoblin/south/0_ready",
+        "rig/hobgoblin/south/1_hand"
+      ],
+      [
+        "rig/hobgoblin/west/0_ready",
+        "rig/hobgoblin/west/1_hand"
+      ],
+      [
+        "rig/hobgoblin/north/0_ready",
+        "rig/hobgoblin/north/1_hand"
+      ],
+      [
+        "rig/hobgoblin/east/0_ready",
+        "rig/hobgoblin/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_frost_orc",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/frost_orc",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Frost Orc",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/frost_orc/south/0_ready",
+        "rig/frost_orc/south/1_hand"
+      ],
+      [
+        "rig/frost_orc/west/0_ready",
+        "rig/frost_orc/west/1_hand"
+      ],
+      [
+        "rig/frost_orc/north/0_ready",
+        "rig/frost_orc/north/1_hand"
+      ],
+      [
+        "rig/frost_orc/east/0_ready",
+        "rig/frost_orc/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
+  },
+  {
+    "id": "rig_revenant",
+    "group": "humanoids",
+    "size": 32,
+    "path": "rig/revenant",
+    "attack": "hand",
+    "anchor": [
+      16,
+      31
+    ],
+    "title": "Revenant",
+    "pose": "Hand strike",
+    "frames": [
+      [
+        "rig/revenant/south/0_ready",
+        "rig/revenant/south/1_hand"
+      ],
+      [
+        "rig/revenant/west/0_ready",
+        "rig/revenant/west/1_hand"
+      ],
+      [
+        "rig/revenant/north/0_ready",
+        "rig/revenant/north/1_hand"
+      ],
+      [
+        "rig/revenant/east/0_ready",
+        "rig/revenant/east/1_hand"
+      ]
+    ],
+    "directions": "Four directions"
   },
   {
     "id": "healing_potion",
@@ -777,7 +1801,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Healing Potion",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/healing_potion"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "antitoxin",
@@ -789,7 +1820,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Antitoxin",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/antitoxin"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "holy_water",
@@ -801,7 +1839,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Holy Water",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/holy_water"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "alchemist_fire",
@@ -813,7 +1858,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Alchemist Fire",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/alchemist_fire"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "spell_scroll",
@@ -825,7 +1877,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Spell Scroll",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/spell_scroll"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "spellbook",
@@ -837,7 +1896,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Spellbook",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/spellbook"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "torch",
@@ -849,7 +1915,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Torch",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/torch"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "lantern",
@@ -861,7 +1934,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Lantern",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/lantern"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "rope_coil",
@@ -873,7 +1953,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Rope Coil",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/rope_coil"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "lock_picks",
@@ -885,7 +1972,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Lock Picks",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/lock_picks"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "golden_key",
@@ -897,7 +1991,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Golden Key",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/golden_key"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "coin_pouch",
@@ -909,7 +2010,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Coin Pouch",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/coin_pouch"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "longsword",
@@ -921,7 +2029,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Longsword",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/longsword"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "dagger",
@@ -933,7 +2048,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Dagger",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/dagger"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "battleaxe",
@@ -945,7 +2067,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Battleaxe",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/battleaxe"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "mace",
@@ -957,7 +2086,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Mace",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/mace"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "longbow",
@@ -969,7 +2105,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Longbow",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/longbow"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "quiver",
@@ -981,7 +2124,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Quiver",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/quiver"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "magic_staff",
@@ -993,7 +2143,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Magic Staff",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/magic_staff"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "wand",
@@ -1005,7 +2162,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Wand",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/wand"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "wood_shield",
@@ -1017,7 +2181,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Wood Shield",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/wood_shield"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "steel_helmet",
@@ -1029,7 +2200,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Steel Helmet",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/steel_helmet"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "chain_mail",
@@ -1041,7 +2219,14 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Chain Mail",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/chain_mail"
+      ]
+    ],
+    "directions": "Inventory"
   },
   {
     "id": "leather_boots",
@@ -1053,6 +2238,13 @@
       12,
       12
     ],
-    "attack": null
+    "title": "Leather Boots",
+    "pose": "Inventory icon",
+    "frames": [
+      [
+        "items/leather_boots"
+      ]
+    ],
+    "directions": "Inventory"
   }
 ]

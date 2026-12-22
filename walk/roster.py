@@ -14,23 +14,23 @@ for avatar in ('Brendan', 'May'):
 info.write_text(src)
 
 skins = 'bandit goblin orc skeleton cultist hobgoblin frost_orc revenant'.split()
-fields = [('south',0),('south',1)]
+fields = [('south',0),('south',1),('south',7),('south',8)]
 import base64, zlib
 raw = zlib.decompress(base64.b64decode(Path('walk/roster.b64').read_bytes()))
-assert len(raw) == 64*1056+24*320
+assert len(raw) == 64*2080+24*320
 def words(data):
     return '{' + ','.join(map(str,unpack('<%dH' % (len(data)//2), data))) + '}'
 tiles, palettes = [], []
 for n in range(64):
-    block = raw[n*1056:(n+1)*1056]
-    tiles.append('{' + words(block[:512]) + ',' + words(block[512:1024]) + '}')
-    palettes.append(words(block[1024:]))
+    block = raw[n*2080:(n+1)*2080]
+    tiles.append('{' + words(block[:512]) + ',' + words(block[512:1024]) + ',' + words(block[1024:1536]) + ',' + words(block[1536:2048]) + '}')
+    palettes.append(words(block[2048:]))
 for skin in skins:
     frames = [next((Path('walk')/skin/d).glob(f'{i}_*.4bpp')) for d,i in fields]
     assert all(f.stat().st_size == 512 for f in frames)
     tiles.append('{' + ','.join(words(f.read_bytes()) for f in frames) + '}')
     palettes.append(words(frames[0].with_suffix('.gbapal').read_bytes()))
-data = 'static const u16 sWalkTiles[72][2][256] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
+data = 'static const u16 sWalkTiles[72][4][256] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
 data += 'static const u16 sWalkPals[72][16] ALIGNED(4) = {' + ','.join(palettes) + '};\n'
 # The existing NPC uses a 16x32 OBJ. Retain only the central two tiles per row.
 gob = next(Path("walk/goblin/north").glob("0_*.4bpp")).read_bytes()
@@ -53,7 +53,10 @@ static void WalkPreview(void)
     sprite = &gSprites[gPlayerAvatar.spriteId];
     if (!sprite->anims || !player->active || !sprite->inUse || !player->isPlayer)
         return;
-    index = 0;
+    index = sprite->anims[sprite->animNum][sprite->animCmdIndex].frame.imageValue;
+    index = index == 3 ? 2 : index == 4 ? 3 : 0;
+    if (index == 2) gSwingWitness |= 16;
+    if (index == 3) gSwingWitness |= 32;
     if (gSwingClock)
     {
         index = 1;
@@ -141,3 +144,10 @@ gate = """        if (sFighterGoblin && gSwingClock)
 assert code.count('        HandleTactical(newKeys);') == 1
 code = code.replace('        HandleTactical(newKeys);', gate)
 actor.write_text(code)
+
+# Walk two open tiles south before starting the original encounter.
+ng = root / 'new_game.c'
+s = ng.read_text()
+warp = 'MAP_NUM(MAP_OLDALE_TOWN), WARP_ID_NONE, 10, 12);'
+assert s.count(warp) == 1
+ng.write_text(s.replace(warp,warp.replace('10, 12','10, 10')))

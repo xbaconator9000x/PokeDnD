@@ -29,7 +29,7 @@ jobs:
           python3 integration/emerald/apply.py upstream --field-replay
           python3 walk/roster.py
           make -C upstream -j4 all > compile.log || { tail -40 compile.log; exit 1; }
-      - name: Select Attack and capture all 72 creature poses
+      - name: Capture the south approach and Attack for every skin
         run: |
           mkdir evidence
           arm-none-eabi-nm upstream/pokeemerald.elf > symbols
@@ -37,7 +37,7 @@ jobs:
           for f in *.rgb; do
             ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=480:320:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
           done
-          awk -F, '$3==1 && $5==1 && $6==($1~/impact/ && $4==1){m[$1]=1} END{print length(m),"completed roster attacks";exit length(m)!=144}' evidence/attacks.csv
+          awk -F, '$7==3 && $8==10 && $9==12 && $3==1 && $5==1 && $6==($1~/impact/ && $4==1){m[$1]=1} END{print length(m),"completed roster attacks";exit length(m)!=144}' evidence/attacks.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
