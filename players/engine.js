@@ -1,3 +1,4 @@
+const adult=["......5555....../....55666655..../...5666666665.../..566667766665../..5c94444446cb../..b5b44444455b../.f453444444354f./.f353414414353f./..f2231331322f../..ff22333322ff../..88ff2222ff88../..898effffe898../.8899ee99ee9988./.f389eaaaee983f./.f2899aeee9982f./..f8999ee9998f../...89deeeed98.../...1ccd11dcc1.../...1566116651.../....111..111..../................","......5555....../....5b6666b5..../...5666666665.../..567666666765../..566766667665../..b6666666c66b../.f556666666655f./.f555666666555f./..155565555551../..115555555511../..881155551188../..898111111898../.18989999998988./.f3899aaaa9983f./.f289999999982f./..f8c999e99c8f../...b99d9de998.../...1cccb1ccc1.../...1165115611.../....111..111..../................","......55555...../....55666665..../...5c66666665.../..556666666655../..545446666965../..f44445566655../..f44442556555../..f44132555555../..f33132532551../...f2222232f1.../....ff2222511.../.....ff22118..../....8f2e9918..../....89e33888..../....8bf33f88..../....88f22f98..../.....88ffc8b..../.....819cc1...../.....156651...../......1111....../................","................/......5555....../....55666655..../...5666666665.../..566667746665../..bc94444446cb../.5153444444351../.f453444444354f./.f353414414353f./..f2231331322f../..ff22333322ff../..f8ff2222ff88../.f288effffe988../.f289ee99ee9f8../..f89aaaaae98f../...8999ee99f3f../...b899ee99f2f../...18d9eee11f.../....1c61111...../....11651......./.....111........","................/......5555....../....55666655..../...5666666665.../..566667746665../..bc94444446cb../.5153444444351../.f453444444354f./.f353414414353f./..f2231331322f../..ff22333322ff../..88ff2222ff8f../..8889ffffe982f./..819ee99ee982f./..f89aaaaae98f../..f3f99ee9998.../..f2f99ee998b.../...f18eeeed81.../.....11116c1..../.......15611..../........111.....","................/......5555....../....55656655..../...5666666665.../..567666666765../..b66766667665../..b6666666c66b../.f556666666655f./.f555666666555f./..155565565551../..115555555511../..f81155551188../.f288911111981../.f288999999888../..f899aaa9998f../...89999999f3f../...b899ee9ff2f../...b8988888ff.../....1c61111...../....11551......./.....111........","................/......5555....../....55666655..../...5666666665.../..567666666765../..b66766667665../..b6666666c66b../.f556666666655f./.f555666666555f./..155565565551../..115555555511../..88115555118f../..189911119882f./..888999999882f./..f8999aaa998f../..f3f99999998.../..f2ff99e998b.../...f188888981.../.....11116c1..../.......15511..../........111.....","................/......55555...../....55666665..../...5566666665.../..55666669665b../..544446666965../..f44445566655../..f44442555555../..f44132555555../..f33132532551../...f2222232f1.../....ff222251..../.....ff22118..../....89e99918..../....89f33898..../....8f33f998..../...58f22f9f81.../..1118ff988f5.../...151111c1551../....115.b1551.../..........11....","................/......55555...../....55666665..../...5566666665.../..55666669665b../..544446666965../..f44445566655../..f44442555555../..f44132555555../..f33132532551../...f2222232f1.../....ff222251..../.....ff22118..../....89ee9918..../....8a833f98..../....8fff33f8..../...1f89f22f81.../..155b89ff8f11../...555cb11511.../...15511..11..../....11.........."]
 const looks={'Giantkin':'bc926a 473128 12','Sahuagin':'488e78 e59636',"Floral Dragonborn":"8ea665 f9a8b2 0 2","Earthen":"898da7 daa448","Baugsmidr Dwarf":"ad785b 583329","Fjord Dwarf":"ebb79b d6d7d4","Hill Dwarf":"c98a5d 724025","Mountain Dwarf":"e2aa8b 573932","Lorwyn-Shadowmoor Elf":"be945f 533129 3 1","Haranir":"8269a1 282333 6 2","Alfar (Hidden Elf)":"dfb896 ddc7ad 7","Ice Elf":"b2d2df f3faff 8","Pallid Elf":"e8dce0 d5cada 2","Kor":"c2babd e6e4df 6","Troll":"579ea9 ca4038 10","Jhorgun'taal (Half-orc)":"ab9b76 513c32 1","Trollkin":"7ba3a0 982d2d 6","Bogborn":"759166 433931 9","Ogresh":"ce9c72 432f2e 13","Draenei":"768ec3 373550","Tiefling (Frontiers of Eberron)":"bf6955 212031","Ashborn":"af4438 d88432","Stoneborn":"828197 47495c","Worgen":"605565 232032","Beastkin":"b69673 67382b","Werekin":"706060 ae8665","Gnoll":"b17f40 553126 1","Worg":"433f45 1c2024","Curseborn":"736578 353143","Wulven":"877f79 e0d0bb","Canisar":"be905d 7b5531","Khenra":"47414d c68c4a 2","Dhakaani Ghaal’dar (Hobgoblin)":"b35033 31272a 7","Dhakaani Golin’dar (Goblin)":"8b9f63 3c3226 1","Dhakaani Guul’dar (Bugbear)":"b98662 664632","Shadow Goblin":"656170 211c32","Gobboc":"719650 834524 3","Golynn":"a5b86f bf6627 5","Hobbit":"e5be96 684832 5","Forest Gnome":"d69977 79552c 7 2","Rock Gnome":"ca956a 654738 9","Stout Halfling":"c6906e 4f3430 5","Ghostwise Halfling":"ad795d 2c2424 6","Lotusden Halfling":"bd835a 77412b 2 2","Mechagnome":"c5a373 767c84","Geppettin":"bd8857 a04a29","Manikin":"b9b5ae 682e33","Wechselkind":"cf9559 658457","Relicborn":"ddd4bb 393243","Threadborn":"b59676 ab493e","Harpy":"a57564 713d2a","Gallus":"d3a572 c94a2f","Luma":"b3bdbb edbe62","Raptor":"976544 c68747","Feathren":"6db5a1 fac364","Azureborn":"517dc6 b0ebff","Jeholrak":"9c6f4a dd952d","Pluvenn":"b06740 e2bc4e","Aven":"d6cbb8 995b2a","Quickstep":"b9a6a7 a8706d","Jerbeen":"9e836f cc987e","Corvum":"383649 6b6193","Tauren":"965938 dcd2c0","Silkborn":"51465c 9e544f","Strig":"a5a8a3 5c6269","Kalamer Landwalker (Merfolk)":"71aba6 397569 3","Laneshi":"8eafbf 194465 8","Siren":"6ca7b5 396b75 2","Merfolk":"5991ac 78c7b8 8","Nakudama":"b6a15d 493622","Lotol":"d4a0b8 d95172 1","Yuan-ti Pureblood":"a4a375 79452e","Medusa":"99aa7a 4a784f 1","Ankylier":"ad8358 77573e 1","Limukin":"a49b66 563629","The Children of Seth":"cdab77 a24a32","The Manyhorn":"a56944 ffe7ad 1 1","Naga":"7daa5c 385035","Snowborn":"dce7ea 8bacca","Etherean":"b4a8e3 f8e8cc","Forsaken":"a3a28b 433930 1","Scourgeborne":"a29e96 542d2a 8","Darakhul":"b3afa4 36323c 13","Shade":"62596a 272637 8","The Disembodied":"9991ba 524969 7","Graveborn":"9a9a83 5c543a 13","Arisen":"ae9f9c 847777 9","Disembodied":"938aaf d6cde3 6","Geleton":"ded6bd 373240 13","Hollow One":"bcaca3 4c4142 6","Vampire":"ded1c2 1e1923 2","Mapach":"aba59a 443630","Rakin":"827a6f 292832","Ratatosk":"c4784d b76a31","Vulpin":"cc6238 382a33","Plagueborn":"87726e 4c3e3d","Kitsune":"eee6d3 b2452d","Mycelian":"f1e1b9 c25436 5","Gnarlborn":"a58350 395a30 12","Harvestborn":"c6ad68 e2a438 9","Hederan":"93bf73 326b42 6","Aasimar (Exploring Eberron)":"be8d60 f8da90 6","Ruinbound":"987361 643430 10","Satarre":"9b8467 593c33 9","Umbral Human":"a38080 2c2232 1","Dara":"d1a07f 554631 7","Accursed":"d3a491 412837 9","Dreamer":"c59387 a58bc6 8","Grudgel":"ae7d64 543526 12","Barding":"c99a6a 734a2e 11","Man of Bree":"e4b48f 9a5736 12","Ranger of the North":"bc8c6f 372925 2","Custom Lineage":"d9ab88 5d3827 1","Deepborn":"457797 a5a7cb","Erina":"b09979 745832 1","Hedge":"aa855b 4d3c31 1","Cyclopian":"9d755b 583d35","Tarandus":"b7a898 493328","Ombrask":"ac95ca f8d8f4","Oozekin":"71d384 378c71"}
 const outfits=['Artificer','Barbarian','Bard','Cleric','Druid','Fighter','Monk','Paladin','Ranger','Rogue','Sorcerer','Warlock','Wizard','Blood Hunter','Commoner','Traveller']
 const dyes='945832 a76034 984ca7 879ab2 49885a 78869b e68536 adb6ca 446649 513a32 b7314d 653981 3757a4 59323d b8956e 385777'.split(' ')
@@ -21,7 +22,7 @@ return {id,s,h,g,human,tail,small:/halfling|gnome|kender|goblin|kobold|grung|kit
 const styles=['Natural','Crop','Loose','High ponytail','Bob','Curls','Braids','Topknot','Waves','Side fringe','Mohawk','Low ponytail','Beard','Shaved']
 const specials={scale:['Natural','Crown spikes','Brow band','Crest band'],bird:['Natural','Raised crest','Brow band'],metal:['Natural','Antennae','Brow band'],gel:['Natural','Droplets','Brow band'],fur:['Natural','Spiked tuft','Brow band'],bug:['Natural','Long feelers','Brow band']}
 const rgb=h=>h.match(/../g).map(x=>parseInt(x,16)),tone=(c,f,b=0)=>rgb(c).map(v=>Math.max(0,Math.min(31,Math.round((v*f+b)*31/255))))
-function palette(o){let [s,h,c,t]=[o.skin,o.hair,o.cloth,o.trim];return [[0,0,0],[3,3,5],tone(s,.58),tone(s,1),tone(s,.8,54),tone(h,.54),tone(h,1),tone(h,.86,53),tone(c,.47),tone(c,1),tone(c,.8,57),tone(t,.55),tone(t,1),tone(t,.82,57),[31,30,27],[7,7,10]]}
+function palette(o){let [s,h,c,t]=[o.skin,o.hair,o.cloth,o.trim];return [[0,0,0],[3,3,5],tone(s,.76),tone(s,1),tone(s,.82,57),tone(h,.43),tone(h,1),tone(h,.86,53),tone(c,.39),tone(c,1),tone(c,.8,57),tone(t,.55),tone(t,1),tone(t,.82,57),[31,30,27],[7,7,10]]}
 function preset(name='Dragonborn',body=0,job=7){
 let p=profile(name);let style={'High Elf':3,'Wood Elf':6,'Half-Elf':9,'Kalashtar':7,'Shadar-kai':4,'Githzerai':13,'Githyanki':10,'Halfling':5,'Kender':7,'Lightfoot Halfling':2,'Reborn':6,'Changeling':13,'Dhampir':8,'Hobgoblin':10,'Goliath':13,'Firbolg':12,'Centaur':11,'Aasimar':2,'Hexblood':8,'Air Genasi':5,'Water Genasi':8,'Fire Genasi':10,'Earth Genasi':6,'Eladrin':11,'Khoravar':3,'Vedalken':13,'Human':0}[name]||0
 return{name,body,job,skin:p.s,hair:p.h,cloth:dyes[job],trim:trim[job],detail:Number(looks[name]?.split(" ")[2]||style),tail:p.tail,wings:p.wings,variant:Number(looks[name]?.split(" ")[3]||0)}}
@@ -102,7 +103,7 @@ return A}
 
 function field(o,dir,frame){
 const p=profile(o.name),g=p.g,side=dir=='west'||dir=='east',back=dir=='north',step=frame==1?1:frame==2?-1:0,atk=frame==3,J=o.job,F=o.body,small=p.small
-let a=Array(1024).fill(0),y=22+(small?2:0)-(step?1:0),x=16-(atk&&side?1:0)
+let a=Array(1024).fill(0),y=22+(small?2:0)+(step?1:0),x=16-(atk&&side?1:0)
 const px=(x,y,c)=>{if(x>=0&&x<32&&y>=0&&y<32)a[y*32+x]=c}
 function stamp(X,Y,s,map={}){
 s.split('/').forEach((row,j)=>[...row].forEach((v,i)=>{if(v!='.')px(X+i,Y+j,map[v]??parseInt(v,16))}))}
@@ -122,55 +123,55 @@ if(o.tail&&p.tail&&!back)tail()
 if(o.wings&&p.wings)for(let s of [-1,1]){
 for(let i=5;i<=11;i++)for(let j=0;j<=11-i;j++)px(16+s*i,y+1+j-(step==1?1:0),j==0||j==11-i?1:j==1?7:6)}
 if(/Centaur|Bariaur/.test(o.name)&&side)stamp(18,y+2,'..11111./11344331/13333332/12222221/12.11.21/11....11')
-let boot=small?'.11./1ff1/1111':'.11./1881/1ff1/.111'
-for(let s of [-1,1]){
-let dx=side?(step?s*3:s):s*2,up=step==s?1:0
-stamp(14+dx,31-(small?3:4)-up,boot,{f:s<0?8:15})
-if(!side&&!small&&s>0){px(19,30-up,0);px(16,30-up,1)};if(side&&s==step)stamp(12+dx,28,'11/1f/11')}
-let h=side?'..11111./.189a981/18999981/18999881/1bcccbb1/.188881./..1111..':F?'..111111../.18aaaa81./.18999981./..899998../..bcccb1../.18888881./..111111..':'..111111../.189aa981./189aaaa981/1899999981/.1bcccb81./.18888881./..111111..'
-let X=side?12:11
-stamp(X,y,h)
-if(robe)stamp(X,y+4,side?'1899981/1899981/18ccc81/.11111.':'.18999981./189aaaa981/18cccccc81/.11111111.')
-if(cape&&back)stamp(11,y,'.1bbbbbb1./1bcddddcb1/1bccccccb1/1bcccbccb1/1bcccbccb1/1bccbbccb1/.1bbbbbb1./..111111..')
-else if(cape&&side)stamp(18,y,'1b1/bc1/cc1/bcc1/bcc1/bbc1/.111')
-if(!back){
-let mark=['bc...b./.bc..d./..bc.b./cb.bccc/bd..bcb','233332/344443/233332/.bcbc.','bc..cb/.bdcb./..c...','aaddaa/99dd99/aaddaa','cdc.cd/.cdc../..c...','a999aa/899998/.8888.','bb...c/.bc.c./..cc..','aaddaa/9cddc9/99cc99','bc..../.bc.../..bc..','8b...8/.8b.8./..8b..','b....b/.c..c./..dd..','88..88/.b..b./..cc..','c....c/.c..c./..dd..','b....8/.b..8./..cb..','..bb../..c...','bc..../.bc.../..bc..'][J]
-if(!side)stamp(13,y+1,mark)
-else if(J==0)stamp(12,y+3,'bcb/bdb/bbb')
-if(!side)px(15,y+4,13)}
-if(g=='shell'&&back)stamp(11,y,'.1111111./165777561/157666751/165555561/156666651/.1555551./..11111..')
-for(let s of side?[1]:[-1,1]){
-let u=side?15+(atk?-3:step):s<0?9+F:19-F,v=y+1+(side?0:s*step)-(atk&&s==1?1:0)
-let arm=plate?'..18/.1aa/1a98/1881/.ff.':'..18/.1a9/2398/2432/.22.'
-if(!side&&s>0)arm=arm.split('/').map(t=>[...t].reverse().join('')).join('/')
-if(side&&atk)stamp(14,y+2,'8998/8881')
-stamp(u,v,arm)}
-if(!side&&!back&&atk)stamp(19,y,'188./1a91/2332/222.');if(back&&o.tail&&p.tail)tail()
+let idx=(side?2:back?1:0),j=step?3+2*idx+(step==-1?1:0):idx
+let rows=adult[j].split('/').slice(10+(step?1:0))
+let garment=rows.map(row=>row.replaceAll('e',plate?'a':'9'))
+if(small)garment.splice(5,2)
+stamp(8,y-1,garment.join('/'))
+let belt=y+4
+if(!side){
+ if(cape&&back)stamp(11,y,'1bcccccbb1/bcddddcccb/bcdcccbccb/bccbcccbcb/bccbcccbcb/bccccccccb/.bbbbbbbb.')
+ else{
+ let motif=['bc....bc/.bc..bd./..bc..b./.bbcccbb/.dcb.bdc','22333322/.344443./.b333b./..bcb...','cb....bc/.cdcbdc./..bccb../...d....','aaaddaaa/99bddb99/aaddddaa/99bddb99/..bddb..','cdb..bdc/.cdcbdc./..bdcb../...c....','aa9999aa/.8aaaa8./.988889./..9999..','bb....cc/.bc..cc./..bccc../...cb...','aaaddaab/9abddba9/9accdca9/89bccb98/.8bbbb8.','cb....../.cb...../..cb..../...cb...','8b....88/.8b..88./..8bb8../...b8...','b......b/.c....c./..cddc../...cc...','88....88/.bb..bb./..cccb../...dc...','bc....cb/.c....c./..bddb../...cc...','b......8/.b....8./..bc88../...b8...','...bb.../...c....','bc....../.bc...../..bc..../...bc...'][J]
+ if(!back)stamp(12,y+1,motif)
+ if(!small)stamp(13,belt+1,robe?'9ac9ca':'bbddbb')
+ if(robe&&!small)stamp(12,belt+2,'89aaa998')
+ if(J==0&&!back)stamp(12,belt,'bcb..bbd/bdb..bcb')
+ }
+ if(atk)stamp(back?9:19,y,'..88/.8aa/f339/f23f/.ff.')
+}else{
+ if(cape)stamp(18,y,'bb./bc1/bc1/bcc/bbc/.b1')
+ if(J==0)stamp(12,y+3,'bcb/bdb/bbb')
+ if(plate)stamp(15,y+1,'8aa/9a9/898')
+ if(robe&&!small)stamp(13,belt+1,'89cc98/899998')
+ if(atk)stamp(9,y+2,'.ff888/f339aa/f22888/.ff...')
+}
+if(F&&!side&&!back){px(12,y+3,8);px(19,y+3,8);px(15,y+1,13)};if(g=='shell'&&back)stamp(11,y,'.1111111./165777561/157666751/165555561/156666651/.1555551./..11111..')
+if(back&&o.tail&&p.tail)tail()
 let top=y-11+(atk?(back?-1:side?0:1):0)+(small?1:0)
 let person=p.human,dragon=g=='scale',D=o.detail
 if(person){
 let skin=side?'....111111.../..1156666511./.15677766651./.567666666551/1566655556651/1565243325651/1553444432651/.124414443251/.234414443251/2344433343251/.23333333251./..22222221...':'....111111..../..1156666511../.156777766651./.567666666665./15666555556651/15523444432551/15244444444251/23241144114232/24341144114342/.233444444332./..2233333322../....222222....'
 if(back)skin='....111111..../..1156666511../.156777766651./.567766666665./15666666666651/15666666666651/15666666666651/25665666656652/23566555566532/.225556655522./...11555511.../.....2222.....'
 let left=x-7
-stamp(left,top,skin)
-if(!back&&!side){stamp(x-4,top+7,'11444411/1e4444e1')}
+let face=adult[idx].split('/').slice(0,11).map(t=>t.replace(/[bc9]/g,'5')).join('/')
+stamp(x-8,top,face)
+
 let style=D||({1:F?3:1,3:2,4:12,34:13,38:5}[p.id]|| (F?2:1))
 if(style==13){
 stamp(left,top,side?'....222222.../..2234444322./.23444444432./.344444444332/2344444444332/2344444444332/2333333333332':'....222222..../..2234444322../.234444444432./.344444444443./23444444444432/23444444444432/23333333333332')
 if(back)stamp(left,top+7,'23333333333332/23333333333332/.223333333322./...22222222...')}
-else if(!back)stamp(left+1,top+4,side?'55665666655/55125566665/1...1255566':'566656666665/551652655655/1..1..1..1.1')
+else if(!back)stamp(left+1,top+3,side?'55665666655/55..5566665/.....555566':'566677666665/55165.655655/1..5..5..1.1')
 if([2,4,6,8,11].includes(style))for(let s of side?[1]:[-1,1])stamp(s==1?x+4:x-7,top+6,style==4?'565/565/651/51.':style==6?'561/151/561/151/561/151/561/11.':'561/561/565/655/565/551/51.')
 if(style==5||style==8)stamp(left,top-1,'..111.11111.../.16771777761../1676766767761./15666566566551/15666555666551')
 if([3,7,11].includes(style))stamp(x+(back?-2:4),top+(style==11?4:-2),'.111./16761/17665/15665/.1551/..51.')
 if(style==9)stamp(left+2,top+3,'666777665/.6666655./..66551../..551....')
 if(style==10)stamp(x-2,top-2,'..11./.1761/17661/15661/.1551')
 if((g=='beard'||style==12)&&!back&&style!=13)stamp(x-(side?7:5),top+9,side?'55..51/675551/56651./1551..':'55......55/5655555565/.56677665./..556655../....55....')
-if(!back){
-if(!side)stamp(x-4,top+7,'11444411/1e4444e1')
-else stamp(x-4,top+7,'11/e1')}
+if(!back){if(!side)stamp(x-4,top+7,'44144144/33133133');else stamp(x-3,top+7,'14/13')}
 if(g=='ear'||g=='gob'||g=='tusk'||g=='fin'){
-if(!side)stamp(x-9,top+6,'21./242/232/.22')
-stamp(x+5,top+6,'..12/.242/2332/222.')}
+if(!side)stamp(x-8,top+6,'21./242/232/.22')
+stamp(x+4,top+6,'..12/.242/2332/222.')}
 if(g=='tusk'&&!back)stamp(x-(side?6:4),top+9,side?'..e./.2e2':'.e....e./.ee..ee.')
 if(g=='horn'||g=='hoof')stamp(x-6,top-1,'11........11/171......171/1571....1751/.151....151.')
 if(g=='mark'&&!back)stamp(x+1,top+3,'2./.2/2.')
