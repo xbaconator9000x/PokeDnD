@@ -15,7 +15,7 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=4 update -qq
           sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev build-essential libmgba-dev ffmpeg
-          gcc -O2 walk/directions.c -lmgba -o record
+          gcc -O2 walk/contacts.c -lmgba -o record
       - name: Build the pinned Emerald field replay
         env:
           GAME_VERSION: EMERALD
@@ -26,20 +26,22 @@ jobs:
           git -C upstream fetch --depth=1 https://github.com/rh-hideout/pokeemerald-expansion.git 4da9230cf7c1f1d7b0d47b45783b202666fffece
           git -C upstream checkout --detach FETCH_HEAD
           python3 integration/emerald/apply.py upstream --field-replay
-          python3 walk/directions.py
+          python3 walk/contacts.py
           make -C upstream -j4 all > compile.log || { tail -40 compile.log; exit 1; }
       - name: Capture four directions for every skin
         run: |
           mkdir evidence
           arm-none-eabi-nm upstream/pokeemerald.elf > symbols
-          ./record "$(find upstream -maxdepth 1 -name '*.gba' -print -quit)" "$(awk '$3=="gWalkSkin"{print $1}' symbols)" "$(awk '$3=="gWalkPos"{print $1}' symbols)" > emulator.log
-          for f in *.rgb; do
-            ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=240:160:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
+          for hour in 12 23; do
+            ./record "$(find upstream -maxdepth 1 -name '*.gba' -print -quit)" "$(awk '$3=="gWalkSkin"{print $1}' symbols)" "$(awk '$3=="gWalkPos"{print $1}' symbols)" "$(awk '$3=="gCaptureHour"{print $1}' symbols)" "$(awk '$3=="gContactTest"{print $1}' symbols)" "$hour" > emulator.log
           done
-          awk -F, 'NR>1 {if($1==s){if($3>x)m[s,"e"]=1;if($3<x)m[s,"w"]=1;if($4>y)m[s,"s"]=1;if($4<y)m[s,"n"]=1} s=$1;x=$3;y=$4} END{print length(m),"of 288 direction checks";exit length(m)!=288}' evidence/positions.csv
+          for f in *.rgb; do
+            ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'crop=160:128:40:8,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
+          done
+          awk -F, '$6>0 && $1!="skin"{m[$1,$2,$6%256]++} END{print length(m),"contacts";exit length(m)!=512}' evidence/contacts.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: oldale-directions
+          name: oldale-contacts
           path: evidence/
           retention-days: 7
