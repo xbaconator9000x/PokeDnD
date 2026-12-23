@@ -14,6 +14,9 @@ void PokeDnD_HudRedraw(const D20Battle *battle);
 void PokeDnD_HudMoveStage(D20Move move, const D20Unit *target);
 void PokeDnD_HudMessage(const u8 *message);
 void PokeDnD_HudAttack(const u8 *move, D20Attack attack);
+void PokeDnD_LogAttack(u16 round, int actor, int target, D20Move move, const D20Attack *attack);
+void PokeDnD_LogHeal(u16 round, const D20Ui *ui);
+bool8 PokeDnD_RollInput(u16 keys, const D20Battle *b, const D20Ui *ui);
 void PokeDnD_HudClose(void);
 void PokeDnD_HudAbandon(void);
 

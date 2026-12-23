@@ -34,6 +34,11 @@ typedef struct {
     bool legal, hit, crit;
     int natural, total, damage;
     int second_roll; /* 0 normally; the second d20 when Dodge imposed disadvantage */
+    /* Presentation evidence. Store faces before disadvantage and HP caps. */
+    uint8_t first_roll, damage_count, damage_sides, faces[4];
+    int8_t damage_mod;
+    int16_t threshold;
+    bool saving_throw;
 } D20Attack;
 typedef struct {
     D20Attack result;

@@ -972,6 +972,8 @@ static void EnemyPhase(void)
                 const D20Unit *a = &sBattle.units[sUnits.enemy], *b = &sBattle.units[target];
                 FaceTacticalActor(sRocketObjectId, b->x - a->x, b->y - a->y);
             }
+            if (sUsesBattleMenu)
+                PokeDnD_LogAttack(sBattle.round, sUnits.enemy, target, TACKLE, &result);
             PokeDnD_HudAttack(sFighterGoblin ? COMPOUND_STRING("GOBLIN STRIKE")
                                              : COMPOUND_STRING("ROCKET TACKLE"), result);
             if (sFighterGoblin)
@@ -1331,6 +1333,7 @@ static bool8 ResolveMoveFx(void)
     if (!d20_attack_resolve(&sBattle, &sTactical.pending))
         return FALSE;
     sTactical.attack = sTactical.pending.result;
+    PokeDnD_LogAttack(sBattle.round, sTactical.actor, sUnits.enemy, sMoveFxKind, &sTactical.attack);
     StartImpact(sUnits.enemy, sTactical.attack);
     if (sTactical.attack.hit)
         PokeDnD_HudMoveStage(sMoveFxKind, &sBattle.units[sUnits.enemy]);
@@ -1652,6 +1655,8 @@ static void HandleTactical(u16 keys)
             TacticalWitness(event);
             return;
         } else {
+            PokeDnD_LogAttack(sBattle.round, sTactical.actor, sUnits.enemy,
+                              directingFollower ? sTactical.selectedMove : TACKLE, &sTactical.attack);
             PokeDnD_HudAttack(!directingFollower ? COMPOUND_STRING("ATTACK") :
                 PokeDnD_HudMoveName(sTactical.selectedMove), sTactical.attack);
             StartImpact(sUnits.enemy, sTactical.attack);
@@ -1687,6 +1692,8 @@ static void HandleTactical(u16 keys)
     default:
         break;
     }
+    if (event == D20_UI_EVENT_POTION || event == D20_UI_EVENT_BONUS)
+        PokeDnD_LogHeal(sBattle.round, &sTactical);
     if (event == D20_UI_EVENT_ENDED_TURN) {
         gPokeDnDDiagnosticState = 3;
         gPokeDnDMilestones |= 4u;
@@ -1906,6 +1913,10 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
     TickTacticalStep(FALSE);
     /* A result remains on screen until a separate A/START/B press.
      * A KO caused by an input on this frame cannot auto-dismiss itself. */
+    if (sUsesBattleMenu && !sStepFrames && !sWalkLeft &&
+        (sResultShown || (sBattle.outcome == FIGHTING && d20_current(&sBattle) == sUnits.human)) &&
+        PokeDnD_RollInput(newKeys, &sBattle, &sTactical))
+        return TRUE;
     if (sResultShown) {
         if (newKeys & (A_BUTTON | B_BUTTON | START_BUTTON)) {
             const bool8 fighterGoblin = sFighterGoblin;

@@ -466,7 +466,9 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
             D20UiReason why = d20_ui_wind_status(ui, b);
             if (why != D20_UI_WHY_NONE) return reject(ui, why);
             D20Unit *u = &b->units[ui->actor];
-            int amount = d20_roll(b, 10) + 1, missing = u->max_hp - u->hp;
+            ui->healFaces[0] = d20_roll(b, 10);
+            ui->healFaces[1] = 0;
+            int amount = ui->healFaces[0] + 1, missing = u->max_hp - u->hp;
             ui->healed = amount < missing ? amount : missing;
             u->hp += ui->healed;
             u->bonus = 0;
@@ -478,8 +480,10 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
             D20UiReason why = d20_ui_potion_status(ui, b);
             if (why != D20_UI_WHY_NONE) return reject(ui, why);
             D20Unit *u = &b->units[ui->actor];
-            int amount = d20_roll(b, 4) + 2;
-            amount += d20_roll(b, 4); /* Advance RNG in an explicit, defined sequence. */
+            ui->healFaces[0] = d20_roll(b, 4);
+            ui->healFaces[1] = d20_roll(b, 4);
+            int amount = ui->healFaces[0] + 2;
+            amount += ui->healFaces[1]; /* Advance RNG in an explicit, defined sequence. */
             int missing = u->max_hp - u->hp;
             ui->healed = amount < missing ? amount : missing;
             u->hp += ui->healed;

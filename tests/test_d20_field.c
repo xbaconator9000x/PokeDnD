@@ -274,6 +274,38 @@ static void test_ui_victory_through_menu(void)
     CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
     CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
 }
+static void test_dice_evidence(void)
+{
+    D20Battle b, expected;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b, &e, &ui, 7);
+    b.units[e.enemy].hp = 1;
+    for (int seed = 1; seed < 10000; seed++) {
+        b.rng = seed;
+        expected = b;
+        if (d20_roll(&expected, 20) != 20) continue;
+        D20PendingAttack p = {0};
+        CHECK(d20_attack_begin(&b, e.human, e.enemy, THUNDERBOLT, &p));
+        CHECK(p.result.crit && p.result.first_roll == 20 && p.result.damage_count == 4);
+        CHECK(p.result.damage_sides == 8 && p.result.threshold == b.units[e.enemy].ac);
+        int raw = 0;
+        for (int i = 0; i < 4; i++) {
+            int face = d20_roll(&expected, 8);
+            CHECK(p.result.faces[i] == face);
+            raw += face;
+        }
+        CHECK(raw == p.result.damage && b.rng == expected.rng);
+        CHECK(d20_attack_resolve(&b, &p) && p.result.damage == 1);
+        CHECK(p.result.damage_count == 4 && b.rng == expected.rng);
+        break;
+    }
+    CHECK(b.outcome == ALLIES_WIN);
+    ui_setup(&b, &e, &ui, 7);
+    D20Attack save = d20_attack(&b, e.human, e.enemy, SLEEP_POWDER);
+    CHECK(save.legal && save.saving_throw && !save.damage_count);
+    CHECK(save.hit == (save.total < save.threshold));
+}
 static void test_active_dodge(void)
 {
     D20Battle b, before;
@@ -298,7 +330,7 @@ static void test_active_dodge(void)
     before = b;
     int first = d20_roll(&before, 20), second = d20_roll(&before, 20);
     D20Attack hit = d20_attack(&b, e.enemy, e.human, TACKLE);
-    CHECK(hit.legal && hit.second_roll == second && hit.natural == (first < second ? first : second));
+    CHECK(hit.legal && hit.first_roll == first && hit.second_roll == second && hit.natural == (first < second ? first : second));
     CHECK(d20_next(&b) && !h->dodging && h->action);
 #undef DKEY
 }
@@ -329,6 +361,7 @@ static void test_battle_menu_resources(void)
     CHECK(PRESS(B) == D20_UI_EVENT_CANCELLED && ui.page == D20_PAGE_BONUS);
     CHECK(same_state(&b, &before));
     CHECK(PRESS(A) == D20_UI_EVENT_CURSOR && PRESS(A) == D20_UI_EVENT_BONUS);
+    CHECK(ui.healFaces[0] == d20_roll(&before, 10) && !ui.healFaces[1]);
     CHECK(ui.healed >= 2 && ui.healed <= 3 && h->hp == before.units[e.human].hp + ui.healed);
     CHECK(h->bonus == 0 && h->action == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
     CHECK(PRESS(UP) == D20_UI_EVENT_CURSOR && PRESS(LEFT) == D20_UI_EVENT_CURSOR && ui.command == D20_CMD_INSPECT);
@@ -370,6 +403,7 @@ static void test_healing_potion(void)
     int expected = d20_roll(&rolls, 4) + 2;
     expected += d20_roll(&rolls, 4);
     CHECK(PRESS(A) == D20_UI_EVENT_POTION && ui.healed == expected);
+    CHECK(ui.healFaces[0] + ui.healFaces[1] + 2 == expected);
     CHECK(h->hp == before.units[e.human].hp + expected && h->healing_potions == 0);
     CHECK(h->action == 1 && h->bonus == 0 && h->reaction == 1 && h->movement == before.units[e.human].movement);
     CHECK(b.rng == rolls.rng && !ui.windUsed);
@@ -660,7 +694,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();test_active_dodge();test_battle_menu_resources();test_healing_potion();
+    test_ui_victory_through_menu();test_dice_evidence();test_active_dodge();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();

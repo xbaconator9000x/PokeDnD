@@ -283,3 +283,17 @@ lists, then field control after retreat or victory. The two-unit
 Fighter/Goblin fixture remains separate. This is not yet a party swap
 menu, a campaign stat conversion, or validation of warps, interiors,
 surfing or cold saves.
+
+### Dice log
+
+In a tactical encounter press **L** on your turn or at the victory or
+defeat screen. Left shows older rolls, right shows newer rolls and B or L
+returns to the same screen. The log captures up to eight events per
+encounter. Walking and move effects finish before the log can open.
+
+Initiative uses the initiative total and the starting DEX modifier.
+Attack cards show the kept d20, signed modifier, total and AC. Low shows
+both physical rolls when Dodge imposes disadvantage. A CON save compares
+against DC. Damage dice include critical dice, with the actual HP change
+shown separately after the HP cap. Healing shows the dice and modifier
+before the HP cap. The log never rolls dice and is cleared on battle entry.

@@ -84,7 +84,7 @@ typedef struct {
     uint8_t selectedMove, commandUsesBonus;
     uint8_t followerMoveCount, followerMoves[D20_FOLLOWER_MOVE_LIMIT];
     uint8_t reason;
-    uint8_t page, command, row, windUsed, healed;
+    uint8_t page, command, row, windUsed, healed, healFaces[2];
     uint8_t spentMovement, spentAction; /* last confirmed action only */
     D20Attack attack;                   /* last confirmed attack roll */
     uint8_t dist[D20_H][D20_W];         /* move preview costs */

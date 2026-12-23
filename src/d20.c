@@ -448,6 +448,7 @@ bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move,
     a->action = 0; result.legal = true;
     pending->active = true; pending->target = target; pending->move = move;
     roll = d20_roll(b, 20);
+    result.first_roll = roll;
     /* Dodge imposes disadvantage on attacks, not on CON saving throws. */
     if (move != SLEEP_POWDER && t->dodging) {
         result.second_roll = d20_roll(b, 20);
@@ -457,18 +458,26 @@ bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move,
     if (move == SLEEP_POWDER) {
         int dc = 8 + a->proficiency + d20_mod(a->stats[WIS]);
         result.total = roll + d20_mod(t->stats[CON]);
+        result.threshold = dc;
+        result.saving_throw = true;
         result.hit = result.total < dc;
     } else {
         stat = move == THUNDERBOLT ? CHA : move == QUICK_ATTACK ? DEX : STR;
         result.total = roll + a->proficiency + d20_mod(a->stats[stat]);
+        result.threshold = t->ac;
         result.crit = roll == 20;
         result.hit = result.crit || (roll != 1 && result.total >= t->ac);
         if (result.hit) {
             dice = move == THUNDERBOLT ? 2 : 1;
             sides = move == THUNDERBOLT ? 8 : 6;
-            for (int i = 0; i < dice * (result.crit ? 2 : 1); i++)
-                damage += d20_roll(b, sides);
-            if (move != THUNDERBOLT) damage += d20_mod(a->stats[stat]);
+            result.damage_sides = sides;
+            result.damage_count = dice * (result.crit ? 2 : 1);
+            for (int i = 0; i < result.damage_count; i++) {
+                result.faces[i] = d20_roll(b, sides);
+                damage += result.faces[i];
+            }
+            result.damage_mod = move == THUNDERBOLT ? 0 : d20_mod(a->stats[stat]);
+            damage += result.damage_mod;
             result.damage = damage < 0 ? 0 : damage;
         }
     }

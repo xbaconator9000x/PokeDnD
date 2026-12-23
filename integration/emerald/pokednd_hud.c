@@ -188,6 +188,187 @@ const u8 *PokeDnD_HudMoveName(D20Move move)
     }
 }
 
+/* Read-only encounter history. Never sample the RNG or hold pointers to
+ * mutable actors. A deferred hit becomes visible only at contact. */
+enum RollKind { ROLL_INIT, ROLL_STRIKE, ROLL_HEAL };
+struct RollEntry {
+    D20Attack roll;
+    u16 round;
+    u8 kind, actor, target, move;
+};
+#define ROLL_CAP 8
+static EWRAM_DATA struct RollEntry sRollLog[ROLL_CAP];
+static EWRAM_DATA u8 sRollNext, sRollCount, sRollAge;
+static EWRAM_DATA bool8 sRollOpen;
+
+static struct RollEntry *NewRoll(u8 kind, u16 round, int actor)
+{
+    struct RollEntry *e = &sRollLog[sRollNext];
+    *e = (struct RollEntry){.kind = kind, .round = round, .actor = actor};
+    sRollNext = (sRollNext + 1) % ROLL_CAP;
+    if (sRollCount < ROLL_CAP) ++sRollCount;
+    return e;
+}
+
+static void LogInitiative(const D20Battle *battle, int actor)
+{
+    if (actor < 0 || actor >= battle->count) return;
+    const D20Unit *unit = &battle->units[actor];
+    const int face = unit->initiative - d20_mod(unit->stats[DEX]);
+    if (face < 1 || face > 20) return;
+    struct RollEntry *e = NewRoll(ROLL_INIT, battle->round, actor);
+    e->roll.first_roll = e->roll.natural = face;
+    e->roll.total = unit->initiative;
+}
+
+void PokeDnD_LogAttack(u16 round, int actor, int target, D20Move move, const D20Attack *attack)
+{
+    if (!attack->legal) return;
+    struct RollEntry *e = NewRoll(ROLL_STRIKE, round, actor);
+    e->target = target;
+    e->move = move;
+    e->roll = *attack;
+}
+
+void PokeDnD_LogHeal(u16 round, const D20Ui *ui)
+{
+    struct RollEntry *e = NewRoll(ROLL_HEAL, round, ui->actor);
+    D20Attack *r = &e->roll;
+    r->damage = ui->healed;
+    r->faces[0] = ui->healFaces[0];
+    r->faces[1] = ui->healFaces[1];
+    r->damage_count = r->faces[1] ? 2 : 1;
+    r->damage_sides = r->faces[1] ? 4 : 10;
+    r->damage_mod = r->damage_count;
+}
+
+static const u8 *RollName(int id)
+{
+    if (id == sPokemonId) return sFollowerName;
+    if (id == sEnemyId) return sPokemonId < 0 ? COMPOUND_STRING("Goblin") : COMPOUND_STRING("Rocket");
+    return sPokemonId < 0 ? COMPOUND_STRING("Fighter") : COMPOUND_STRING("Trainer");
+}
+
+static void RollNumber(u8 *line, int n, bool8 sign)
+{
+    if (n < 0) StringAppend(line, COMPOUND_STRING("-"));
+    else if (sign) StringAppend(line, COMPOUND_STRING("+"));
+    AppendNumber(line, n < 0 ? -n : n);
+}
+
+static void DrawRoll(void)
+{
+    const struct RollEntry *e = &sRollLog[(sRollNext + ROLL_CAP - 1 - sRollAge) % ROLL_CAP];
+    const D20Attack *r = &e->roll;
+    const bool8 heal = e->kind == ROLL_HEAL;
+    const bool8 init = e->kind == ROLL_INIT;
+    u8 line[48];
+    const u8 top = sBoardStatusId, bottom = sHudWindowId;
+    Pane(top, 0, 0, 73, 32, UI_TEAL);
+    Pane(top, 73, 0, 143, 32, TEXT_COLOR_WHITE);
+    BoardText(top, COMPOUND_STRING("DICE LOG"), 6, 3, TRUE);
+    StringCopy(line, COMPOUND_STRING("Round "));
+    AppendNumber(line, e->round);
+    BoardText(top, line, 6, 15, TRUE);
+    BoardText(top, RollName(e->actor), 78, 3, FALSE);
+    if (e->kind == ROLL_STRIKE) {
+        BoardText(top, COMPOUND_STRING(">"), 140, 3, FALSE);
+        BoardText(top, RollName(e->target), 150, 3, FALSE);
+    }
+    BoardText(top, init ? COMPOUND_STRING("Initiative") :
+              heal ? (r->damage_count == 2 ? COMPOUND_STRING("Potion") : COMPOUND_STRING("Second Wind")) :
+              e->actor == sPokemonId ? PokeDnD_HudMoveName(e->move) :
+              COMPOUND_STRING("Attack"), 78, 15, FALSE);
+    StringCopy(line, COMPOUND_STRING("< "));
+    AppendNumber(line, sRollCount - sRollAge);
+    StringAppend(line, sTxtSlash);
+    AppendNumber(line, sRollCount);
+    StringAppend(line, COMPOUND_STRING(" >"));
+    BoardText(top, line, 168, 15, FALSE);
+
+    Pane(bottom, 0, 0, 40, 32, UI_TEAL);
+    Pane(bottom, 40, 0, 105, 32, TEXT_COLOR_WHITE);
+    Pane(bottom, 145, 0, 71, 32, UI_FOCUS);
+    BoardText(bottom, !heal ? COMPOUND_STRING("d20") :
+              r->damage_count == 2 ? COMPOUND_STRING("2d4") : COMPOUND_STRING("d10"), 9, 3, TRUE);
+    StringCopy(line, COMPOUND_STRING(""));
+    if (heal) AppendNumber(line, r->faces[0] + r->faces[1]);
+    else AppendNumber(line, r->natural);
+    BoardText(bottom, line, 13, 15, TRUE);
+    StringCopy(line, COMPOUND_STRING(""));
+    if (heal) {
+        AppendNumber(line, r->faces[0]);
+        if (r->faces[1]) RollNumber(line, r->faces[1], TRUE);
+        RollNumber(line, r->damage_mod, TRUE);
+        StringAppend(line, COMPOUND_STRING("="));
+        AppendNumber(line, r->faces[0] + r->faces[1] + r->damage_mod);
+    } else {
+        AppendNumber(line, r->natural);
+        RollNumber(line, r->total - r->natural, TRUE);
+        StringAppend(line, COMPOUND_STRING("="));
+        RollNumber(line, r->total, FALSE);
+        if (!init) {
+            StringAppend(line, r->saving_throw ? COMPOUND_STRING("  DC ") : COMPOUND_STRING("  AC "));
+            RollNumber(line, r->threshold, FALSE);
+        }
+    }
+    BoardText(bottom, line, 45, 0, FALSE);
+    if (r->second_roll) {
+        StringCopy(line, COMPOUND_STRING("Low "));
+        AppendNumber(line, r->first_roll);
+        StringAppend(line, sTxtSlash);
+        AppendNumber(line, r->second_roll);
+    } else StringCopy(line, init ? COMPOUND_STRING("DEX modifier") :
+                       heal ? COMPOUND_STRING("Healing roll") :
+                       r->saving_throw ? COMPOUND_STRING("CON save") :
+                       r->natural == 1 ? COMPOUND_STRING("Natural 1") : COMPOUND_STRING("Attack roll"));
+    BoardText(bottom, line, 45, 9, FALSE);
+    if (!heal && r->damage_count) {
+        StringCopy(line, COMPOUND_STRING(""));
+        AppendNumber(line, r->damage_count);
+        StringAppend(line, COMPOUND_STRING("d"));
+        AppendNumber(line, r->damage_sides);
+        StringAppend(line, COMPOUND_STRING(" "));
+        for (u8 i = 0; i < r->damage_count; i++)
+            RollNumber(line, r->faces[i], i != 0);
+        if (r->damage_mod) RollNumber(line, r->damage_mod, TRUE);
+        BoardText(bottom, line, 45, 18, FALSE);
+    }
+    BoardText(bottom, init ? COMPOUND_STRING("INIT") : heal ? COMPOUND_STRING("HEAL") :
+              r->saving_throw ? (r->hit ? COMPOUND_STRING("ASLEEP") : COMPOUND_STRING("SAVED")) :
+              r->crit ? COMPOUND_STRING("CRITICAL") : r->hit ? COMPOUND_STRING("HIT") :
+              COMPOUND_STRING("MISS"), 150, 0, FALSE);
+    if (r->damage_count) {
+        StringCopy(line, heal ? COMPOUND_STRING("+") : COMPOUND_STRING("-"));
+        AppendNumber(line, r->damage);
+        StringAppend(line, COMPOUND_STRING(" HP"));
+        BoardText(bottom, line, 150, 9, FALSE);
+    }
+    BoardText(bottom, COMPOUND_STRING("B: Back"), 150, 18, FALSE);
+    CopyWindowToVram(top, COPYWIN_GFX);
+    CopyWindowToVram(bottom, COPYWIN_GFX);
+}
+
+bool8 PokeDnD_RollInput(u16 keys, const D20Battle *b, const D20Ui *ui)
+{
+    if (!sHudOpen || sBoardStatusId == WINDOW_NONE || !sRollCount) return FALSE;
+    if (!sRollOpen) {
+        if (!(keys & L_BUTTON)) return FALSE;
+        sRollOpen = TRUE;
+        sRollAge = 0;
+    } else if (keys & (L_BUTTON | B_BUTTON)) {
+        sRollOpen = FALSE;
+        PokeDnD_HudTactical(b, ui);
+        return TRUE;
+    } else if ((keys & DPAD_LEFT) && sRollAge + 1 < sRollCount) {
+        ++sRollAge;
+    } else if ((keys & DPAD_RIGHT) && sRollAge) {
+        --sRollAge;
+    } else return TRUE;
+    DrawRoll();
+    return TRUE;
+}
+
 void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 {
     static const u8 *const cmds[] = {
@@ -266,6 +447,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
     if (b->outcome != FIGHTING) {
+        BoardText(sHudWindowId, COMPOUND_STRING("L: Dice log"), 7, 0, TRUE);
         Pane(sHudWindowId, 0, 13, 216, 18, TEXT_COLOR_WHITE);
         const u8 *roll = LastPlayerResult(ui, line);
         if (roll) BoardText(sHudWindowId, roll, 54, 15, FALSE);
@@ -399,7 +581,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         } else BoardText(sHudWindowId,
                   ui->command == D20_CMD_INSPECT ? COMPOUND_STRING("No cost") :
                   ui->command == D20_CMD_END ? COMPOUND_STRING("Next turn") :
-                  COMPOUND_STRING("Pick a command"), 5, 18, TRUE);
+                  COMPOUND_STRING("L: Dice log"), 5, 18, TRUE);
         for (u8 i = 0; i < 6; ++i)
             MenuRow(96 + (i % 2) * 58, (i / 2) * 9, 57, cmds[i], ui->command == i, TRUE);
     } else {
@@ -709,6 +891,12 @@ bool8 PokeDnD_HudOpen(const D20Battle *battle, int human, int pokemon, int enemy
     sPokemonId = pokemon;
     sEnemyId = enemy;
     sHudOpen = TRUE;
+    sRollOpen = FALSE;
+    sRollCount = sRollNext = 0;
+    if (battleMenu) {
+        LogInitiative(battle, human);
+        LogInitiative(battle, enemy);
+    }
     StringCopy(sFollowerName, followerName ? followerName : COMPOUND_STRING("Follower"));
     StringCopy(sHudMessage, pokemon < 0 ? sTxtFgBegin : sTxtBegin);
     PutWindowTilemap(sHudWindowId);
