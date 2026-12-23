@@ -112,7 +112,8 @@ FGMOVE
     # A full GDB sample stops the emulator while collecting dozens of
     # registers. Give the 150-frame enemy phase uninterrupted guest time
     # first; time spent inside the polling loop is not all guest time.
-    sleep 3.5
+    # Leave room for the 150-frame scheduler hold plus both dice stages.
+    sleep 5.6
     for n in $(seq 1 8); do
       sample "tactic-wait-$phase-$n"
       if python3 - "$OUT/runtime-turnorder.csv" <<'FGREADY'
@@ -158,7 +159,14 @@ FGREADY
     key x
     sleep 0.20
     key x
+    # Capture actual SDL dice before sampling the restored command HUD.
+    snap "dice-spin-$attempt"
+    sleep 0.60
+    snap "dice-d20-$attempt"
     sleep 1
+    snap "dice-followup-$attempt"
+    # A during playback fast-forwards instead of choosing End Turn.
+    sleep 1.25
     if [ "$attempt" = 1 ]; then snap 31-fighter-goblin-action; else snap "31-fighter-goblin-action-$attempt"; fi
     sample "fg-attack-$attempt"
     python3 - "$OUT/runtime-tactical.csv" "$attempt" <<'FGATTACK'
