@@ -204,7 +204,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     };
     static const u8 *const followerAction[] = {
         COMPOUND_STRING("Attack"), COMPOUND_STRING("Dash"),
-        COMPOUND_STRING("Command Follower"), COMPOUND_STRING("Back"),
+        COMPOUND_STRING("Command Follower"), COMPOUND_STRING("Dodge"), COMPOUND_STRING("Back"),
     };
     u8 potionLabel[28];
     const u8 *items[] = {potionLabel, COMPOUND_STRING("Back")};
@@ -411,7 +411,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         const u8 *const *labels = a ? (hasFollower ? followerAction : action) : z ? bonus : info ? inspect : items;
         const D20UiReason command = hasFollower ? d20_ui_command_status(ui, b, z) : D20_UI_WHY_UNAVAILABLE;
         const u8 *title, *reason, *detail;
-        u8 count = (a || z) ? 4 : 2;
+        u8 count = a ? (hasFollower ? 5 : 4) : z ? 4 : 2;
         u8 top = ui->row >= 3 ? ui->row - 2 : 0;
         Pane(sHudWindowId, 0, 0, 103, 32, TEXT_COLOR_WHITE);
         Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
@@ -436,6 +436,11 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
                      COMPOUND_STRING("No follower ready");
             detail = command == D20_UI_WHY_USED ? COMPOUND_STRING("Select at no cost") :
                      z ? COMPOUND_STRING("Cost: 1 bonus") : COMPOUND_STRING("Cost: 1 action");
+        } else if (a && ui->row == count - 2) {
+            reason = !actor->action ? COMPOUND_STRING("Action spent") :
+                     !actor->speed ? COMPOUND_STRING("Speed is zero") :
+                     COMPOUND_STRING("Foes roll lower");
+            detail = COMPOUND_STRING("Cost: 1 action");
         } else if (a && ui->row < 2) {
             reason = !actor->action ? COMPOUND_STRING("Action spent") :
                      ui->row == 1 ? COMPOUND_STRING("+Speed in tiles") :
@@ -464,6 +469,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         for (u8 i = top; i < count && i < top + 3; ++i) {
             const bool8 enabled = i == count - 1 || info ||
                 (a && (i == 0 ? strike == D20_ATTACK_OK : i == 1 && actor->action)) ||
+                (a && i == count - 2 && actor->action && actor->speed) ||
                 (z && i == 0 && wind == D20_UI_WHY_NONE) ||
                 (bag && i == 0 && potion == D20_UI_WHY_NONE) ||
                 ((a || z) && i == 2 && (command == D20_UI_WHY_NONE || command == D20_UI_WHY_USED));

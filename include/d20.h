@@ -68,6 +68,7 @@ unsigned d20_turn_preview(const D20Battle *b, int8_t *units, unsigned max);
 bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y);
 /* Convert a speed in feet to whole traversable tiles (round down). */
 uint8_t d20_speed_tiles(unsigned int feet);
+bool d20_dodge(D20Battle *b, int actor);
 bool d20_dash(D20Battle *b, int actor);
 bool d20_walk(D20Battle *b, int actor, int x, int y);
 /* Read-only preview of d20_walk: dist[y][x] is the walking cost of every tile

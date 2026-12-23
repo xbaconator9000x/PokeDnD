@@ -180,6 +180,7 @@ bool d20_next(D20Battle *b)
         if (b->cursor >= b->order_count) { b->cursor = 0; b->round++; }
         u = &b->units[b->order[b->cursor]];
         if (!u->deployed || u->hp <= 0 || u->ready_round > b->round) continue;
+        u->dodging = 0; /* Active Dodge ends at turn start, even if asleep. */
         u->action = u->asleep ? 0 : 1;
         u->bonus = u->asleep ? 0 : 1;
         u->reaction = u->asleep ? 0 : 1;
@@ -230,6 +231,18 @@ bool d20_deploy(D20Battle *b, int owner, int pokemon, int x, int y)
     p->ready_round = b->round + 1; /* No immediate attack after deployment. */
     p->initiative = h->initiative; /* Share the trainer initiative, no slot. */
     p->commanded = 0; p->dodging = 1;
+    return true;
+}
+bool d20_dodge(D20Battle *b, int actor)
+{
+    if (!b || b->outcome != FIGHTING || actor < 0 || actor >= b->count ||
+        d20_actor(b) != actor || d20_current(b) != actor)
+        return false;
+    D20Unit *u = &b->units[actor];
+    if (!u->deployed || u->hp <= 0 || !u->action || !u->speed)
+        return false;
+    u->action = 0;
+    u->dodging = 1;
     return true;
 }
 bool d20_dash(D20Battle *b, int actor)

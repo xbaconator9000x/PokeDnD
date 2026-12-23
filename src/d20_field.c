@@ -490,7 +490,9 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
         }
         if (ui->page == D20_PAGE_WIND_CONFIRM || ui->page == D20_PAGE_POTION_CONFIRM)
             return D20_UI_EVENT_NONE;
-        const unsigned count = (ui->page == D20_PAGE_ACTION || ui->page == D20_PAGE_BONUS) ? 4 : 2;
+        const bool follower = ui->follower >= 0 && ui->follower < b->count;
+        const unsigned count = ui->page == D20_PAGE_ACTION ? (follower ? 5 : 4) :
+                               ui->page == D20_PAGE_BONUS ? 4 : 2;
         if (key == D20_UI_KEY_UP || key == D20_UI_KEY_DOWN) {
             ui->row = (ui->row + count + (key == D20_UI_KEY_UP ? -1 : 1)) % count;
             return D20_UI_EVENT_CURSOR;
@@ -500,7 +502,15 @@ D20UiEvent d20_ui_battle_menu_press(D20Ui *ui, D20Battle *b, D20UiKey key)
             ui->page = D20_PAGE_COMMANDS;
             return D20_UI_EVENT_CANCELLED;
         }
-        if (ui->follower >= 0 && ui->row == 2 &&
+        if (ui->page == D20_PAGE_ACTION && ui->row == count - 2) {
+            if (!b->units[ui->actor].action) return reject(ui, D20_UI_WHY_NO_ACTION);
+            if (!d20_dodge(b, ui->actor)) return reject(ui, D20_UI_WHY_UNAVAILABLE);
+            ui->spentAction = 1;
+            ui->page = D20_PAGE_COMMANDS;
+            ui->command = D20_CMD_END;
+            return D20_UI_EVENT_DODGED;
+        }
+        if (follower && ui->row == 2 &&
             (ui->page == D20_PAGE_ACTION || ui->page == D20_PAGE_BONUS)) {
             const bool bonus = ui->page == D20_PAGE_BONUS;
             D20UiReason why = d20_ui_command_status(ui, b, bonus);

@@ -274,6 +274,34 @@ static void test_ui_victory_through_menu(void)
     CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
     CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
 }
+static void test_active_dodge(void)
+{
+    D20Battle b, before;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b, &e, &ui, 7);
+    D20Unit *h = &b.units[e.human];
+    h->hp = h->max_hp = 50;
+    before = b;
+    CHECK(!d20_dodge(&b, e.enemy) && same_state(&b, &before));
+#define DKEY(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
+    CHECK(DKEY(UP) == D20_UI_EVENT_CURSOR && DKEY(A) == D20_UI_EVENT_CURSOR);
+    CHECK(DKEY(DOWN) == D20_UI_EVENT_CURSOR && DKEY(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(DKEY(B) == D20_UI_EVENT_CANCELLED && same_state(&b, &before));
+    CHECK(DKEY(A) == D20_UI_EVENT_CURSOR);
+    CHECK(DKEY(DOWN) == D20_UI_EVENT_CURSOR && DKEY(DOWN) == D20_UI_EVENT_CURSOR);
+    CHECK(DKEY(A) == D20_UI_EVENT_DODGED && ui.spentAction == 1);
+    before.units[e.human].action = 0;
+    before.units[e.human].dodging = 1;
+    CHECK(same_state(&b, &before) && !d20_dodge(&b, e.human));
+    CHECK(DKEY(A) == D20_UI_EVENT_ENDED_TURN && h->dodging);
+    before = b;
+    int first = d20_roll(&before, 20), second = d20_roll(&before, 20);
+    D20Attack hit = d20_attack(&b, e.enemy, e.human, TACKLE);
+    CHECK(hit.legal && hit.second_roll == second && hit.natural == (first < second ? first : second));
+    CHECK(d20_next(&b) && !h->dodging && h->action);
+#undef DKEY
+}
 static void test_battle_menu_resources(void)
 {
     D20Battle b, before;
@@ -377,6 +405,21 @@ static void test_follower_battle_menu(bool use_bonus)
     d20_ui_set_follower(&ui, e.pokemon, loadout, 2);
 #define MENU(k) d20_ui_battle_menu_press(&ui, &b, D20_UI_KEY_##k)
     CHECK(MENU(UP) == D20_UI_EVENT_CURSOR);
+    if (use_bonus) {
+        D20Battle copy = b;
+        D20Ui menu = ui;
+#define PICK(k) d20_ui_battle_menu_press(&menu, &copy, D20_UI_KEY_##k)
+        CHECK(PICK(A) == D20_UI_EVENT_CURSOR && menu.page == D20_PAGE_ACTION);
+        CHECK(PICK(UP) == D20_UI_EVENT_CURSOR && menu.row == 4);
+        CHECK(PICK(UP) == D20_UI_EVENT_CURSOR && menu.row == 3);
+        copy.units[e.human].speed = 0;
+        CHECK(PICK(A) == D20_UI_EVENT_REJECTED && copy.units[e.human].action);
+        copy = b;
+        CHECK(PICK(A) == D20_UI_EVENT_DODGED && copy.units[e.human].bonus);
+        CHECK(d20_command(&copy, e.human, e.pokemon, true));
+        CHECK(copy.units[e.human].dodging && !copy.units[e.pokemon].dodging);
+#undef PICK
+    }
     if (use_bonus) CHECK(MENU(RIGHT) == D20_UI_EVENT_CURSOR);
     CHECK(MENU(A) == D20_UI_EVENT_CURSOR);
     CHECK(MENU(DOWN) == D20_UI_EVENT_CURSOR && MENU(DOWN) == D20_UI_EVENT_CURSOR);
@@ -617,7 +660,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();test_battle_menu_resources();test_healing_potion();
+    test_ui_victory_through_menu();test_active_dodge();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();

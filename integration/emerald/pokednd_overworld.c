@@ -1658,6 +1658,9 @@ static void HandleTactical(u16 keys)
         }
         break;
     }
+    case D20_UI_EVENT_DODGED:
+        PokeDnD_HudMessage(COMPOUND_STRING("DODGE UNTIL NEXT TURN"));
+        break;
     case D20_UI_EVENT_DASHED:
         gPokeDnDDashCount++;
         gPokeDnDLastDashMovement = sBattle.units[sUnits.human].movement;

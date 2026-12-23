@@ -174,8 +174,12 @@ backs out without spending a resource. Move keeps the blue/red projected
 board and animates each confirmed traversable cell with its native facing.
 
 - **Action:** Attack previews the Goblin and confirms a real d20 roll;
-  Dash spends an action and adds the Fighter's speed in tiles. Dodge is
-  intentionally unavailable in this encounter.
+  Dash spends an action and adds the Fighter's speed in tiles. Dodge spends
+  one action and imposes disadvantage on incoming attack rolls until
+  the start of your next turn. It requires nonzero speed, even if you
+  have already used all movement. With a follower, scroll down past
+  Command Follower to find Dodge. Bonus commands remain available if
+  you still have a bonus action. Saving throws are unchanged.
 - **Bonus:** Second Wind heals up to 1d10 + 1 HP, spending one bonus action
   only on confirmation. This prototype allows one use per encounter; it
   does not model rests. Full HP, an already-spent bonus or an expended use
