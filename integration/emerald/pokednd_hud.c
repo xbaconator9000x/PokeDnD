@@ -256,6 +256,59 @@ static void RollNumber(u8 *line, int n, bool8 sign)
     AppendNumber(line, n < 0 ? -n : n);
 }
 
+static EWRAM_DATA u8 sDiceMode;
+u8 PokeDnD_DiceMode(void)
+{
+    return sDiceMode;
+}
+
+void PokeDnD_DicePanel(const DiceShow *show, bool8 land)
+{
+    const D20Attack *r = &show->result;
+    u8 line[48];
+    if (!sHudOpen || sBoardStatusId == WINDOW_NONE) return;
+    Pane(sHudWindowId, 0, 0, 76, 32, UI_TEAL);
+    Pane(sHudWindowId, 76, 0, 140, 32, TEXT_COLOR_WHITE);
+    BoardText(sHudWindowId, RollName(r->saving_throw ? show->target : show->actor), 5, 3, TRUE);
+    BoardText(sHudWindowId, show->heal ? COMPOUND_STRING("Healing") :
+              show->damage ? COMPOUND_STRING("Damage") :
+              r->saving_throw ? COMPOUND_STRING("CON save") :
+              r->second_roll ? COMPOUND_STRING("Dodge") : COMPOUND_STRING("Attack"), 5, 15, TRUE);
+    StringCopy(line, COMPOUND_STRING(""));
+    AppendNumber(line, show->count);
+    StringAppend(line, COMPOUND_STRING("d"));
+    AppendNumber(line, show->sides);
+    if (!land) {
+        StringAppend(line, COMPOUND_STRING(" ..."));
+        BoardText(sHudWindowId, COMPOUND_STRING("A: Fast forward"), 82, 15, FALSE);
+    } else if (show->damage) {
+        StringAppend(line, COMPOUND_STRING("  "));
+        int sum = r->damage_mod;
+        for (int i = 0; i < show->count; i++) {
+            sum += show->face[i];
+            RollNumber(line, show->face[i], i != 0);
+        }
+        if (r->damage_mod) RollNumber(line, r->damage_mod, TRUE);
+        StringAppend(line, COMPOUND_STRING("="));
+        RollNumber(line, sum < 0 ? 0 : sum, FALSE);
+        BoardText(sHudWindowId, show->heal ? COMPOUND_STRING("Healing rolled") :
+                  r->crit ? COMPOUND_STRING("Critical damage") : COMPOUND_STRING("Damage rolled"), 82, 15, FALSE);
+    } else {
+        StringAppend(line, COMPOUND_STRING("  "));
+        AppendNumber(line, r->natural);
+        RollNumber(line, r->total - r->natural, TRUE);
+        StringAppend(line, COMPOUND_STRING("="));
+        RollNumber(line, r->total, FALSE);
+        StringAppend(line, r->saving_throw ? COMPOUND_STRING("  DC ") : COMPOUND_STRING("  AC "));
+        RollNumber(line, r->threshold, FALSE);
+        BoardText(sHudWindowId, r->saving_throw ? (r->hit ? COMPOUND_STRING("Asleep") : COMPOUND_STRING("Saved")) :
+                  r->crit ? COMPOUND_STRING("Critical hit!") : r->natural == 1 ? COMPOUND_STRING("Natural 1 - Miss") :
+                  r->hit ? COMPOUND_STRING("Hit") : COMPOUND_STRING("Miss"), 82, 15, FALSE);
+    }
+    BoardText(sHudWindowId, line, 82, 3, FALSE);
+    CopyWindowToVram(sHudWindowId, COPYWIN_GFX);
+}
+
 static void DrawRoll(void)
 {
     const struct RollEntry *e = &sRollLog[(sRollNext + ROLL_CAP - 1 - sRollAge) % ROLL_CAP];
@@ -344,7 +397,11 @@ static void DrawRoll(void)
         StringAppend(line, COMPOUND_STRING(" HP"));
         BoardText(bottom, line, 150, 9, FALSE);
     }
-    BoardText(bottom, COMPOUND_STRING("B: Back"), 150, 18, FALSE);
+    BoardText(bottom, sDiceMode == DICE_FULL ? COMPOUND_STRING("R: Full") :
+              sDiceMode == DICE_QUICK ? COMPOUND_STRING("R: Quick") :
+              COMPOUND_STRING("R: Off"), 150, 18, FALSE);
+    if (!r->damage_count || heal)
+        BoardText(bottom, COMPOUND_STRING("B: Back"), 45, 18, FALSE);
     CopyWindowToVram(top, COPYWIN_GFX);
     CopyWindowToVram(bottom, COPYWIN_GFX);
 }
@@ -360,6 +417,8 @@ bool8 PokeDnD_RollInput(u16 keys, const D20Battle *b, const D20Ui *ui)
         sRollOpen = FALSE;
         PokeDnD_HudTactical(b, ui);
         return TRUE;
+    } else if (keys & R_BUTTON) {
+        sDiceMode = (sDiceMode + 1) % 3;
     } else if ((keys & DPAD_LEFT) && sRollAge + 1 < sRollCount) {
         ++sRollAge;
     } else if ((keys & DPAD_RIGHT) && sRollAge) {

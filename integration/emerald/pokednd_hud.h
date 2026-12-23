@@ -2,6 +2,9 @@
 #define POKEDND_EMERALD_HUD_H
 
 #include "d20.h"
+#include "pokednd_roll_anim.h"
+u8 PokeDnD_DiceMode(void);
+void PokeDnD_DicePanel(const DiceShow *show, bool8 land);
 #include "d20_field.h"
 
 /* Field-only display: no new Pokémon assets, menus or persistent state.

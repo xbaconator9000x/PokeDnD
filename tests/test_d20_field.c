@@ -1,4 +1,5 @@
 #include "d20_field.h"
+#include "../integration/emerald/pokednd_roll_anim.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -273,6 +274,44 @@ static void test_ui_victory_through_menu(void)
     }
     CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
     CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
+}
+static void test_dice_animation(void)
+{
+    D20Battle b, before;
+    D20FieldEncounter e;
+    D20Ui ui;
+    ui_setup(&b, &e, &ui, 7);
+    b.units[e.enemy].dodging = 1;
+    D20Attack a = d20_attack(&b, e.human, e.enemy, TACKLE);
+    CHECK(a.legal && a.second_roll);
+    before = b;
+    DiceShow s = {0};
+    CHECK(!DiceBegin(&s, DICE_OFF, 0, 1, &a, false));
+    CHECK(DiceBegin(&s, DICE_FULL, 0, 1, &a, false));
+    for (int i = 0; i < 36; i++) CHECK(DiceTick(&s, false) == DICE_SPIN);
+    CHECK(DiceTick(&s, false) == DICE_LAND && s.count == 2);
+    CHECK(s.face[0] == a.first_roll && s.face[1] == a.second_roll);
+    CHECK(!DiceBegin(&s, DICE_FULL, 0, 1, &a, false));
+    for (int i = 0; i < 150 && s.active; i++) DiceTick(&s, false);
+    CHECK(!s.active && same_state(&b, &before));
+    a = (D20Attack){.legal=true,.hit=true,.crit=true,.first_roll=20,.natural=20,
+                    .damage_count=4,.damage_sides=8,.faces={2,7,3,8}};
+    for (int mode = DICE_FULL; mode <= DICE_QUICK; mode++) {
+        CHECK(DiceBegin(&s, mode, 0, 1, &a, false));
+        CHECK(DiceTick(&s, mode == DICE_FULL) == DICE_LAND && s.face[0] == 20);
+        CHECK(DiceTick(&s, true) == DICE_HOLD);
+        CHECK(DiceTick(&s, true) == DICE_LAND && s.count == 4 && s.sides == 8);
+        CHECK(!memcmp(s.face, a.faces, 4));
+        CHECK(DiceTick(&s, true) == DICE_DONE && !s.active);
+    }
+    a.damage_count = 1;
+    for (int n = 4; n <= 12; n += 2) {
+        a.damage_sides = a.faces[0] = n;
+        CHECK(DiceBegin(&s, DICE_QUICK, 0, 0, &a, true));
+        CHECK(DiceTick(&s, false) == DICE_LAND && s.sides == n && s.face[0] == n);
+        CHECK(DiceTick(&s, true) == DICE_DONE);
+    }
+    puts("PASS: dice timing, Dodge, critical faces, fast-forward and display modes");
 }
 static void test_dice_evidence(void)
 {
@@ -694,7 +733,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();test_dice_evidence();test_active_dodge();test_battle_menu_resources();test_healing_potion();
+    test_ui_victory_through_menu();test_dice_animation();test_dice_evidence();test_active_dodge();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();

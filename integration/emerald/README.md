@@ -297,3 +297,20 @@ both physical rolls when Dodge imposes disadvantage. A CON save compares
 against DC. Damage dice include critical dice, with the actual HP change
 shown separately after the HP cap. Healing shows the dice and modifier
 before the HP cap. The log never rolls dice and is cleared on battle entry.
+
+### Animated dice
+
+In the tactical menu, press L then R to cycle Full, Quick and Off. B or L
+closes the log. The setting lasts until reset. Full rolls d20s for 36 frames
+and damage or healing for 24. A lands the current dice early, then A again
+advances. Quick displays just the settled faces. Off keeps the log.
+Dodge shows both rolls, fading the discarded die. A critical d20 is gold.
+Initiative stays in the log. The rules engine determines all faces.
+Player and enemy strikes and heals keep their existing resolution timing.
+Deferred follower effects start after the dice, with damage applied at contact.
+
+The OBJ slot is shared with move effects. Up to four 32x32 sprites use one
+palette and at most 4096 bytes of OBJ tiles. The numbered sheet reserves
+2048 bytes in EWRAM. On allocation failure the text panel still works.
+Regenerate the packed d4/d6/d8/d10/d12/d20 sheets with
+`node integration/emerald/dice.cjs`. The d12 is ready for future moves.

@@ -1,6 +1,6 @@
 /*
  * PokeDnD tactical overworld hook for pinned pokeemerald-expansion.
- * Original homebrew integration code. No ROM bytes or new art assets.
+ * Original homebrew integration code. Includes original generated dice art.
  *
  * L+R+START on the field triggers a one-human/one-Pikachu/one-Rocket encounter.
  * In combat the human and Pokemon share one initiative. A human deploys with
@@ -19,6 +19,7 @@
 #include "d20.h"
 #include "d20_field.h"
 #include "pokednd_hud.h"
+#include "pokednd_dice.h"
 #include "event_object_movement.h"
 #include "field_control_avatar.h"
 #include "field_player_avatar.h"
@@ -248,6 +249,7 @@ static const u8 sBoardCuePixels[] ALIGNED(4) = {
 };
 
 static EWRAM_DATA D20Ui sTactical;
+static EWRAM_DATA DiceShow sDice;
 static EWRAM_DATA bool8 sTacticalShown;
 static EWRAM_DATA u8 sStepFrames;
 static EWRAM_DATA u8 sStepSpriteId, sStepObjectId, sWalkObjectId;
@@ -978,7 +980,8 @@ static void EnemyPhase(void)
                                              : COMPOUND_STRING("ROCKET TACKLE"), result);
             if (sFighterGoblin)
                 gPokeDnDFgEnemyAttacks++;
-            StartImpact(target, result);
+            if (!sUsesBattleMenu || !DiceBegin(&sDice, PokeDnD_DiceMode(), sUnits.enemy, target, &result, false))
+                StartImpact(target, result);
         }
     }
     if (sBattle.outcome == FIGHTING)
@@ -1228,6 +1231,7 @@ static void ReleaseMoveFxArt(void)
 
 static void ResetMoveFx(void)
 {
+    sDice.active = FALSE;
     ResetMoveFxDash();
     ReleaseMoveFxArt();
     sMoveFxFrame = 0;
@@ -1326,6 +1330,95 @@ static void StartMoveFx(const D20Unit *actor, const D20Unit *target)
         AddMoveFxSprite(FALSE, sMoveFxX, sMoveFxY, 0, sMoveFxEndX < sMoveFxX);
         PlaySE(SE_M_JUMP_KICK);
     }
+}
+
+/* Share the move-effect slot. Dice always release it before contact FX.
+ * The numbered sheet uses only the faces rolled, at most four 32x32 tilesets. */
+static EWRAM_DATA u32 sNumbered[4][128];
+static const u16 sDicePalette[][16] = {
+    {0,RGB(2,3,6),RGB(4,8,14),RGB(5,10,18),RGB(7,13,22),RGB(10,17,27),RGB(15,22,31),RGB(25,30,31),RGB(31,31,31)},
+    {0,RGB(2,4,5),RGB(2,9,9),RGB(3,12,11),RGB(2,15,12),RGB(3,18,13),RGB(8,24,16),RGB(20,31,24),RGB(31,31,31)},
+    {0,RGB(5,2,4),RGB(12,3,6),RGB(16,4,6),RGB(20,5,7),RGB(25,7,8),RGB(30,11,9),RGB(31,22,19),RGB(31,31,31)},
+    {0,RGB(6,3,3),RGB(14,7,2),RGB(20,10,1),RGB(26,14,2),RGB(31,23,4),RGB(31,27,10),RGB(31,31,23),RGB(6,3,2)}
+};
+
+static void DrawDiceStage(bool8 land)
+{
+    const DiceShow *s = &sDice;
+    const D20Attack *r = &s->result;
+    const u8 base = sDiceStart[s->sides];
+    const bool8 gold = !s->damage && r->crit;
+    const u8 color = !land ? 0 : gold ? 3 : s->heal ? 1 : s->damage ? 0 :
+                     (r->hit != r->saving_throw) ? 1 : 2;
+    ReleaseMoveFxArt();
+    sMoveFxPositioned = FALSE;
+    PokeDnD_DicePanel(s, land);
+    if (land && s->mode == DICE_FULL)
+        PlaySE(gold ? SE_M_THUNDERBOLT2 : SE_SELECT);
+    int wx, wy;
+    const D20Unit *u = &sBattle.units[r->saving_throw ? s->target : s->actor];
+    if (!d20_field_to_world(&sProjection, u->x, u->y, &wx, &wy)) return;
+    s16 x, y;
+    SetSpritePosToMapCoords(wx, wy, &x, &y);
+    x += 8 + gSpriteCoordOffsetX;
+    y += gSpriteCoordOffsetY;
+    const int half = s->count * 16;
+    if (x < half) x = half;
+    if (x > 240 - half) x = 240 - half;
+    y = y >= 84 ? y - 24 : y + 34;
+    if (y < 59) y = 59;
+    if (y > 104) y = 104;
+    sMoveFxPositioned = TRUE;
+    if (land) {
+        for (int i = 0; i < s->count; i++)
+            CpuCopy32(sDiceTiles[base + 7 + s->face[i]], sNumbered[i], 512);
+        LoadMoveFxArt((const u8 *)sNumbered, 512 * s->count, sDicePalette[color]);
+    } else {
+        LoadMoveFxArt((const u8 *)sDiceTiles[base], 4096, sDicePalette[0]);
+    }
+    for (int i = 0; i < s->count; i++) {
+        AddMoveFxSprite(FALSE, x - half + 16 + 32 * i - gSpriteCoordOffsetX,
+                        y - gSpriteCoordOffsetY, land ? 16 * i : 0, FALSE);
+        if (sMoveFxCount != i + 1) {
+            ReleaseMoveFxArt(); /* Panel remains usable on OAM exhaustion. */
+            break;
+        }
+    }
+}
+
+static bool8 TickDice(u16 keys)
+{
+    if (!sDice.active) return FALSE;
+    enum DiceStep step = DiceTick(&sDice, keys & A_BUTTON);
+    if (step == DICE_DONE) {
+        ReleaseMoveFxArt();
+        sMoveFxPositioned = FALSE;
+        if (sTactical.pending.active)
+            StartMoveFx(&sBattle.units[sDice.actor], &sBattle.units[sDice.target]);
+        else {
+            if (!sDice.heal) StartImpact(sDice.target, sDice.result);
+            PokeDnD_HudTactical(&sBattle, &sTactical);
+        }
+        return TRUE;
+    }
+    if (step == DICE_LAND || (step == DICE_SPIN && sDice.time == 1))
+        DrawDiceStage(step == DICE_LAND);
+    static const s8 bounce[] = {0,-3,-6,-8,-9,-10,-10,-9,-8,-6,-3,0};
+    for (u8 i = 0; i < sMoveFxCount; i++) {
+        struct Sprite *sp = MoveFxSprite(i);
+        if (!sp) continue;
+        if (step == DICE_SPIN) {
+            sp->oam.tileNum = sMoveFxTile + 16 * (((sDice.time - 1) / 3 + i * 3) % 8);
+            sp->y2 = bounce[(sDice.time - 1) % 12] / (1 + (sDice.time - 1) / 12);
+        } else if (step == DICE_HOLD && !sDice.damage && sDice.mode == DICE_FULL) {
+            int age = sDice.time - 37;
+            if (sDice.count == 2 && sDice.face[i] != sDice.result.natural && age > 6)
+                sp->invisible = age > 15 || (age & 2);
+            if (sDice.result.natural == 1 && !sDice.result.saving_throw)
+                sp->x2 = age < 12 ? ((age & 2) ? 2 : -2) : 0;
+        }
+    }
+    return TRUE;
 }
 
 static bool8 ResolveMoveFx(void)
@@ -1651,7 +1744,10 @@ static void HandleTactical(u16 keys)
         }
         if (directingFollower) gPokeDnDMilestones |= 64u;
         if (sTactical.pending.active) {
-            StartMoveFx(actor, target);
+            if (!DiceBegin(&sDice, PokeDnD_DiceMode(), sTactical.actor, sUnits.enemy, &sTactical.pending.result, false))
+                StartMoveFx(actor, target);
+            else
+                ClearBoardCues();
             TacticalWitness(event);
             return;
         } else {
@@ -1659,7 +1755,8 @@ static void HandleTactical(u16 keys)
                               directingFollower ? sTactical.selectedMove : TACKLE, &sTactical.attack);
             PokeDnD_HudAttack(!directingFollower ? COMPOUND_STRING("ATTACK") :
                 PokeDnD_HudMoveName(sTactical.selectedMove), sTactical.attack);
-            StartImpact(sUnits.enemy, sTactical.attack);
+            if (!DiceBegin(&sDice, PokeDnD_DiceMode(), sTactical.actor, sUnits.enemy, &sTactical.attack, false))
+                StartImpact(sUnits.enemy, sTactical.attack);
         }
         break;
     }
@@ -1692,8 +1789,16 @@ static void HandleTactical(u16 keys)
     default:
         break;
     }
-    if (event == D20_UI_EVENT_POTION || event == D20_UI_EVENT_BONUS)
+    if (event == D20_UI_EVENT_POTION || event == D20_UI_EVENT_BONUS) {
         PokeDnD_LogHeal(sBattle.round, &sTactical);
+        D20Attack healing = {0};
+        healing.faces[0] = sTactical.healFaces[0];
+        healing.faces[1] = sTactical.healFaces[1];
+        healing.damage_count = healing.faces[1] ? 2 : 1;
+        healing.damage_sides = healing.faces[1] ? 4 : 10;
+        healing.damage_mod = healing.damage_count;
+        DiceBegin(&sDice, PokeDnD_DiceMode(), sTactical.actor, sTactical.actor, &healing, true);
+    }
     if (event == D20_UI_EVENT_ENDED_TURN) {
         gPokeDnDDiagnosticState = 3;
         gPokeDnDMilestones |= 4u;
@@ -1909,6 +2014,7 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
     }
     /* Field callback runs every native frame, even with no new keypress. */
     TickImpact();
+    if (TickDice(newKeys)) return TRUE;
     if (TickMoveFx()) return TRUE;
     TickTacticalStep(FALSE);
     /* A result remains on screen until a separate A/START/B press.

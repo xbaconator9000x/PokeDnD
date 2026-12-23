@@ -250,6 +250,8 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
     if content.count(anchor) != 1 or content.count(include_anchor) != 1:
         raise RuntimeError("Emerald overworld callback/include mismatch; refusing partial patch")
     target_files = {
+        upstream / "include/pokednd_dice.h": SOURCE / "integration/emerald/pokednd_dice.h",
+        upstream / "include/pokednd_roll_anim.h": SOURCE / "integration/emerald/pokednd_roll_anim.h",
         upstream / "include/d20.h": SOURCE / "include/d20.h",
         upstream / "include/d20_field.h": SOURCE / "include/d20_field.h",
         upstream / "include/pokednd_overworld.h": SOURCE / "integration/emerald/pokednd_overworld.h",

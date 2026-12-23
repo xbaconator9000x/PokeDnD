@@ -11,7 +11,7 @@ demo: build/demo build/fighter_goblin
 build/test_d20: src/d20.c include/d20.h tests/test_d20.c
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) src/d20.c tests/test_d20.c -o $@
-build/test_d20_field: src/d20.c src/d20_field.c include/d20_field.h include/d20.h tests/test_d20_field.c
+build/test_d20_field: src/d20.c src/d20_field.c include/d20_field.h include/d20.h tests/test_d20_field.c integration/emerald/pokednd_roll_anim.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) src/d20.c src/d20_field.c tests/test_d20_field.c -o $@
 build/demo: src/d20.c include/d20.h examples/demo.c
