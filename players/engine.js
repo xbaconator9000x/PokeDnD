@@ -32,6 +32,7 @@ else if(o.body)id=({32:33,1:1,3:37,4:36,34:46,38:42})[id]??id
 else id=({1:35,3:3})[id]??id
 return id}
 function render(o,dir='front',frame=0){
+if(dir!='front')return field(o,dir,frame)
 let p=profile(o.name),g=p.g,F=dir=='front',N=F?64:32,A=Array(N*N).fill(0),back=dir=='north',side=['west','east'].includes(dir),step=frame==1?1:frame==2?-1:0,atk=frame==3,job=o.job,fem=o.body,small=p.small,dy=F?0:step?-1:0
 const px=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<N&&y<N)A[y*N+x]=c}
 function box(x,y,w,h,c){for(let a=0;a<w;a++)for(let b=0;b<h;b++)px(x+a,y+b,c)}
@@ -54,11 +55,21 @@ box(x,top,1,span,1)
 if(span>2){box(x,top+1,1,span-2,5);box(x,top+1,1,Math.max(1,Math.floor(span*.5)),6)
 for(let k=0;k<3;k++){let z=top+1+Math.floor(k*span/3);if(z<top+span-1)px(x,z,k==0?14:7)}}}}
 function tail(){
-let s=side||F?1:back?-1:1,r=F?1:.5,col=g=='fur'?6:3
-let points=g=='bunny'?[[0,0],[7,2],[10,1],[11,0],[10,-1]]:[[0,0],[10,4],[18,3],[22,-2],[24,-8]],v=y+H*.62
-for(let w of [1,0])for(let k=0;k<4;k++){
-let [x1,y1]=points[k],[x2,y2]=points[k+1]
-line(cx+s*x1*r,v+y1*r,cx+s*x2*r,v+y2*r,w?1:k==3?(g=='fur'?7:3):col,(F?2:1)+w-(k>=2?1:0))}
+let fur=g=='fur',m=fur?[5,6,7]:[2,3,4]
+function stamp(X,Y,t){t.split('/').forEach((row,j)=>[...row].forEach((v,i)=>{if(v!='.')px(X+i,Y+j,v==1?1:m[v-2])}))}
+if(g=='bunny'){stamp(40,46,'..111../.14441./1444331/1433331/.13221./..111..');return}
+stamp(37,44,'111..................' +
+'/23311...............1'+
+'/344331.............13'+
+'/34443311..........131'+
+'/333443331........1431'+
+'/23334443311.....14321'+
+'/22333444433111114321.'+
+'/1223333444433333321..'+
+'/.11223333333333321...'+
+'/...11222333333221....'+
+'/.....11122222211.....'+
+'/........111111.......')
 }
 if(o.tail&&p.tail&&!back)tail()
 if(quad&&side){box(17,y+6,12,6,1);box(18,y+7,10,4,3);for(let i of [20,26])box(i,y+10,2,4-(step&&i==20?1:0),1)}
@@ -66,28 +77,6 @@ if(F){
 box(cx-3,y-2,6,7,2);box(cx-2,y-2,4,6,3);let w=Math.round(atlas[48+job][0]*(fem?.95:1.07)*(small?.84:1))
 art(48+job,cx-Math.floor(w/2),y,w,H)
 if(quad){box(40,45,16,10,1);box(41,46,14,8,3);for(let i of [43,52])box(i,53,3,9,2)}
-}else{
-let w=side?4:fem?6:7,skirt=[2,3,4,7,8,10,11,12,13,15].includes(job),belt=y+Math.floor(H*.56)
-if(skirt||job==9){box(cx-w,y+2,w*2,H-3,1);box(cx-w+1,y+2,w*2-2,H-4,job==7?11:8)}
-for(let s of [-1,1]){
-let x=cx+(side?step*2*s:s*2)-2,z=base-(step==s?2:0)
-box(x,z-5,4,6,1);box(x+1,z-5,2,4,8);box(x+(side?0:1),z-1,3,1,15)
-if(side)px(x-1,z,1)}
-box(cx-w+1,y,w*2-2,H-4,1);box(cx-w+2,y,w*2-4,H-5,9)
-box(cx-w+2,y+1,2,5,10);box(cx-w+1,belt,w*2-2,2,15)
-if(!back)box(cx-1,belt,2,1,13);if(skirt){box(cx-w+1,belt+2,w*2-2,2,8);box(cx-w+2,belt+3,w*2-4,1,12)}
-if(job==7&&back){box(cx-w+1,y+1,w*2-2,H-3,11);box(cx-w+2,y+2,w*2-4,H-5,12)}
-if([0,8,9,13].includes(job)){line(cx-w+2,y,cx+2,belt,11);box(cx-3,belt,3,2,12);if(job==0){box(cx+1,belt-1,3,3,11);px(cx+2,belt,13);line(cx+3,belt,cx+3,belt-3,14)}}
-if([3,5,7].includes(job)){box(cx-w+1,y+1,w*2-2,3,10);if(!back){box(cx-1,y+1,2,6,12);box(cx-2,y+2,4,1,13)}}
-if([2,4,6,10,11,12,14,15].includes(job)){line(cx-w+1,y,cx,y+4,12);line(cx,y+4,cx+w-2,y,13);if(job==4)box(cx-3,y+2,2,2,12)}
-if(job==1){box(cx-2,y+1,4,4,3);line(cx-3,y,cx+2,y+5,11)}
-if(g=='shell'&&back){box(cx-4,y,8,9,1);box(cx-3,y+1,6,7,6);box(cx-2,y+3,4,3,5)}
-for(let s of side?[1]:[-1,1]){
-let x=side?cx+1:cx+(s<0?-w-1:w-3),dx=side?(atk?-4:step):0,z=y+6+(side?0:s*step)+(atk&&s==1?-2:0)
-line(x+1,y+2,x+dx+1,z,1,1);line(x+1,y+2,x+dx+1,z,8)
-box(x,y,4,4,1);box(x+1,y+1,2,2,[3,5,7].includes(job)?10:9)
-box(x+dx,z-1,3,3,1);box(x+dx+1,z,1,1,3)}
-if(back&&o.tail&&p.tail)tail()
 }
 let headId=head(o),index=headId+(side?64:back?112:0)
 if(!atlas[index])index=headId
@@ -110,3 +99,93 @@ if(o.variant==4){line(hx-3*r,hy+hh*.51,hx+3*r,hy+hh*.51,11);box(hx-r,hy+hh*.5,2*
 if(g=='mark'&&!back){let x=hx+(side?0:2)*r;line(x,hy+hh*.25,x+r,hy+hh*.39,2);line(x+r,hy+hh*.39,x,hy+hh*.45,2)}
 if(dir=='east')A=A.map((_,i)=>A[i^31])
 return A}
+
+function field(o,dir,frame){
+const p=profile(o.name),g=p.g,side=dir=='west'||dir=='east',back=dir=='north',step=frame==1?1:frame==2?-1:0,atk=frame==3,J=o.job,F=o.body,small=p.small
+let a=Array(1024).fill(0),y=22+(small?2:0)-(step?1:0),x=16-(atk&&side?1:0)
+const px=(x,y,c)=>{if(x>=0&&x<32&&y>=0&&y<32)a[y*32+x]=c}
+function stamp(X,Y,s,map={}){
+s.split('/').forEach((row,j)=>[...row].forEach((v,i)=>{if(v!='.')px(X+i,Y+j,map[v]??parseInt(v,16))}))}
+let robe=[2,3,4,6,8,10,11,12,13,15].includes(J),plate=[3,5,7].includes(J),cape=[7,8,11].includes(J)
+function tail(){
+let m=g=='fur'?{2:5,3:6,4:7}:{}
+if(g=='bunny'){stamp(side?20:19,y+3,'.11./1441/1331/.11.',m);return}
+if(back){
+stamp(14,y+3,'2332...../23432..../.23331..1/..1232131/....1111.',m)
+if(step==1)stamp(21,y+5,'13/31')
+}else{
+let tx=side?19:19
+stamp(tx,y+3,'12......./2331...../24332..../12343211./.12233321/...11111.',m)
+stamp(tx+7,y+4,step==1?'.../..1/.13/131/21.':step==-1?'..1/.13/.31/131/21.':'.../..1/.13/131/21.',m)
+}}
+if(o.tail&&p.tail&&!back)tail()
+if(o.wings&&p.wings)for(let s of [-1,1]){
+for(let i=5;i<=11;i++)for(let j=0;j<=11-i;j++)px(16+s*i,y+1+j-(step==1?1:0),j==0||j==11-i?1:j==1?7:6)}
+if(/Centaur|Bariaur/.test(o.name)&&side)stamp(18,y+2,'..11111./11344331/13333332/12222221/12.11.21/11....11')
+let boot=small?'.11./1ff1/1111':'.11./1881/1ff1/.111'
+for(let s of [-1,1]){
+let dx=side?(step?s*3:s):s*2,up=step==s?1:0
+stamp(14+dx,31-(small?3:4)-up,boot,{f:s<0?8:15})
+if(!side&&!small&&s>0){px(19,30-up,0);px(16,30-up,1)};if(side&&s==step)stamp(12+dx,28,'11/1f/11')}
+let h=side?'..11111./.189a981/18999981/18999881/1bcccbb1/.188881./..1111..':F?'..111111../.18aaaa81./.18999981./..899998../..bcccb1../.18888881./..111111..':'..111111../.189aa981./189aaaa981/1899999981/.1bcccb81./.18888881./..111111..'
+let X=side?12:11
+stamp(X,y,h)
+if(robe)stamp(X,y+4,side?'1899981/1899981/18ccc81/.11111.':'.18999981./189aaaa981/18cccccc81/.11111111.')
+if(cape&&back)stamp(11,y,'.1bbbbbb1./1bcddddcb1/1bccccccb1/1bcccbccb1/1bcccbccb1/1bccbbccb1/.1bbbbbb1./..111111..')
+else if(cape&&side)stamp(18,y,'1b1/bc1/cc1/bcc1/bcc1/bbc1/.111')
+if(!back){
+let mark=['bc...b./.bc..d./..bc.b./cb.bccc/bd..bcb','233332/344443/233332/.bcbc.','bc..cb/.bdcb./..c...','aaddaa/99dd99/aaddaa','cdc.cd/.cdc../..c...','a999aa/899998/.8888.','bb...c/.bc.c./..cc..','aaddaa/9cddc9/99cc99','bc..../.bc.../..bc..','8b...8/.8b.8./..8b..','b....b/.c..c./..dd..','88..88/.b..b./..cc..','c....c/.c..c./..dd..','b....8/.b..8./..cb..','..bb../..c...','bc..../.bc.../..bc..'][J]
+if(!side)stamp(13,y+1,mark)
+else if(J==0)stamp(12,y+3,'bcb/bdb/bbb')
+if(!side)px(15,y+4,13)}
+if(g=='shell'&&back)stamp(11,y,'.1111111./165777561/157666751/165555561/156666651/.1555551./..11111..')
+for(let s of side?[1]:[-1,1]){
+let u=side?15+(atk?-3:step):s<0?9+F:19-F,v=y+1+(side?0:s*step)-(atk&&s==1?1:0)
+let arm=plate?'..18/.1aa/1a98/1881/.ff.':'..18/.1a9/2398/2432/.22.'
+if(!side&&s>0)arm=arm.split('/').map(t=>[...t].reverse().join('')).join('/')
+if(side&&atk)stamp(14,y+2,'8998/8881')
+stamp(u,v,arm)}
+if(!side&&!back&&atk)stamp(19,y,'188./1a91/2332/222.');if(back&&o.tail&&p.tail)tail()
+let top=y-11+(atk?(back?-1:side?0:1):0)+(small?1:0)
+let person=p.human,dragon=g=='scale',D=o.detail
+if(person){
+let skin=side?'....111111.../..1156666511./.15677766651./.567666666551/1566655556651/1565243325651/1553444432651/.124414443251/.234414443251/2344433343251/.23333333251./..22222221...':'....111111..../..1156666511../.156777766651./.567666666665./15666555556651/15523444432551/15244444444251/23241144114232/24341144114342/.233444444332./..2233333322../....222222....'
+if(back)skin='....111111..../..1156666511../.156777766651./.567766666665./15666666666651/15666666666651/15666666666651/25665666656652/23566555566532/.225556655522./...11555511.../.....2222.....'
+let left=x-7
+stamp(left,top,skin)
+if(!back&&!side){stamp(x-4,top+7,'11444411/1e4444e1')}
+let style=D||({1:F?3:1,3:2,4:12,34:13,38:5}[p.id]|| (F?2:1))
+if(style==13){
+stamp(left,top,side?'....222222.../..2234444322./.23444444432./.344444444332/2344444444332/2344444444332/2333333333332':'....222222..../..2234444322../.234444444432./.344444444443./23444444444432/23444444444432/23333333333332')
+if(back)stamp(left,top+7,'23333333333332/23333333333332/.223333333322./...22222222...')}
+else if(!back)stamp(left+1,top+4,side?'55665666655/55125566665/1...1255566':'566656666665/551652655655/1..1..1..1.1')
+if([2,4,6,8,11].includes(style))for(let s of side?[1]:[-1,1])stamp(s==1?x+4:x-7,top+6,style==4?'565/565/651/51.':style==6?'561/151/561/151/561/151/561/11.':'561/561/565/655/565/551/51.')
+if(style==5||style==8)stamp(left,top-1,'..111.11111.../.16771777761../1676766767761./15666566566551/15666555666551')
+if([3,7,11].includes(style))stamp(x+(back?-2:4),top+(style==11?4:-2),'.111./16761/17665/15665/.1551/..51.')
+if(style==9)stamp(left+2,top+3,'666777665/.6666655./..66551../..551....')
+if(style==10)stamp(x-2,top-2,'..11./.1761/17661/15661/.1551')
+if((g=='beard'||style==12)&&!back&&style!=13)stamp(x-(side?7:5),top+9,side?'55..51/675551/56651./1551..':'55......55/5655555565/.56677665./..556655../....55....')
+if(!back){
+if(!side)stamp(x-4,top+7,'11444411/1e4444e1')
+else stamp(x-4,top+7,'11/e1')}
+if(g=='ear'||g=='gob'||g=='tusk'||g=='fin'){
+if(!side)stamp(x-9,top+6,'21./242/232/.22')
+stamp(x+5,top+6,'..12/.242/2332/222.')}
+if(g=='tusk'&&!back)stamp(x-(side?6:4),top+9,side?'..e./.2e2':'.e....e./.ee..ee.')
+if(g=='horn'||g=='hoof')stamp(x-6,top-1,'11........11/171......171/1571....1751/.151....151.')
+if(g=='mark'&&!back)stamp(x+1,top+3,'2./.2/2.')
+}else if(dragon){
+let face=side?'.........11111/....111117771./...134445751../..13443335111./.1333333333321/.132233332251./.13e13332111../1231133332321./344333322211../322332211...../23333221....../.222221.......':back?'.11........11./.171..11..171./.157113311751./.123344443321./12344333334421/.133323323331./12332344323321/.133323323331./..1233333321../...12233221.../....123321..../.....1221.....':'.11........11./.171......171./.157113311751./..1234444321../12343333334321/.133223322331./.13e113311e31./123e113311e321/.123344443321./..1342332431../...23333332.../....222222....'
+stamp(x-7,top,face)
+}else{
+let idx=head(o)+(side?64:back?112:0),[w,h,s]=atlas[idx],W=Math.min(16,Math.round(w*.56)),H=12
+for(let v=0;v<H;v++)for(let u=0;u<W;u++){
+let k=parseInt(s[Math.floor((v+.5)*h/H)*w+Math.floor((u+.5)*w/W)],16)
+if(k)px(x-Math.floor(W/2)+u,top+v,k)}}
+if(g=='tusk'&&!back&&!side){stamp(x-4,top+9,'e......e/2e....e2')}
+if(g=='leaf'||o.variant==2)stamp(x+3,top+1,'..55/.575/565./51..')
+if(o.variant==1)stamp(x-6,top-2,'11........11/171......171/151......151')
+if((!person&&D==1)||o.variant==3)stamp(x-4,top-2,'....1..../.1.171.1./171575171/151.5.151')
+if(o.variant==4||(!person&&D==2))stamp(x-5,top+4,'bbccccccbb/....dd....')
+if(g=='scale'&&D==3)stamp(x-2,top+2,'bcdcb/.bcb.')
+return dir=='east'?a.map((_,k)=>a[k^31]):a}
