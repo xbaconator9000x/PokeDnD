@@ -2,6 +2,7 @@ name: Oldale player creator
 on:
   push:
     branches: ['test/emerald-humanoid-walk-20261222']
+    paths: ['players/**', '.github/workflows/oldale-players.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +46,8 @@ jobs:
           cd players
           npm install --ignore-scripts --no-save playwright@1.56.1
           node test.cjs
-          cp phone.png desktop.png orc.zip ../evidence/
+          unzip -t orc.zip
+          cp phone.png desktop.png orc.zip PokeDnD-Creator.html ../evidence/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
