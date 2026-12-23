@@ -35,7 +35,6 @@ for part in range(8):
         colors.append(words(raw[i+2048:i+2080]))
         offsets.append('{%d,%d}' % unpack('bb', raw[i+2080:i+2082]))
 data += 'static const u16 sContact[256][1024] ALIGNED(4) = {' + ',\n'.join(hits) + '};\n'
-data += 'static const u16 sHitColors[256][16] ALIGNED(4) = {' + ','.join(colors) + '};\n'
 data += 'static const s8 sOffsets[256][2] = {' + ','.join(offsets) + '};\n'
 data += """
 EWRAM_DATA volatile u32 gContactTest = 0;
@@ -72,7 +71,7 @@ static void WalkPreview(void)
         u32 id = skin * 4 + sContactDir;
         u32 art = sContactDir == 3 ? id - 2 : id;
         RequestSpriteCopy((const u8 *)sContact[art], (u8 *)OBJ_VRAM0 + sprite->oam.tileNum * 32, 2048);
-        LoadPalette(sHitColors[art], OBJ_PLTT_ID(sprite->oam.paletteNum), 32);
+        LoadPalette(sWalkPals[skin], OBJ_PLTT_ID(sprite->oam.paletteNum), 32);
         sContactX = sOffsets[id][0];
         sContactY = sOffsets[id][1];
         sprite->x2 += sContactX;
