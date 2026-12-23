@@ -2,7 +2,7 @@ name: Oldale player creator
 on:
   push:
     branches: ['test/emerald-humanoid-walk-20261222']
-    paths: ['players/**', '.github/workflows/oldale-players.yml']
+    paths: ['players/*.py', 'players/*.c', 'players/engine.js', 'players/export.js', 'players/atlas.json', 'players/demo.cjs', 'players/species.json']
   workflow_dispatch:
 permissions:
   contents: read

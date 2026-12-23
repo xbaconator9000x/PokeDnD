@@ -1,0 +1,28 @@
+name: Player creator interface
+on:
+  push:
+    branches: ['test/emerald-humanoid-walk-20261222']
+    paths: ['players/**', '.github/workflows/player-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interface:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check creation, conditional controls and export
+        working-directory: players
+        run: |
+          node build.cjs
+          npm install --ignore-scripts --no-save playwright@1.56.1
+          node test.cjs
+          unzip -t orc.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: character-creator
+          path: |
+            players/PokeDnD-Creator.html
+            players/phone.png
+            players/desktop.png
+            players/orc.zip
