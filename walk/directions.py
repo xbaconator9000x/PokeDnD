@@ -17,22 +17,22 @@ def words(data):
     return '{' + ','.join(map(str,unpack('<%dH' % (len(data)//2), data))) + '}'
 tiles, palettes = [], []
 import base64, zlib
-for part in [8]:
+for part in range(9):
     raw = zlib.decompress(base64.b64decode(Path(f'walk/tiles{part}.b64').read_bytes()))
     assert len(raw) == 8 * 18464
     for offset in range(0, len(raw), 18464):
         block = raw[offset:offset+18464]
         tiles.append('{' + ','.join(words(block[i:i+2048]) for i in range(0,18432,2048)) + '}')
         palettes.append(words(block[18432:]))
-data = 'static const u16 sWalkTiles[8][9][1024] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
-data += 'static const u16 sWalkPals[8][16] ALIGNED(4) = {' + ','.join(palettes) + '};\n'
+data = 'static const u16 sWalkTiles[72][9][1024] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
+data += 'static const u16 sWalkPals[72][16] ALIGNED(4) = {' + ','.join(palettes) + '};\n'
 data += """
 EWRAM_DATA volatile u8 gWalkSkin = 0;
 EWRAM_DATA volatile u32 gWalkPos = 0;
 
 static void WalkPreview(void)
 {
-    u32 skin = gWalkSkin % 8;
+    u32 skin = gWalkSkin % 72;
     struct ObjectEvent *player;
     struct Sprite *sprite;
     u32 index;

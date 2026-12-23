@@ -36,7 +36,7 @@ jobs:
           for f in *.rgb; do
             ffmpeg -loglevel error -f rawvideo -pix_fmt rgb0 -s 240x160 -r 20 -i "$f" -filter_complex 'scale=240:160:flags=neighbor,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none' -loop 0 "evidence/${f%.rgb}.gif"
           done
-          awk -F, 'NR>1 {if($1==s){if($3>x)m[s,"e"]=1;if($3<x)m[s,"w"]=1;if($4>y)m[s,"s"]=1;if($4<y)m[s,"n"]=1} s=$1;x=$3;y=$4} END{print length(m),"of 32 direction checks";exit length(m)!=32}' evidence/positions.csv
+          awk -F, 'NR>1 {if($1==s){if($3>x)m[s,"e"]=1;if($3<x)m[s,"w"]=1;if($4>y)m[s,"s"]=1;if($4<y)m[s,"n"]=1} s=$1;x=$3;y=$4} END{print length(m),"of 288 direction checks";exit length(m)!=288}' evidence/positions.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:

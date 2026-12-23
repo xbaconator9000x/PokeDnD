@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <assert.h>
 static color_t lcd[240*160];
-static const char *names[]={"rig_bandit","rig_goblin","rig_orc","rig_skeleton","rig_cultist","rig_hobgoblin","rig_frost_orc","rig_revenant"};
+static const char *names[]={"goblin_spearman","goblin_archer","kobold","bandit","orc_warrior","hobgoblin","bugbear","ogre","grey_wolf","dire_wolf","brown_bear","wild_boar","giant_rat","giant_bat","giant_spider","giant_snake","skeleton_swordsman","skeleton_archer","zombie","ghoul","white_ghost","black_shadow","wraith","mummy","vampire","lich","death_knight","banshee","animated_armour","flying_sword","chest_mimic","gelatinous_cube","giant_scorpion","giant_centipede","giant_toad","giant_crab","crocodile","shark","giant_octopus","giant_eagle","panther","sabre_tooth_tiger","elk","raven","gnoll","lizardfolk","harpy","forest_dryad","red_dragon","blue_dragon","green_dragon","black_dragon","wyvern","griffon","hippogriff","manticore","minotaur","troll","cyclops","stone_golem","fire_elemental","water_elemental","earth_elemental","air_elemental","rig_bandit","rig_goblin","rig_orc","rig_skeleton","rig_cultist","rig_hobgoblin","rig_frost_orc","rig_revenant"};
 int main(int argc,char **argv){
     assert(argc==4 && sizeof(color_t)==4);
     unsigned skin=strtoul(argv[2],NULL,16), pos=strtoul(argv[3],NULL,16);
@@ -29,7 +29,7 @@ int main(int argc,char **argv){
     FILE *log=fopen("evidence/positions.csv","w");
     assert(log);
     fprintf(log,"skin,frame,x,y\n");
-    for(int i=0;i<8;i++){
+    for(int i=0;i<72;i++){
         if(i) assert(c->loadState(c,state));
         c->busWrite8(c,skin,i);
         char path[64];
