@@ -27,15 +27,15 @@ for part in range(9):
 data = 'static const u16 sWalkTiles[72][9][1024] ALIGNED(4) = {' + ',\n'.join(tiles) + '};\n'
 data += 'static const u16 sWalkPals[72][16] ALIGNED(4) = {' + ','.join(palettes) + '};\n'
 hits, colors, offsets = [], [], []
-for part in range(8):
+for part in range(9):
     raw = zlib.decompress(base64.b64decode(Path(f'walk/hits{part}.b64').read_bytes()))
     assert len(raw) == 32 * 2082
     for i in range(0,len(raw),2082):
         hits.append(words(raw[i:i+2048]))
         colors.append(words(raw[i+2048:i+2080]))
         offsets.append('{%d,%d}' % unpack('bb', raw[i+2080:i+2082]))
-data += 'static const u16 sContact[256][1024] ALIGNED(4) = {' + ',\n'.join(hits) + '};\n'
-data += 'static const s8 sOffsets[256][2] = {' + ','.join(offsets) + '};\n'
+data += 'static const u16 sContact[288][1024] ALIGNED(4) = {' + ',\n'.join(hits) + '};\n'
+data += 'static const s8 sOffsets[288][2] = {' + ','.join(offsets) + '};\n'
 data += """
 EWRAM_DATA volatile u32 gContactTest = 0;
 EWRAM_DATA static u8 sContactTimer = 0;
@@ -61,12 +61,12 @@ static void WalkPreview(void)
     if (index >= 9)
         index = 0;
     sContactX = sContactY = 0;
-    if (skin < 64 && (gMain.newKeys & R_BUTTON) && !sContactTimer)
+    if (skin < 72 && (gMain.newKeys & R_BUTTON) && !sContactTimer)
     {
         sContactTimer = 12;
         sContactDir = player->facingDirection == DIR_WEST ? 1 : player->facingDirection == DIR_NORTH ? 2 : player->facingDirection == DIR_EAST ? 3 : 0;
     }
-    if (sContactTimer && skin < 64)
+    if (sContactTimer && skin < 72)
     {
         u32 id = skin * 4 + sContactDir;
         u32 art = sContactDir == 3 ? id - 2 : id;

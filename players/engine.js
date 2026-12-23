@@ -189,4 +189,5 @@ if(o.variant==1)stamp(x-6,top-2,'11........11/171......171/151......151')
 if((!person&&D==1)||o.variant==3)stamp(x-4,top-2,'....1..../.1.171.1./171575171/151.5.151')
 if(o.variant==4||(!person&&D==2))stamp(x-5,top+4,'bbccccccbb/....dd....')
 if(g=='scale'&&D==3)stamp(x-2,top+2,'bcdcb/.bcb.')
+if(small&&back&&cape&&step)stamp(step==1?12:17,30,'881/111')
 return dir=='east'?a.map((_,k)=>a[k^31]):a}

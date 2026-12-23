@@ -31,7 +31,7 @@ int main(int argc,char **argv){
     FILE *log=fopen("evidence/contacts.csv","a");
     assert(log);
     fprintf(log,"skin,hour,frame,x,y,contact\n");
-    for(int i=0;i<64;i++){
+    for(int i=0;i<72;i++){
         if(i) assert(c->loadState(c,state));
         c->busWrite8(c,skin,i);
         char path[64];
