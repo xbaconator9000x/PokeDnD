@@ -869,7 +869,7 @@ static void DisplayBattleResult(void)
     /* Observe the live system SP at this combat phase; never write stack memory. */
     PokeDnD_SampleSystemStack();
 #endif
-    if (sResultShown || sBattle.outcome == FIGHTING)
+    if (sDice.active || sResultShown || sBattle.outcome == FIGHTING)
         return;
     sResultShown = TRUE;
     /* Neither game-over case is faked by this adapter. */
@@ -1039,7 +1039,7 @@ static void RunGoblinTurn(void)
         gPokeDnDTurnRollover = FighterBudgetWord();
         ClearBoardCues();
         TacticalWitness(D20_UI_EVENT_NONE);
-        PokeDnD_HudTactical(&sBattle, &sTactical);
+        if (!sDice.active) PokeDnD_HudTactical(&sBattle, &sTactical);
     }
     PublishTurnCounts();
 }
@@ -1397,7 +1397,8 @@ static bool8 TickDice(u16 keys)
             StartMoveFx(&sBattle.units[sDice.actor], &sBattle.units[sDice.target]);
         else {
             if (!sDice.heal) StartImpact(sDice.target, sDice.result);
-            PokeDnD_HudTactical(&sBattle, &sTactical);
+            if (sBattle.outcome != FIGHTING) DisplayBattleResult();
+            else PokeDnD_HudTactical(&sBattle, &sTactical);
         }
         return TRUE;
     }
@@ -1806,7 +1807,7 @@ static void HandleTactical(u16 keys)
     }
     TacticalWitness(event);
     DrawBoardCues();
-    PokeDnD_HudTactical(&sBattle, &sTactical);
+    if (!sDice.active) PokeDnD_HudTactical(&sBattle, &sTactical);
 }
 /* Native field interaction prototype: pressing A next to an existing
  * Rocket actor opens the tactical encounter without the debug chord.
@@ -2048,6 +2049,8 @@ bool8 PokeDnD_HandleOverworldInput(u16 newKeys, u16 heldKeys)
         return TRUE;
     }
     RunEnemyPhases();
+    /* Keep the pre-roll HP and turn ribbon until TickDice reveals the result. */
+    if (sDice.active) return TRUE;
     if (sBattle.outcome != FIGHTING) {
         DisplayBattleResult();
         return TRUE;
