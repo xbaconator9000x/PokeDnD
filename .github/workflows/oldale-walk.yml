@@ -2,6 +2,7 @@ name: Oldale walking sprites
 on:
   push:
     branches: ['test/emerald-humanoid-walk-20261222']
+    paths-ignore: ['players/**', '.github/workflows/oldale-players.yml', '.github/workflows/oldale-walk.yml']
   workflow_dispatch:
 permissions:
   contents: read

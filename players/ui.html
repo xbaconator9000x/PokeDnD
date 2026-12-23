@@ -1,0 +1,47 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PokéDnD • Character creator</title>
+<style>
+*{box-sizing:border-box}body{background:#101825;color:#f4eddc;margin:auto;max-width:1000px;padding:22px;font:15px system-ui}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:18px}h1{margin:4px 0;font: bold 29px Georgia}small,b{color:#edbf74;letter-spacing:2px;font-size:11px;font-weight:750;text-transform:uppercase}main{display:grid;grid-template-columns:1.02fr 1fr;gap:16px;align-items:start}article,section{border:1px solid #39465b;background:#1b2639;border-radius:16px;padding:18px}article{position:sticky;top:12px}button,select,input,.btn{font:inherit;cursor:pointer;border:1px solid #485977;border-radius:8px;background:#26354e;padding:10px;color:inherit;min-width:0;max-width:100%}button:hover,.btn:hover,button.on{background:#44635e;border-color:#7fc9ad}select,input{display:block;width:100%;margin-top:5px}label{display:block;font-size:14px;color:#dddccc;margin:7px 0;flex:1}nav{flex-wrap:wrap}nav button{flex:1;font-size:13px}h2{font: bold 23px Georgia;margin:5px 0 15px}p{font-size:13px;line-height:1.5;color:#b3c5d9;margin:9px 0}canvas{image-rendering:pixelated;display:block;width:100%}figure{margin:0;background:radial-gradient(ellipse at 50% 85%,#b6cdad 0%,#d9dfbf 57%,#ede6ca);border-radius:12px;padding:10px}#portrait{width:64%;margin:auto}#world{margin:6px 0 0}.gold{background:#f3c378;color:#201d1c;font-weight:bold;border:none;width:100%;margin:12px 0 0}input[type=color]{height:38px;padding:2px}input[type=checkbox]{display:inline;width:auto;accent-color:#7fc9ad}hr{border:0;border-top:1px solid #39465b;margin:16px 0}.sw{padding:0;display:flex;gap:3px;margin:5px 0 12px}.sw button{padding:0;height:22px;border-radius:4px;flex:1}.sw button.on{border:2px solid white}footer{font-size:12px;opacity:.7;margin:16px 0}.btn{margin:0}#origin{min-height:2em}.dirs{display:flex;justify-content:space-around;color:#314342;font-size:11px;font-weight:750}#pick{width:100%}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eebd74}
+@media(max-width:720px){body{padding:10px}main{display:block}article{z-index:1;top:0;padding:10px;margin-bottom:10px;box-shadow:0 4px 12px #10182588}h1{font-size:22px}header{margin:6px 0 10px}h2{font-size:18px;margin:0 0 6px}figure{display:flex;align-items:center;padding:4px}#portrait{width:32%}figure div{width:68%}nav button{padding:8px}#motion{margin-top:6px}article p{display:none}article .gold{margin-top:6px;padding:8px}section{padding:13px}}
+</style>
+<header><div><small>PokéDnD &nbsp; / &nbsp; Adventurers</small><h1>Character creator</h1></div><button id=random>Shuffle</button></header>
+<main><article><h2 id=title></h2><figure><canvas id=portrait width=64 height=64></canvas><div><canvas id=world width=128 height=32></canvas><div class=dirs><span>South</span><span>West</span><span>North</span><span>East</span></div></div></figure><p>64 × 64 front sprite &nbsp; · &nbsp; 32 × 32 overworld</p>
+<nav id=motion><button>Idle</button><button class=on>Walk</button><button>Attack</button></nav>
+<button class=gold id=download>Export sprite pack ↓</button><p>Indexed PNGs, 4bpp tiles, palette and character settings</p></article>
+<section><b>01 &nbsp; Character</b>
+<label>Example<select id=pick><option>Red Dragonborn · Paladin</option><option>Pale Orc · Rogue</option><option>Wood Elf · Druid</option><option>Warforged · Artificer</option><option>Custom</option></select></label>
+<div class=row><label>Body type<select id=body><option>Masculine</option><option>Feminine</option></select></label><label>Class<select id=job></select></label></div>
+<label>Race<input type=search id=search placeholder="Search by name or book"></label><select aria-label="Race" id=race></select><p id=origin></p>
+<hr><b>02 &nbsp; Details</b><div class=row><label id=detailLabel>Appearance<select id=detail></select></label><label>Extra detail<select id=variant><option>None</option><option>Horn tips</option><option>Leaves</option><option>Spikes</option><option>Headband</option></select></label></div>
+<div class=row><label id=tailLabel><input id=tail type=checkbox> Tail</label><label id=wingLabel><input id=wings type=checkbox> Wings</label></div>
+<hr><b>03 &nbsp; Colours</b><div id=colours></div>
+<div class=row><button id=reset>Reset colours</button><label class=btn>Load settings<input type=file id=load accept=".json" style="display:none"></label></div><p id=message>Choose a swatch or tap the colour bar for a custom shade.</p></section></main>
+<footer>Shared character art • Includes partner and legacy appearances • Visual presets only</footer>
+<script>
+/*DATA*/
+const el=id=>document.getElementById(id),set=(id,items)=>el(id).replaceChildren(...items.map((s,i)=>new Option(s,i)))
+let o=preset(),mode=1,tick=0
+const names=Object.keys(species).sort(),keys=['hair','skin','cloth','trim']
+set('job',outfits)
+function list(){let q=el('search').value.toLowerCase(),l=names.filter(n=>(n+' '+species[n]).toLowerCase().includes(q));el('race').replaceChildren(...l.map(n=>new Option(n,n)));el('race').value=l.includes(o.name)?o.name:'';el('origin').textContent=q?l.length+' results. Choose a race above.':species[o.name]}
+let sw='201e2b 514035 9f583a c08d67 f0b68d f6dace e4e1cf a1afbe 647382 8fa56a 277d67 385984 643c8f d47791 c54439 e99f3c'.split(' ')
+keys.forEach((k,i)=>{let l=document.createElement('label');l.textContent=['Hair / crest','Skin / scales','Clothing','Trim / cape'][i];let a=document.createElement('input');a.type='color';a.id=k;a.oninput=()=>{o[k]=a.value.slice(1);change()};l.append(a);let b=document.createElement('div');b.className='sw';sw.forEach(c=>{let t=document.createElement('button');t.style.background='#'+c;t.title='#'+c;t.onclick=()=>{o[k]=c;change()};b.append(t)});el('colours').append(l,b)})
+function draw(){
+let pal=palette(o);function paint(id,pixels,n,x){let ctx=el(id).getContext('2d'),a=ctx.createImageData(n,n);pixels.forEach((q,k)=>{if(q)a.data.set([...pal[q].map(v=>v*255/31),255],k*4)});ctx.putImageData(a,x,0)}
+paint('portrait',render(o),64,0)
+let f=mode==0?0:mode==1?[0,1,0,2][tick%4]:tick%6<2?3:0
+;['south','west','north','east'].forEach((d,i)=>paint('world',render(o,d,f),32,i*32))}
+function options(p){return p.human?styles:specials[p.g]||['Natural','Crest','Band']}
+function sync(){let p=profile(o.name);el('title').textContent=o.name+' · '+outfits[o.job];el('search').value='';list();el('body').selectedIndex=o.body;el('job').selectedIndex=o.job;set('detail',options(p));el('detailLabel').firstChild.textContent=p.human?'Hair style':'Detail';el('detail').selectedIndex=o.detail;el('variant').selectedIndex=o.variant;el('tailLabel').hidden=!p.tail;el('wingLabel').hidden=!p.wings;for(let k of ['tail','wings'])el(k).checked=o[k];keys.forEach(k=>el(k).value='#'+o[k]);draw()}
+function change(){el('pick').selectedIndex=4;sync()}
+el('search').oninput=list
+el('race').onchange=e=>{let a=preset(e.target.value,o.body,o.job);o={...a,cloth:o.cloth,trim:o.trim};change()}
+for(let k of ['body','job','detail','variant'])el(k).onchange=e=>{o[k]=e.target.selectedIndex;if(k=='job'){o.cloth=dyes[o.job];o.trim=trim[o.job]}change()}
+for(let k of ['tail','wings'])el(k).onchange=e=>{o[k]=e.target.checked;change()}
+el('pick').onchange=e=>{o=[preset(),{...preset('Orc',1,9),skin:'d8cebe',hair:'23202c'},preset('Wood Elf',1,4),preset('Warforged',0,0),o][e.target.selectedIndex];sync()}
+el('reset').onclick=()=>{let a=preset(o.name,o.body,o.job);for(let k of keys)o[k]=a[k];change()}
+el('random').onclick=()=>{let rand=n=>Math.floor(Math.random()*n);o=preset(names[rand(names.length)],rand(2),rand(14));o.detail=rand(options(profile(o.name)).length);change()}
+Array.from(el('motion').children).forEach((a,i)=>a.onclick=()=>{mode=i;tick=0;for(let b of a.parentNode.children)b.classList.toggle('on',b===a);draw()})
+el('download').onclick=()=>{let a=document.createElement('a');a.download=o.name.replace(/[^a-z0-9]+/gi,'-')+'-'+outfits[o.job]+'.zip';a.href=URL.createObjectURL(new Blob([archive(files(o))],{type:'application/zip'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+el('load').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!names.includes(a.name)||keys.some(k=>!/^([a-f0-9]{6})$/i.test(a[k]))||['body','job','detail','variant'].some((k,i)=>!Number.isInteger(a[k])||a[k]<0||a[k]>=[2,16,options(profile(a.name)).length,5][i]))throw Error();o=a;change();el('message').textContent='Settings loaded.'}catch{el('message').textContent='Choose player.json from an exported pack.'}}
+sync();setInterval(()=>{tick++;draw()},165)
+</script></html>
