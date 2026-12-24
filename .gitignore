@@ -12,3 +12,4 @@ build/
 *.key
 .env
 .env.*
+/gba/npc_scene.h

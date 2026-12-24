@@ -132,7 +132,7 @@ $('save').onclick=()=>{
  if(old&&!confirm('Update '+S.name+' in this roster?'))return
  let n={id:old?.id||String(Date.now()),s:structuredClone(S)}
  if(old)Object.assign(old,n);else saved.members.push(n)
- if(writeStore())msg('Saved '+S.name+' to My NPCs')
+ if(writeStore())msg('Saved '+S.name+' to Maps & NPCs')
  members();$('library').showModal();selectNPC(n.id)
  let npc=record(S);window.dispatchEvent(new CustomEvent('pokednd:npc-saved',{detail:npc}));if(parent!==window&&location.origin!=='null')parent.postMessage({type:'pokednd:npc-saved',npc},location.origin)
 }

@@ -198,18 +198,38 @@ static void input(uint16_t keys)
     }
 }
 
+#ifdef PDN_SCENE
+#include "workshop.h"
+#endif
 int main(void)
 {
     uint16_t previous=0;
     REG_DISPCNT=MODE3_BG2;
     reset();
+#ifdef PDN_SCENE
+    int viewing=1;
+    workshop(0);
+#else
     draw(); /* Redraw only when the map or combat state changes. */
+#endif
     for(;;) {
         uint16_t keys, pressed;
         while(REG_VCOUNT>=160) { }
         while(REG_VCOUNT<160) { }
         keys=(uint16_t)(~REG_KEYINPUT)&0x03ff;
         pressed=(uint16_t)(keys&~previous);
+#ifdef PDN_SCENE
+        if (!viewing && (pressed & KEY_SELECT) && (keys & KEY_L)) {
+            viewing=1;
+            workshop(0);
+        } else if (viewing) {
+            if (pressed & KEY_START) { viewing=0; draw(); }
+            else if (pressed) workshop(pressed);
+            previous=keys;
+            continue;
+        }
+        if (viewing) { previous=keys; continue; }
+#endif
         if(d20_current(&battle)==grunt) {
             input(0);
             draw();

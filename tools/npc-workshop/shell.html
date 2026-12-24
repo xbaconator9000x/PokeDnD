@@ -39,6 +39,6 @@
 <footer>Local workshop · Your roster stays in this browser. Export JSON to move an NPC between devices. Save a copy before clearing site data.</footer>
 <dialog id=library><div class=spread><h2>Maps & NPCs</h2><button id=close>Close</button></div><div class=row><select id=maps aria-label="Map"></select><select id=zoom aria-label="Zoom"><option value=1>1×</option><option selected value=2>2×</option><option value=3>3×</option></select><select id=facing aria-label="Facing"><option>South</option><option>North</option><option>West</option><option>East</option></select><button id=remove>Remove</button><button id=cancel>Done</button></div>
 <p id=status role=status></p><div class=viewport><canvas id=scene></canvas></div>
-<div class=row><button id=project>Save map JSON</button><button id=restore>Open map JSON</button><input hidden id=mapfile type=file accept=".json"><button id=picture>PNG</button><button id=game>GBA scene</button></div><div id=members></div></dialog>
+<div class=row><button id=project>Save map JSON</button><button id=openMap>Open map JSON</button><input hidden id=mapfile type=file accept=".json"><button id=picture>PNG</button><button id=game>GBA scene</button></div><div id=members></div></dialog>
 <div id=toast hidden role=status></div>
 <script>if(!globalThis.structuredClone)globalThis.structuredClone=x=>JSON.parse(JSON.stringify(x));const MAPS=__MAPS__;const LIB=__BANK__</script><script>__ENGINE__</script><script>__APP__</script></html>

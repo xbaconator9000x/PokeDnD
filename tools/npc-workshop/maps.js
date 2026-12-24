@@ -14,7 +14,7 @@ function selectNPC(id,key=null){
 }
 function changeMap(){
  saved.map=picker.value
- ready=false;background=null;selectNPC(null)
+ ready=false;background=null;selectNPC(selected?null:placing)
  const src=MAPS[picker.value]
  if(!src){canvas.width=224;canvas.height=128;ready=true;scene();return}
  const img=new Image()
@@ -48,6 +48,7 @@ canvas.onclick=e=>{
  let [u,v]=coords(e),x=u>>4,y=v>>4,key=x+','+y,m=occupants()
  if(m[key])return selectNPC(m[key].id,key)
  if(!placing&&m[x+','+(y+1)])return selectNPC(m[x+','+(y+1)].id,x+','+(y+1))
+ if(placing&&y===0){$('status').textContent='Leave one tile above the feet for the head.';return}
  if(!placing||x<0||y<0||(x+1)*16>canvas.width||(y+1)*16>canvas.height)return
  if(selected)delete m[selected]
  m[key]={x,y,id:placing,dir:Math.max(0,face.selectedIndex)}
@@ -64,7 +65,7 @@ function project(){
  return {format:'pokednd-map-v1',map:picker.value,tile:16,actors,npcs:saved.members.filter(n=>actors.some(p=>p.id===n.id)).map(n=>({id:n.id,npc:record(n.s)}))}
 }
 $('project').onclick=()=>download(new Blob([JSON.stringify(project())],{type:'application/json'}),'-map.json')
-$('restore').onclick=()=>$('mapfile').click()
+$('openMap').onclick=()=>$('mapfile').click()
 $('mapfile').onchange=async e=>{
  try{
   const f=e.target.files[0];if(!f)return
@@ -86,7 +87,7 @@ $('mapfile').onchange=async e=>{
   for(const {x,y,id,dir} of data.actors){
    const key=x+','+y
    if(!ids.has(id)||![x,y,dir].every(Number.isInteger)||x<0||y<0||dir<0||dir>3||(x+1)*16>canvas.width||(y+1)*16>canvas.height||map[key])throw Error()
-   map[key]={x,y,dir,id:ids.get(id)}
+   map[key]={x,y,id:ids.get(id),dir}
   }
   if(!confirm('Replace placements on '+picker.value+'?'))return
   saved.members=roster;saved.world[picker.value]=map;selectNPC(null);members();persist()
