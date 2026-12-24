@@ -223,6 +223,28 @@ def authored_fighter_goblin_map(original: str) -> str:
     })
     return json.dumps(data, indent=2) + "\n"
 
+def goblin_graphics(source):
+    """Reserve the unused ID immediately below VAR_0 for this replay event only."""
+    changes = [
+        ("static const struct SpritePalette sObjectEventSpritePalettes[] = {",
+         '#include "pokednd_goblin.h"\nstatic const struct SpritePalette sObjectEventSpritePalettes[] = {'),
+        ("{gObjectEventPaletteNeonLight,          OBJ_EVENT_PAL_TAG_NEON_LIGHT},",
+         "{gObjectEventPaletteNeonLight,          OBJ_EVENT_PAL_TAG_NEON_LIGHT},\n    {sD20GoblinColors, 0xD20A},"),
+        ("const struct ObjectEventGraphicsInfo *GetObjectEventGraphicsInfo(u16 graphicsId)\n{",
+         "const struct ObjectEventGraphicsInfo *GetObjectEventGraphicsInfo(u16 graphicsId)\n{\n"
+         "    if (graphicsId == NUM_OBJ_EVENT_GFX) return &sD20GoblinInfo;"),
+        ("const struct ObjectEventTemplate objectEventTemplateLocal = TryGetObjectEventTemplateForOWE(objectEventTemplate);",
+         """struct ObjectEventTemplate objectEventTemplateLocal = TryGetObjectEventTemplateForOWE(objectEventTemplate);
+    if (mapGroup == MAP_GROUP(MAP_OLDALE_TOWN) && mapNum == MAP_NUM(MAP_OLDALE_TOWN)
+        && objectEventTemplateLocal.localId == 6 && objectEventTemplateLocal.graphicsId == OBJ_EVENT_GFX_BUG_CATCHER)
+        objectEventTemplateLocal.graphicsId = NUM_OBJ_EVENT_GFX;"""),
+    ]
+    for old, new in changes:
+        if source.count(old) != 1:
+            raise RuntimeError("Pinned event graphics anchor changed: " + old)
+        source = source.replace(old, new, 1)
+    return source
+
 def install(upstream: Path, *, check_only: bool = False, field_replay: bool = False, follower_replay: bool = False,
             follower_species: str = "pikachu"):
     upstream = upstream.resolve()
@@ -261,6 +283,10 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
         upstream / "src/d20_field.c": SOURCE / "src/d20_field.c",
         upstream / "src/pokednd_overworld.c": SOURCE / "integration/emerald/pokednd_overworld.c",
     }
+    if field_replay:
+        event_source = upstream / "src/event_object_movement.c"
+        event_patch = goblin_graphics(event_source.read_text(encoding="utf-8"))
+        target_files[upstream / "include/pokednd_goblin.h"] = SOURCE / "integration/emerald/pokednd_goblin.h"
     for dest, origin in target_files.items():
         if not origin.is_file():
             raise RuntimeError(f"Missing own integration source: {origin}")
@@ -337,6 +363,7 @@ def install(upstream: Path, *, check_only: bool = False, field_replay: bool = Fa
     if field_replay:
         stack_target.write_text(stack_modified)
         linker_target.write_text(linker_modified)
+        event_source.write_text(event_patch, encoding="utf-8")
         replay_target.write_text(replay_modified, encoding="utf-8")
         replay_map.write_text(map_modified, encoding="utf-8")
     target.write_text(content.replace(include_anchor, include_replacement, 1)

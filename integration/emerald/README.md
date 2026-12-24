@@ -323,3 +323,19 @@ includes natural 1 and 20 rules and both rolls when Dodge applies. Damage
 is shown before critical dice and HP limits. Sleep Powder instead shows
 the chance of putting the target to sleep, its CON modifier and the save DC.
 A confirms the roll and B cancels. Previewing consumes no actions or RNG.
+
+### Initiative and health
+
+The left card is the active turn, marked by a pointer. The right card
+shows the next turn. The number beside each name is its initiative total.
+The centre tracks the round, movement in tiles, Action (A), Bonus Action
+(B) and Reaction (R). In the follower encounter the ally shares its
+trainer's card. Both fixtures currently have two initiative slots.
+
+Green ally and red enemy bars track field objects. A gold marker indicates
+the acting unit. Health remains at its pre-roll value during dice playback.
+The cards remain available if the sprite engine has no free slots.
+
+The Oldale replay maps local event 6 to the original PokéDnD R9 Goblin
+Spearman sheet at spawn. The map token remains a compatibility placeholder.
+The remap is confined to the test build and leaves other NPCs unchanged.

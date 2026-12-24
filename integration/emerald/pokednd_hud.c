@@ -137,13 +137,6 @@ static void Pane(u8 id, u8 x, u8 y, u8 w, u8 h, u8 fill)
     FillWindowPixelRect(id, fill, x + 2, y + 2, w - 4, h - 4);
 }
 
-static void BudgetText(const u8 *name, u8 amount, u8 x, u8 y)
-{
-    BoardText(sBoardStatusId, name, x, y, FALSE);
-    BoardText(sBoardStatusId, amount ? COMPOUND_STRING("1/1") : COMPOUND_STRING("0/1"),
-              x + 46, y, FALSE);
-}
-
 static void MenuRow(u8 x, u8 y, u8 width, const u8 *label, bool8 selected, bool8 enabled)
 {
     static const u8 muted[] = {TEXT_COLOR_TRANSPARENT, TEXT_COLOR_LIGHT_GRAY, TEXT_COLOR_WHITE};
@@ -428,6 +421,75 @@ bool8 PokeDnD_RollInput(u16 keys, const D20Battle *b, const D20Ui *ui)
     return TRUE;
 }
 
+/* Each card represents a real initiative slot. Commanded followers share
+ * their owner's slot. Draw the acting slot first, including round rollover. */
+static void TurnCard(const D20Battle *b, const D20Ui *ui, int id, u8 x, bool8 now)
+{
+    const D20Unit *u = &b->units[id];
+    const bool8 linked = id == ui->owner && ui->follower >= 0 &&
+                         ui->follower < b->count && b->units[ui->follower].deployed;
+    const bool8 enemy = id == ui->target;
+    u8 line[40];
+    Pane(sBoardStatusId, x, 0, 75, 32, now ? UI_TEAL : TEXT_COLOR_WHITE);
+    StringCopy(line, now ? COMPOUND_STRING("> ") : COMPOUND_STRING(""));
+    StringAppend(line, RollName(id));
+    BoardText(sBoardStatusId, line, x + 4, 0, now);
+    StringCopy(line, COMPOUND_STRING(""));
+    RollNumber(line, u->initiative, FALSE);
+    BoardText(sBoardStatusId, line, x + 57, 0, now);
+    StringCopy(line, COMPOUND_STRING(""));
+    AppendHp(line, u);
+    StringAppend(line, COMPOUND_STRING(" AC"));
+    AppendNumber(line, u->ac);
+    BoardText(sBoardStatusId, line, x + 4, 9, now);
+    if (linked) {
+        const D20Unit *p = &b->units[ui->follower];
+        StringCopy(line, sFollowerName);
+        StringAppend(line, COMPOUND_STRING(" "));
+        AppendHp(line, p);
+        if (GetStringWidth(FONT_SMALL, line, 0) > 67) {
+            StringCopy(line, COMPOUND_STRING("Ally "));
+            AppendHp(line, p);
+        }
+    } else if (u->hp <= 0) StringCopy(line, COMPOUND_STRING("Down"));
+    else if (u->asleep) StringCopy(line, COMPOUND_STRING("Asleep"));
+    else if (u->dodging) StringCopy(line, COMPOUND_STRING("Dodging"));
+    else if (b->outcome != FIGHTING) StringCopy(line, COMPOUND_STRING("Standing"));
+    else StringCopy(line, now ? COMPOUND_STRING("NOW") : COMPOUND_STRING("NEXT"));
+    BoardText(sBoardStatusId, line, x + 4, 18, now);
+    int hp = u->hp > 0 && u->max_hp > 0 ? (67 * u->hp + u->max_hp - 1) / u->max_hp : 0;
+    FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_LIGHT_GRAY, x + 4, 28, 67, 2);
+    if (hp) FillWindowPixelRect(sBoardStatusId, enemy ? TEXT_COLOR_RED : TEXT_COLOR_GREEN,
+                                x + 4, 28, hp > 67 ? 67 : hp, 2);
+}
+
+static void TurnRibbon(const D20Battle *b, const D20Ui *ui)
+{
+    int8_t order[2] = {ui->owner, ui->target};
+    if (d20_turn_preview(b, order, 2) != 2) {
+        order[0] = ui->owner;
+        order[1] = ui->target;
+    }
+    TurnCard(b, ui, order[0], 0, b->outcome == FIGHTING);
+    TurnCard(b, ui, order[1], 141, FALSE);
+    const D20Unit *u = &b->units[order[0]];
+    u8 line[32];
+    Pane(sBoardStatusId, 76, 0, 64, 32, UI_FOCUS);
+    StringCopy(line, COMPOUND_STRING("Round "));
+    AppendNumber(line, b->round);
+    BoardText(sBoardStatusId, line, 81, 0, FALSE);
+    StringCopy(line, COMPOUND_STRING("Move "));
+    AppendNumber(line, u->movement);
+    BoardText(sBoardStatusId, line, 81, 9, FALSE);
+    StringCopy(line, COMPOUND_STRING("A"));
+    AppendNumber(line, u->action);
+    StringAppend(line, COMPOUND_STRING(" B"));
+    AppendNumber(line, u->bonus);
+    StringAppend(line, COMPOUND_STRING(" R"));
+    AppendNumber(line, u->reaction);
+    BoardText(sBoardStatusId, line, 81, 18, FALSE);
+}
+
 void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
 {
     static const u8 *const cmds[] = {
@@ -455,7 +517,6 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         ui->actor >= b->count || ui->target >= b->count || ui->owner >= b->count)
         return;
     const D20Unit *actor = &b->units[ui->actor], *target = &b->units[ui->target];
-    const D20Unit *owner = &b->units[ui->owner];
     const bool8 hasFollower = ui->follower >= 0 && ui->follower < b->count;
     const bool8 controllingFollower = hasFollower && ui->actor == ui->follower;
     const u8 *foeName = hasFollower ? COMPOUND_STRING("Rocket") : COMPOUND_STRING("Goblin");
@@ -465,43 +526,7 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
     /* Live scheduler state: the Goblin's own turn is drawn while it holds it. */
     const bool8 enemyTurn = !hasFollower && b->outcome == FIGHTING &&
                             d20_current(b) == ui->target;
-    const D20Unit *budgetUnit = enemyTurn ? target : owner;
-    FillWindowPixelBuffer(sBoardStatusId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
-    Pane(sBoardStatusId, 0, 1, 70, 16, TEXT_COLOR_WHITE);
-    Pane(sBoardStatusId, 72, 1, 72, 31, TEXT_COLOR_WHITE);
-    Pane(sBoardStatusId, 146, 1, 70, 16, TEXT_COLOR_WHITE);
-    BoardHealth(sBoardStatusId, 3, hasFollower ? COMPOUND_STRING("Trainer") : COMPOUND_STRING("Fighter"),
-                owner, TEXT_COLOR_GREEN);
-    BoardHealth(sBoardStatusId, 150, foeName, target, TEXT_COLOR_GREEN);
-    BudgetText(COMPOUND_STRING("Action"), budgetUnit->action, 77, 0);
-    BudgetText(COMPOUND_STRING("Bonus"), budgetUnit->bonus, 77, 9);
-    BudgetText(COMPOUND_STRING("Reaction"), budgetUnit->reaction, 77, 18);
-    if (!hasFollower && b->outcome == FIGHTING) {
-        /* Turn-order ribbon: acting unit first, then who is next. */
-        int8_t order[2];
-        const unsigned count = d20_turn_preview(b, order, 2);
-        for (unsigned i = 0; i < count; ++i) {
-            const bool8 now = i == 0;
-            StringCopy(line, now ? COMPOUND_STRING("NOW ") : COMPOUND_STRING("NEXT "));
-            StringAppend(line, order[i] == ui->target ? COMPOUND_STRING("Goblin")
-                                                      : COMPOUND_STRING("Fighter"));
-            Pane(sBoardStatusId, i ? 146 : 0, 17, 70, 15, now ? UI_TEAL : TEXT_COLOR_WHITE);
-            BoardText(sBoardStatusId, line, i ? 150 : 3, 17, now);
-        }
-    }
-    if (hasFollower) {
-        Pane(sBoardStatusId, 0, 17, 70, 15, TEXT_COLOR_WHITE);
-        const D20Unit *p = &b->units[ui->follower];
-        StringCopy(line, sFollowerName);
-        StringAppend(line, COMPOUND_STRING(" "));
-        AppendHp(line, p);
-        if (GetStringWidth(FONT_SMALL, line, 0) > 64)
-            StringCopy(line, sFollowerName);
-        BoardText(sBoardStatusId, line, 3, 17, FALSE);
-        FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_LIGHT_GRAY, 3, 28, 63, 2);
-        if (p->hp > 0 && p->max_hp > 0)
-            FillWindowPixelRect(sBoardStatusId, TEXT_COLOR_GREEN, 3, 28, 63 * p->hp / p->max_hp, 2);
-    }
+    TurnRibbon(b, ui);
     CopyWindowToVram(sBoardStatusId, COPYWIN_GFX);
 
     FillWindowPixelBuffer(sHudWindowId, PIXEL_FILL(TEXT_COLOR_TRANSPARENT));
