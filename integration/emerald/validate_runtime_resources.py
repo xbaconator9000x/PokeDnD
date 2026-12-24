@@ -168,6 +168,8 @@ def validate_video(directory, labels, oam):
             raise ValueError("invalid video register width")
         if not 0 <= line < 228:
             raise ValueError("invalid GBA scanline")
+        if control & 0x0080:
+            raise ValueError("forced-blank LCD cannot establish visible gameplay")
         if control & 7 != int(sprite["display_mode"]) or bool(control & 0x1000) != bool(int(sprite["obj_enabled"])):
             raise ValueError("inconsistent display control snapshots")
         # This accounting models text BGs in mode 0 only. Modes 1-5 use
