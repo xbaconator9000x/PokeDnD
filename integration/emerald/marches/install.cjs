@@ -34,6 +34,7 @@ function source(root,check){
  let writes=[]
  for(let [d,s] of Object.entries(pack)){
   let dir=path.join(root,'data/tilesets',d)
+  if(s.colors){let file=path.join(dir,s.palFile);assert.equal(digest(fs.readFileSync(file)),s.hash[s.palFile]);writes.push([file,["JASC-PAL","0100","16",...s.colors.map(c=>Buffer.from(c,"hex").join(" "))].join("\r\n")+"\r\n"])}
   for(let file of ['tiles.png','metatiles.bin']){
    let f=path.join(dir,file),b=fs.readFileSync(f)
    assert.equal(digest(b),s.hash[file],'Unsupported or modified file '+f)
@@ -43,9 +44,13 @@ function source(root,check){
   }
  }
  let f=path.join(root,'src/data/tilesets/graphics.h'),s=fs.readFileSync(f,'utf8')
- let line=s.split('\n').find(v=>v.includes('secondary/petalburg/tiles.png'))
- assert(line&&line.includes('-num_tiles 159'))
- writes.push([f,s.replace(line,line.replace('-num_tiles 159','-num_tiles 283'))])
+ for(let [key,count] of [['petalburg',159],['petalburg_gym',148],['rustboro_gym',60]]){
+   let line=s.split('\n').find(v=>v.includes('secondary/'+key+'/tiles.png'))
+   assert(line&&line.includes('-num_tiles '+count))
+   let size=Math.max(count,1+Math.max(...Object.keys(pack['secondary/'+key].data)))
+   s=s.replace(line,line.replace('-num_tiles '+count,'-num_tiles '+size))
+ }
+ writes.push([f,s])
  if(!check)for(let [name,b] of writes)fs.writeFileSync(name,b)
  console.log(check?'Validated source files':'Installed in source tree')
 }
@@ -65,6 +70,7 @@ function gba(file,out){
  assert(b.subarray(pos).every(x=>x===255))
  for(let s of Object.values(pack)){
   let header=s.address,old=unpack(b,b.readUInt32LE(header+4)-0x8000000)
+  if(s.colors)s.colors.forEach((c,j)=>b.writeUInt16LE(Buffer.from(c,"hex").reduce((v,k,i)=>v|((k>>3)<<(5*i)),0),b.readUInt32LE(header+8)-0x8000000+s.slot*32+2*j))
   let t=Buffer.alloc(Math.max(old.length,32*(1+Math.max(...Object.keys(s.data)))))
   old.copy(t)
   for(let [n,v] of Object.entries(s.data))Buffer.from(v.replace(/(.)(.)/g,'$2$1'),'hex').copy(t,n*32)

@@ -1,6 +1,15 @@
-# Marches 06 • Overworld perspective
+# Marches 07 • Town interiors
 
-Apply this version directly to a fresh base. It supersedes Marches 01 through 05. Retained pieces come from the base game. Oldale cottages use timber walls and straight-sided thatch with stepped eave shadows. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
+Apply to a fresh base. This replaces versions 01 through 06 and includes their outdoor work.
+
+- The Littleroot lab is dressed as the Round Chimney tavern, with a hearth, stools, dishes, casks, bottle racks and timber counters.
+- Shared Shop and Pokémon Center graphics cover standard merchant rooms, inn reception and upstairs sleeping quarters.
+- Petalburg Gym has a council table, training rugs, sword racks, heraldry and pillars. Rustboro Gym has stone paving and timber maze walls. Other specialised gyms are unchanged.
+- The shared computer graphic becomes a scrying orb.
+
+The artwork leaves collision, NPCs, map layouts, warps, signs and original game scripts in place. A bed does not add a rest action. Visual furniture can overlap walkable tiles. The original stories, shop inventory and healing scripts still apply. Event-driven graphics may overwrite some art. Emulator and NPC testing remain open.
+
+The download includes 31 reusable indexed PNGs in furniture. Some include matching floorboards or walls. furniture.json stores each piece as rows of hexadecimal palette indices. Index zero is transparent. Use the colours in the secondary/lab entry in tiles.json. Each installed interior uses its own secondary palette slot. Keep the supplied palette and tile references together.
 
 ## Source install
 
@@ -13,7 +22,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches02.gba"
+    node install.cjs gba "Emerald.gba" "Marches07.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
@@ -27,4 +36,4 @@ Map previews in the download are static renders from the repacked map and graphi
 
 The freestanding sign uses General metatile 0x003. The right wall of the Round Chimney has a cast shadow. The hanging tankard is unchanged.
 
-In maps using the Petalburg secondary tileset, place 0x26F and 0x273 across the upper row, with 0x277 and 0x25F below them respectively. This makes a 32×32 board. Set the footprint impassable and attach a read event if needed. These tiles have a grass base. The sample placement beside the tavern is preview-only. No map or event records are changed. The download includes standalone indexed transparent PNGs for other backgrounds.
+In maps using the Petalburg secondary tileset, place 0x26F and 0x273 across the upper row, with 0x277 and 0x25F below them respectively. This makes a 32×32 board. Set the footprint impassable and attach a read event if needed. These tiles have a grass base. No map or event records are changed. The download includes standalone indexed transparent PNGs for other backgrounds.
