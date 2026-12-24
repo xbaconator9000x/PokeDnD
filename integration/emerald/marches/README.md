@@ -1,15 +1,15 @@
-# Marches 09 • Town interiors
+# Marches 10 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 08 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 09 and includes their outdoor work.
 
 The tavern, shop and both inn levels have timber floors. Petalburg uses slate grey flagstones and Rustboro has staggered slate pavers. The timber stairs follow the original escalator profiles at each landing. The original escalator movement and animation scripts still apply.
 
 - The Littleroot lab is dressed as the Round Chimney tavern, with a hearth, stools, dishes, casks, bottle racks and timber counters.
-- Shared Shop and Pokémon Center graphics cover standard merchant rooms, inn reception and upstairs sleeping quarters.
+- Shared Shop and Pokémon Center graphics cover standard merchant rooms, inn reception and an upstairs corridor with two decorative doors.
 - Petalburg Gym has a council table, training rugs, sword racks, heraldry and pillars. Rustboro Gym has stone paving and stone maze walls. Other specialised gyms are unchanged.
 - The shared computer graphic becomes a scrying orb.
 
-The artwork leaves collision, NPCs, map layouts, warps, signs and original game scripts in place. A bed does not add a rest action. Visual furniture can overlap walkable tiles. The original stories, shop inventory and healing scripts still apply. Event-driven graphics may overwrite some art. Emulator and NPC testing remain open.
+The artwork leaves collision, NPCs, map layouts, warps, signs and original game scripts in place. Guest rooms and new warps are not implemented. Visual furniture can overlap walkable tiles. The original stories, shop inventory and healing scripts still apply. Event-driven graphics may overwrite some art. Emulator and NPC testing remain open.
 
 The download includes 31 reusable indexed PNGs in furniture. Some include matching floorboards or walls. furniture.json stores each piece as rows of hexadecimal palette indices. Index zero is transparent. These standalone pieces retain the Marches 07 colours in furniture-palette.json. Each installed interior uses its own secondary palette slot. Keep the supplied palette and tile references together.
 
@@ -24,7 +24,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches09.gba"
+    node install.cjs gba "Emerald.gba" "Marches10.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
