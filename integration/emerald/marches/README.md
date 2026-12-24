@@ -1,6 +1,6 @@
-# Marches 02 • Overworld perspective
+# Marches 03 • Overworld perspective
 
-Apply this version directly to a fresh base. It supersedes Marches 01. Retained pieces come from the base game. The overlay writes 318 local tile slots with 187 distinct indexed patterns across eight tilesets. Interior changes are carried forward from 01.
+Apply this version directly to a fresh base. It supersedes Marches 01 and 02. Retained pieces come from the base game. Oldale cottages use timber walls and layered thatch. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
 
 ## Source install
 
@@ -9,7 +9,7 @@ Use Node.js 22 or later and a disposable clean checkout of pokeemerald-expansion
     node install.cjs check /path/to/expansion
     node install.cjs source /path/to/expansion
 
-The installer checks original file hashes before writing. Continue with the normal PokéDnD build. The original graphics counts apply.
+The installer checks original file hashes before writing. Continue with the normal PokéDnD build. Petalburg now uses 267 tiles, including 108 new graphics slots.
 
 ## Local preview
 
