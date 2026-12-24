@@ -45,7 +45,7 @@ function source(root,check){
  let f=path.join(root,'src/data/tilesets/graphics.h'),s=fs.readFileSync(f,'utf8')
  let line=s.split('\n').find(v=>v.includes('secondary/petalburg/tiles.png'))
  assert(line&&line.includes('-num_tiles 159'))
- writes.push([f,s.replace(line,line.replace('-num_tiles 159','-num_tiles 275'))])
+ writes.push([f,s.replace(line,line.replace('-num_tiles 159','-num_tiles 283'))])
  if(!check)for(let [name,b] of writes)fs.writeFileSync(name,b)
  console.log(check?'Validated source files':'Installed in source tree')
 }

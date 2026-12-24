@@ -1,6 +1,6 @@
-# Marches 05 • Overworld perspective
+# Marches 06 • Overworld perspective
 
-Apply this version directly to a fresh base. It supersedes Marches 01 through 04. Retained pieces come from the base game. Oldale cottages use timber walls and straight-sided thatch with stepped eave shadows. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
+Apply this version directly to a fresh base. It supersedes Marches 01 through 05. Retained pieces come from the base game. Oldale cottages use timber walls and straight-sided thatch with stepped eave shadows. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
 
 ## Source install
 
@@ -9,7 +9,7 @@ Use Node.js 22 or later and a disposable clean checkout of pokeemerald-expansion
     node install.cjs check /path/to/expansion
     node install.cjs source /path/to/expansion
 
-The installer checks original file hashes before writing. Continue with the normal PokéDnD build. Petalburg now uses 275 tiles, including 116 new graphics slots.
+The installer checks original file hashes before writing. Continue with the normal PokéDnD build. Petalburg now uses 283 tiles, including 124 new graphics slots.
 
 ## Local preview
 
@@ -27,4 +27,4 @@ Map previews in the download are static renders from the repacked map and graphi
 
 The freestanding sign uses General metatile 0x003. The right wall of the Round Chimney has a cast shadow. The hanging tankard is unchanged.
 
-In maps using the Petalburg secondary tileset, place 0x26F on the left and 0x273 on the right for the 32×16 bulletin board. Set both cells impassable and attach a read event if needed. These tiles have a grass base. The sample placement beside the tavern is preview-only. No map or event records are changed. The download includes standalone indexed transparent PNGs for other backgrounds.
+In maps using the Petalburg secondary tileset, place 0x26F and 0x273 across the upper row, with 0x277 and 0x25F below them respectively. This makes a 32×32 board. Set the footprint impassable and attach a read event if needed. These tiles have a grass base. The sample placement beside the tavern is preview-only. No map or event records are changed. The download includes standalone indexed transparent PNGs for other backgrounds.
