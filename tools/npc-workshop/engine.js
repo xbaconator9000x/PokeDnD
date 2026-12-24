@@ -27,9 +27,9 @@ function palettes(s){
  for(let role of ['head','body'])for(let [k,b] of parts(bank[s[role]],role,s))b.pa.forEach((c,i)=>{if(i)o[k+':'+i]=s.dye[k+':'+i]||c})
  return o
 }
-function top(g){return Math.floor(g.findIndex(Boolean)/32)}
+function spriteTop(g){return Math.floor(g.findIndex(Boolean)/32)}
 function neck(a,g,i,role,s){
- let shift=a.game==='SH'?+(i>=3):Math.max(-2,Math.min(2,top(g)-top(layer(a,0,role,s))))
+ let shift=a.game==='SH'?+(i>=3):Math.max(-2,Math.min(2,spriteTop(g)-spriteTop(layer(a,0,role,s))))
  return Math.min(29,Math.max(14,a.cut+shift+(role==='head'?s.hc:s.bc)))
 }
 function compose(s,i){
