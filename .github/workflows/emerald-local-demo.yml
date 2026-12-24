@@ -1,0 +1,50 @@
+name: PokeDnD Emerald local demo builder
+on:
+  pull_request:
+    paths:
+      - 'tools/build_emerald_demo.sh'
+      - 'integration/emerald/**'
+      - '.github/workflows/emerald-local-demo.yml'
+  workflow_dispatch:
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact native build and emulator dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev python3 build-essential mgba-sdl xvfb xdotool x11-apps imagemagick
+      - name: Build using the same local command documented for players
+        run: bash tools/build_emerald_demo.sh "$RUNNER_TEMP/pokednd-demo"
+      - name: Verify local demo output and emulator boot
+        run: |
+          cd "$RUNNER_TEMP/pokednd-demo"
+          sha256sum -c PokeDnD-Emerald-Overworld-Demo.sha256
+          test -s PokeDnD-Emerald-Overworld-Demo.gba
+          timeout 70s xvfb-run -a -s '-screen 0 800x600x24' bash -euo pipefail -c '
+            export SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
+            mgba PokeDnD-Emerald-Overworld-Demo.gba >mgba.log 2>&1 &
+            emu=$!
+            trap "kill -9 $emu 2>/dev/null || true" EXIT
+            for i in $(seq 1 20); do
+              window=$(xdotool search --onlyvisible --name mGBA 2>/dev/null | head -1 || true)
+              test -n "$window" && break
+              sleep 1
+            done
+            test -n "$window"
+            for i in $(seq 1 12); do
+              timeout 5s xwd -silent -id "$window" | convert xwd:- lcd.png
+              test "$(identify -format %k lcd.png)" -gt 8 && exit 0
+              sleep 2
+            done
+            exit 1
+          '
+      - name: Upload screen proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokednd-local-demo-boot-proof
+          path: ${{ runner.temp }}/pokednd-demo/lcd.png
+          if-no-files-found: warn
