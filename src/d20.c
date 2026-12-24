@@ -434,52 +434,84 @@ D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20
     if (!d20_los(b, a->x, a->y, t->x, t->y)) return D20_ATTACK_BLOCKED;
     return D20_ATTACK_OK;
 }
+static D20Forecast attack_terms(const D20Unit *a, const D20Unit *t, D20Move move)
+{
+    D20Forecast f = {0};
+    if (move == SLEEP_POWDER) {
+        f.save = true;
+        f.modifier = d20_mod(t->stats[CON]);
+        f.threshold = 8 + a->proficiency + d20_mod(a->stats[WIS]);
+    } else {
+        D20Stat stat = move == THUNDERBOLT ? CHA : move == QUICK_ATTACK ? DEX : STR;
+        int mod = d20_mod(a->stats[stat]);
+        f.modifier = a->proficiency + mod;
+        f.threshold = t->ac;
+        f.disadvantage = t->dodging != 0;
+        f.dice = move == THUNDERBOLT ? 2 : 1;
+        f.sides = move == THUNDERBOLT ? 8 : 6;
+        f.damage_mod = move == THUNDERBOLT ? 0 : mod;
+    }
+    return f;
+}
+
+static bool succeeds(const D20Forecast *f, int face)
+{
+    int total = face + f->modifier;
+    if (f->save) return total < f->threshold;
+    return face == 20 || (face != 1 && total >= f->threshold);
+}
+
+D20AttackStatus d20_forecast(const D20Battle *b, int actor, int target, D20Move move, D20Forecast *out)
+{
+    if (!out) return D20_ATTACK_INVALID;
+    *out = (D20Forecast){0};
+    D20AttackStatus status = d20_attack_status(b, actor, target, move);
+    if (status != D20_ATTACK_OK) return status;
+    *out = attack_terms(&b->units[actor], &b->units[target], move);
+    int hits = 0;
+    for (int face = 1; face <= 20; ++face)
+        hits += succeeds(out, face);
+    /* With disadvantage both dice must independently pass. */
+    out->successes = hits * (out->disadvantage ? hits : 20);
+    return D20_ATTACK_OK;
+}
+
 bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move,
                       D20PendingAttack *pending)
 {
     D20Attack result = {0};
     D20Unit *a, *t;
-    int roll, damage = 0, dice, sides;
-    D20Stat stat;
+    int roll, damage = 0;
     if (!pending || pending->active ||
         d20_attack_status(b, actor, target, move) != D20_ATTACK_OK)
         return false;
     a = &b->units[actor]; t = &b->units[target];
+    D20Forecast terms = attack_terms(a, t, move);
     a->action = 0; result.legal = true;
     pending->active = true; pending->target = target; pending->move = move;
     roll = d20_roll(b, 20);
     result.first_roll = roll;
     /* Dodge imposes disadvantage on attacks, not on CON saving throws. */
-    if (move != SLEEP_POWDER && t->dodging) {
+    if (terms.disadvantage) {
         result.second_roll = d20_roll(b, 20);
         if (result.second_roll < roll) roll = result.second_roll;
     }
     result.natural = roll;
-    if (move == SLEEP_POWDER) {
-        int dc = 8 + a->proficiency + d20_mod(a->stats[WIS]);
-        result.total = roll + d20_mod(t->stats[CON]);
-        result.threshold = dc;
-        result.saving_throw = true;
-        result.hit = result.total < dc;
-    } else {
-        stat = move == THUNDERBOLT ? CHA : move == QUICK_ATTACK ? DEX : STR;
-        result.total = roll + a->proficiency + d20_mod(a->stats[stat]);
-        result.threshold = t->ac;
-        result.crit = roll == 20;
-        result.hit = result.crit || (roll != 1 && result.total >= t->ac);
-        if (result.hit) {
-            dice = move == THUNDERBOLT ? 2 : 1;
-            sides = move == THUNDERBOLT ? 8 : 6;
-            result.damage_sides = sides;
-            result.damage_count = dice * (result.crit ? 2 : 1);
-            for (int i = 0; i < result.damage_count; i++) {
-                result.faces[i] = d20_roll(b, sides);
-                damage += result.faces[i];
-            }
-            result.damage_mod = move == THUNDERBOLT ? 0 : d20_mod(a->stats[stat]);
-            damage += result.damage_mod;
-            result.damage = damage < 0 ? 0 : damage;
+    result.total = roll + terms.modifier;
+    result.threshold = terms.threshold;
+    result.saving_throw = terms.save;
+    result.crit = !terms.save && roll == 20;
+    result.hit = succeeds(&terms, roll);
+    if (!terms.save && result.hit) {
+        result.damage_sides = terms.sides;
+        result.damage_count = terms.dice * (result.crit ? 2 : 1);
+        for (int i = 0; i < result.damage_count; i++) {
+            result.faces[i] = d20_roll(b, terms.sides);
+            damage += result.faces[i];
         }
+        result.damage_mod = terms.damage_mod;
+        damage += result.damage_mod;
+        result.damage = damage < 0 ? 0 : damage;
     }
     pending->result = result;
     return true;

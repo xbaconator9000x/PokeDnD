@@ -546,6 +546,42 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
         BoardText(sHudWindowId, line, 112, 0, FALSE);
         BoardText(sHudWindowId, COMPOUND_STRING("1 dose + 1 bonus"), 112, 9, FALSE);
         BoardText(sHudWindowId, COMPOUND_STRING("A: Drink  B: Back"), 112, 18, FALSE);
+    } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
+        D20Forecast odds;
+        D20Move move = controllingFollower ? ui->selectedMove : TACKLE;
+        Pane(sHudWindowId, 0, 0, 103, 32, UI_TEAL);
+        Pane(sHudWindowId, 105, 0, 111, 32, TEXT_COLOR_WHITE);
+        BoardText(sHudWindowId, controllingFollower ? PokeDnD_HudMoveName(move) :
+                  hasFollower ? COMPOUND_STRING("Strike Rocket") : COMPOUND_STRING("Strike Goblin"), 5, 0, TRUE);
+        if (d20_forecast(b, ui->actor, ui->target, move, &odds) == D20_ATTACK_OK) {
+            StringCopy(line, odds.save ? COMPOUND_STRING("Sleep ") : COMPOUND_STRING("Hit "));
+            AppendNumber(line, odds.successes / 4);
+            switch (odds.successes % 4) {
+            case 1: StringAppend(line, COMPOUND_STRING(".25")); break;
+            case 2: StringAppend(line, COMPOUND_STRING(".5")); break;
+            case 3: StringAppend(line, COMPOUND_STRING(".75")); break;
+            }
+            StringAppend(line, COMPOUND_STRING("%"));
+            BoardText(sHudWindowId, line, 5, 9, TRUE);
+            StringCopy(line, odds.disadvantage ? COMPOUND_STRING("Dodge  R") : COMPOUND_STRING("Reach "));
+            AppendNumber(line, d20_move_reach(move));
+            BoardText(sHudWindowId, line, 5, 18, TRUE);
+            StringCopy(line, odds.save ? COMPOUND_STRING("CON") : COMPOUND_STRING("d20"));
+            RollNumber(line, odds.modifier, TRUE);
+            StringAppend(line, odds.save ? COMPOUND_STRING("  DC ") : COMPOUND_STRING("  AC "));
+            RollNumber(line, odds.threshold, FALSE);
+            BoardText(sHudWindowId, line, 110, 0, FALSE);
+            if (odds.save) StringCopy(line, COMPOUND_STRING("Sleep on fail"));
+            else {
+                StringCopy(line, COMPOUND_STRING("Damage "));
+                AppendNumber(line, odds.dice);
+                StringAppend(line, COMPOUND_STRING("d"));
+                AppendNumber(line, odds.sides);
+                if (odds.damage_mod) RollNumber(line, odds.damage_mod, TRUE);
+            }
+            BoardText(sHudWindowId, line, 110, 9, FALSE);
+            BoardText(sHudWindowId, COMPOUND_STRING("A: Roll  B: Back"), 110, 18, FALSE);
+        } else BoardText(sHudWindowId, COMPOUND_STRING("B: Back"), 110, 9, FALSE);
     } else if (ui->mode != D20_UI_MENU || ui->page == D20_PAGE_WIND_CONFIRM) {
         const u8 *hint = COMPOUND_STRING("A: Confirm   B: Back");
         if (ui->mode == D20_UI_MOVE_PREVIEW) {
@@ -556,17 +592,6 @@ void PokeDnD_HudTactical(const D20Battle *b, const D20Ui *ui)
             if (cost != D20_UNREACHABLE) {
                 AppendNumber(line, cost); StringAppend(line, cost == 1 ? COMPOUND_STRING(" tile") : COMPOUND_STRING(" tiles"));
             }
-        } else if (ui->mode == D20_UI_ATTACK_PREVIEW) {
-            if (controllingFollower) {
-                StringCopy(line, PokeDnD_HudMoveName(ui->selectedMove));
-                StringAppend(line, COMPOUND_STRING("  R"));
-                AppendNumber(line, d20_move_reach(ui->selectedMove));
-                StringAppend(line, COMPOUND_STRING("  AC "));
-            } else {
-                StringCopy(line, hasFollower ? COMPOUND_STRING("Strike Rocket   AC ") :
-                                              COMPOUND_STRING("Strike Goblin   AC "));
-            }
-            AppendNumber(line, target->ac);
         } else {
             StringCopy(line, COMPOUND_STRING("Heal 1d10 + 1 HP"));
         }

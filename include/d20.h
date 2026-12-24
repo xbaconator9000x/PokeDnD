@@ -95,6 +95,16 @@ typedef enum {
 uint8_t d20_move_reach(D20Move move);
 /* Pure legality query: never consumes an action or advances the RNG. */
 D20AttackStatus d20_attack_status(const D20Battle *b, int actor, int target, D20Move move);
+/* Count success in 400 equally likely d20 pairs, including both Dodge dice.
+ * For saves success means the target fails. Damage is before crit and HP cap. */
+typedef struct {
+    int16_t modifier, threshold;
+    uint16_t successes;
+    int8_t damage_mod;
+    uint8_t dice, sides;
+    bool save, disadvantage;
+} D20Forecast;
+D20AttackStatus d20_forecast(const D20Battle *b, int actor, int target, D20Move move, D20Forecast *out);
 /* Begin commits the action and rolls but leaves target HP/status untouched.
  * Resolve consumes the pending attack once. Initialize pending to zero. */
 bool d20_attack_begin(D20Battle *b, int actor, int target, D20Move move, D20PendingAttack *pending);

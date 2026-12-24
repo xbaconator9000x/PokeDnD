@@ -275,6 +275,50 @@ static void test_ui_victory_through_menu(void)
     CHECK(b.outcome==ALLIES_WIN && b.units[e.enemy].hp==0);
     CHECK(d20_ui_press(&ui,&b,D20_UI_KEY_A)==D20_UI_EVENT_REJECTED);
 }
+static void test_forecast(void)
+{
+    D20Battle b, before;
+    D20FieldEncounter e;
+    D20Ui ui;
+    D20Forecast f;
+    ui_setup(&b, &e, &ui, 7);
+    D20Unit *actor = &b.units[e.human], *foe = &b.units[e.enemy];
+    actor->proficiency = 2;
+    actor->stats[STR] = 16;
+    actor->stats[WIS] = 14;
+    actor->stats[DEX] = 8;
+    actor->stats[CHA] = 18;
+    foe->stats[CON] = 12;
+    foe->ac = 10;
+    before = b;
+#define PREVIEW(m) d20_forecast(&b, e.human, e.enemy, m, &f)
+    CHECK(PREVIEW(TACKLE) == D20_ATTACK_OK && f.successes == 320);
+    CHECK(f.modifier == 5 && f.damage_mod == 3 && f.dice == 1 && f.sides == 6);
+    CHECK(PREVIEW(QUICK_ATTACK) == D20_ATTACK_OK && f.damage_mod == -1 && f.modifier == 1);
+    CHECK(PREVIEW(THUNDERBOLT) == D20_ATTACK_OK && f.dice == 2 && f.sides == 8 && !f.damage_mod);
+    CHECK(same_state(&b, &before));
+    foe->dodging = 1;
+    CHECK(PREVIEW(SLEEP_POWDER) == D20_ATTACK_OK && f.save && !f.disadvantage);
+    CHECK(f.threshold == 12 && f.modifier == 1 && f.successes == 200 && !f.dice);
+    for (int ac = 0; ac <= 32; ac++) {
+        foe->ac = ac;
+        before = b;
+        CHECK(PREVIEW(VINE_WHIP) == D20_ATTACK_OK && f.disadvantage);
+        unsigned count = 0;
+        for (int a = 1; a <= 20; a++)
+            for (int other = 1; other <= 20; other++) {
+                int low = a < other ? a : other;
+                count += low == 20 || (low > 1 && low + 5 >= ac);
+            }
+        CHECK(f.successes == count && same_state(&b, &before));
+    }
+    actor->action = 0;
+    CHECK(PREVIEW(TACKLE) == D20_ATTACK_NO_ACTION && !f.successes && !f.dice);
+    CHECK(PREVIEW(D20_MOVE_COUNT) == D20_ATTACK_INVALID);
+#undef PREVIEW
+    puts("PASS: attack forecasts, saves, 13200 Dodge pairs and unchanged RNG");
+}
+
 static void test_dice_animation(void)
 {
     D20Battle b, before;
@@ -733,7 +777,7 @@ int main(void)
     test_existing_human_encounter();
     printf("PASS: Pokemon-free Fighter vs Goblin field round trip\n");
     test_ui_preview_cancel_and_confirm();test_ui_rejections_spend_nothing();
-    test_ui_victory_through_menu();test_dice_animation();test_dice_evidence();test_active_dodge();test_battle_menu_resources();test_healing_potion();
+    test_ui_victory_through_menu();test_forecast();test_dice_animation();test_dice_evidence();test_active_dodge();test_battle_menu_resources();test_healing_potion();
     printf("PASS: tactical action menu preview, cancel and confirm\n");
     test_follower_battle_menu(false);test_follower_battle_menu(true);
     test_exact_follower_move_rows();

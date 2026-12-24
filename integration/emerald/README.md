@@ -314,3 +314,12 @@ palette and at most 4096 bytes of OBJ tiles. The numbered sheet reserves
 2048 bytes in EWRAM. On allocation failure the text panel still works.
 Regenerate the packed d4/d6/d8/d10/d12/d20 sheets with
 `node integration/emerald/dice.cjs`. The d12 is ready for future moves.
+
+### Attack forecast
+
+Select an attack in the tactical menu to see its chance of hitting, roll
+modifier, target AC, reach in tiles and ordinary damage dice. The forecast
+includes natural 1 and 20 rules and both rolls when Dodge applies. Damage
+is shown before critical dice and HP limits. Sleep Powder instead shows
+the chance of putting the target to sleep, its CON modifier and the save DC.
+A confirms the roll and B cancels. Previewing consumes no actions or RNG.
