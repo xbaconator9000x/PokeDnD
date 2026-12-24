@@ -1,8 +1,8 @@
-# Marches 13 • Town interiors
+# Marches 14 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 12 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 13 and includes their outdoor work.
 
-The shop uses a shorter upper corner cut, continuous skirting and stronger contrast between plaster, stock and floor. The shop layout and collision data are unchanged.
+The beam shadow and skirting follow the same eight-pixel corner profile. The wall displays fit between the two runs. The shop layout and collision data are unchanged.
 
 The shop has mounted arms, armour, herbs, scales, grain sacks, scrolls and provisions. Arms.png, Armour.png, Grain.png and Scrolls.png are the new display modules. Earlier stock variants remain available separately. The merchandise is decorative. The revised cask, framed scrying glass and two shelves are separate PNGs in the download root. The furniture subfolder retains earlier variants. The scrying glass uses Building palette 5 and the shared PC interaction remains unchanged.
 The tavern, shop and both inn levels have timber floors. Petalburg uses slate grey flagstones and Rustboro has staggered slate pavers. The timber stairs follow the original escalator profiles at each landing. The original escalator movement and animation scripts still apply.
@@ -27,7 +27,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches13.gba"
+    node install.cjs gba "Emerald.gba" "Marches14.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
