@@ -1,8 +1,8 @@
-# Marches 08 • Town interiors
+# Marches 09 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 07 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 08 and includes their outdoor work.
 
-The tavern combines a masonry back wall with staggered boards. The shop has pale stone tiles. The inn retains the patterned floor and angled corners upstairs and downstairs. Petalburg uses grey flagstones and Rustboro uses cream paving.
+The tavern, shop and both inn levels have timber floors. Petalburg uses slate grey flagstones and Rustboro has staggered slate pavers. The timber stairs follow the original escalator profiles at each landing. The original escalator movement and animation scripts still apply.
 
 - The Littleroot lab is dressed as the Round Chimney tavern, with a hearth, stools, dishes, casks, bottle racks and timber counters.
 - Shared Shop and Pokémon Center graphics cover standard merchant rooms, inn reception and upstairs sleeping quarters.
@@ -24,7 +24,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches08.gba"
+    node install.cjs gba "Emerald.gba" "Marches09.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
