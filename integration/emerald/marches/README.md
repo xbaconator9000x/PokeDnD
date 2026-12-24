@@ -1,8 +1,8 @@
-# Marches 15 • Town interiors
+# Marches 16 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 14 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 15 and includes their outdoor work.
 
-The tavern, inn and guild halls use revised trim, shading and counter fronts. The shop counter meets the rear wall and covers the skirting at the join. Map layouts and collision data remain unchanged. The preview sheets include both inn levels and representative guild rooms. Guild.png contains the full Petalburg layout.
+The guild pillars sit on the original blocked footprints. Stone courses repeat across the maze junctions. Freestanding tables have legs and a thin lip. The inn landing has raised windows, books, chests, candles and rugs. Cask.png is transparent. Other new furniture extracts show their installed backgrounds.
 
 The shop has mounted arms, armour, herbs, scales, grain sacks, scrolls and provisions. Arms.png, Armour.png, Grain.png and Scrolls.png are the new display modules. Earlier stock variants remain available separately. The merchandise is decorative. The revised cask, framed scrying glass and two shelves are separate PNGs in the download root. The furniture subfolder retains earlier variants. The scrying glass uses Building palette 5 and the shared PC interaction remains unchanged.
 The tavern, shop and both inn levels have timber floors. Petalburg uses slate grey flagstones and Rustboro has staggered slate pavers. The timber stairs follow the original escalator profiles at each landing. The original escalator movement and animation scripts still apply.
@@ -27,7 +27,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches15.gba"
+    node install.cjs gba "Emerald.gba" "Marches16.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
