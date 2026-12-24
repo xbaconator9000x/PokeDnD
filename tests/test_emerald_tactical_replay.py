@@ -158,8 +158,10 @@ class HudSourceTests(unittest.TestCase):
         for legacy in ("START:ATTACK", "PAD:MOVE", "sTxtFgControls", "sTxtFgExtra"):
             self.assertNotIn(legacy, source)
         for label in ('"Action"', '"Bonus"', '"Move"', '"Items"', '"Inspect"',
-                      '"End Turn"', '"Attack"', '"Dash"', '"Second Wind"', '"Reaction"'):
+                      '"End Turn"', '"Attack"', '"Dash"', '"Second Wind"', '" R"'):
             self.assertIn(label, source)
+        self.assertIn("AppendNumber(line, u->reaction)", source)
+        self.assertIn("TurnRibbon(b, ui)", source)
         # Rocket controls are preserved.
         self.assertIn("A:DEPLOY START:HIT B:END", source)
 

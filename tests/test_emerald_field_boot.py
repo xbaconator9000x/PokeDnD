@@ -32,6 +32,15 @@ class EmeraldFieldBootTests(TestCase):
     def make_upstream(self, path: Path, warp: str = TRUCK):
         (path / "src").mkdir()
         (path / "include").mkdir()
+        (path / "src/event_object_movement.c").write_text("""
+static const struct SpritePalette sObjectEventSpritePalettes[] = {
+    {gObjectEventPaletteNeonLight,          OBJ_EVENT_PAL_TAG_NEON_LIGHT},
+};
+const struct ObjectEventGraphicsInfo *GetObjectEventGraphicsInfo(u16 graphicsId)
+{
+}
+const struct ObjectEventTemplate objectEventTemplateLocal = TryGetObjectEventTemplateForOWE(objectEventTemplate);
+""")
         map_dir = path / "data/maps/OldaleTown"
         map_dir.mkdir(parents=True)
         (map_dir / "map.json").write_text(json.dumps({
@@ -87,6 +96,10 @@ class EmeraldFieldBootTests(TestCase):
             root = Path(tmp)
             self.make_upstream(root)
             self.install(root, field_replay=True)
+            graphics = (root / "src/event_object_movement.c").read_text()
+            self.assertIn("objectEventTemplateLocal.localId == 6", graphics)
+            self.assertIn("return &sD20GoblinInfo", graphics)
+            self.assertTrue((root / "include/pokednd_goblin.h").is_file())
             modified = (root / "src/new_game.c").read_text()
             self.assertIn("MAP_GROUP(MAP_OLDALE_TOWN)", modified)
             self.assertIn("MAP_NUM(MAP_OLDALE_TOWN)", modified)
