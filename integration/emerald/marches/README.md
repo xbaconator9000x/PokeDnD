@@ -1,6 +1,6 @@
-# Marches 03 • Overworld perspective
+# Marches 04 • Overworld perspective
 
-Apply this version directly to a fresh base. It supersedes Marches 01 and 02. Retained pieces come from the base game. Oldale cottages use timber walls and layered thatch. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
+Apply this version directly to a fresh base. It supersedes Marches 01 through 03. Retained pieces come from the base game. Oldale cottages use timber walls and straight-sided thatch with stepped eave shadows. The Littleroot lab exterior becomes the Round Chimney tavern with a hanging tankard sign. The lab interior and story events remain in place. Interior changes are carried forward from 01.
 
 ## Source install
 
