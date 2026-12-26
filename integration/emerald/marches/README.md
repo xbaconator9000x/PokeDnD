@@ -1,7 +1,8 @@
-# Marches 16 • Town interiors
+# Marches 17 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 15 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 16 and includes their outdoor work.
 
+Revised furniture, stonework and casks use separate top and front shading and short cast shadows. These are static tiles. The map grid and collision records remain unchanged.
 The guild pillars sit on the original blocked footprints. Stone courses repeat across the maze junctions. Freestanding tables have legs and a thin lip. The inn landing has raised windows, books, chests, candles and rugs. Cask.png is transparent. Other new furniture extracts show their installed backgrounds.
 
 The shop has mounted arms, armour, herbs, scales, grain sacks, scrolls and provisions. Arms.png, Armour.png, Grain.png and Scrolls.png are the new display modules. Earlier stock variants remain available separately. The merchandise is decorative. The revised cask, framed scrying glass and two shelves are separate PNGs in the download root. The furniture subfolder retains earlier variants. The scrying glass uses Building palette 5 and the shared PC interaction remains unchanged.
@@ -27,7 +28,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches16.gba"
+    node install.cjs gba "Emerald.gba" "Marches17.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
