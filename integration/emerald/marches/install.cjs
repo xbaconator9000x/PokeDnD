@@ -30,8 +30,21 @@ function indexed(buf,changes){
  let head=Buffer.from(buf.subarray(16,29));head.writeUInt32BE(h,4);chunks[1]=chunk('IHDR',head)
  return Buffer.concat([...chunks,chunk('IDAT',z.deflateSync(out)),chunk('IEND',Buffer.alloc(0))])
 }
+function layouts(rom,root,writes){
+ for(const {name,address,edits} of require('./layouts.json')){
+  const f=rom?null:path.join(root,'data/layouts',name,'map.bin')
+  const data=rom||fs.readFileSync(f)
+  for(const [offset,before,after] of edits){
+   const i=offset+(rom?address:0)
+   assert.equal(data.readUInt16LE(i),before,'Unexpected '+name+' cell at '+offset)
+   data.writeUInt16LE(after,i)
+  }
+  if(!rom)writes.push([f,data])
+ }
+}
 function source(root,check){
  let writes=[]
+ layouts(null,root,writes)
  for(let [d,s] of Object.entries(pack)){
   let dir=path.join(root,'data/tilesets',d)
   if(s.colors){let file=path.join(dir,s.palFile);assert.equal(digest(fs.readFileSync(file)),s.hash[s.palFile]);writes.push([file,["JASC-PAL","0100","16",...s.colors.map(c=>Buffer.from(c,"hex").join(" "))].join("\r\n")+"\r\n"])}
@@ -80,6 +93,7 @@ function gba(file,out){
   for(let j=0;j<t.length;j+=8){b[pos++]=0;t.copy(b,pos,j,j+8);pos+=8}
   assert.deepEqual(unpack(b,start),t)
  }
+ layouts(b)
  fs.writeFileSync(out,b,{flag:'wx'})
  console.log('Created '+out)
 }
