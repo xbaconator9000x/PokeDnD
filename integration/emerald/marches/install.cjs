@@ -49,9 +49,29 @@ function attributes(s,b,start=0){
   b.writeUInt16LE(value,offset)
  }
 }
+function orbSource(root,writes){
+ const layouts=JSON.parse(fs.readFileSync(path.join(root,'data/layouts/layouts.json'),'utf8')).layouts
+ const ids=['1F','2F'].map(f=>{
+  const index=layouts.findIndex(l=>l.id==='LAYOUT_POKEMON_CENTER_'+f)
+  assert(index>=0 && layouts[index].secondary_tileset==='gTileset_PokemonCenter')
+  return index+1
+ })
+ const file=path.join(root,'src/field_specials.c')
+ const src=fs.readFileSync(file,'utf8')
+ const call='    MapGridSetMetatileIdAt(gSaveBlock1Ptr->pos.x + dx + MAP_OFFSET, gSaveBlock1Ptr->pos.y + dy + MAP_OFFSET, metatileId | MAPGRID_IMPASSABLE);'
+ assert.equal(src.split(call).length,3,'Expected PC flash and power-off calls')
+ const replacement=`    // Marches inn orbs. Layout IDs follow the generated one-based layout table.
+    if (gMapHeader.mapLayoutId == ${ids[0]})
+        metatileId = (metatileId == METATILE_Building_PC_On) ? 0x200 : 0x214;
+    else if (gMapHeader.mapLayoutId == ${ids[1]})
+        metatileId = (metatileId == METATILE_Building_PC_On) ? 0x2C7 : 0x2AE;
+${call}`
+ writes.push([file,src.replaceAll(call,replacement)])
+}
 function source(root,check){
  let writes=[]
  layouts(null,root,writes)
+ orbSource(root,writes)
  for(let [d,s] of Object.entries(pack)){
   let dir=path.join(root,'data/tilesets',d)
   if(s.attributes){let f=path.join(dir,"metatile_attributes.bin"),buf=fs.readFileSync(f);attributes(s,buf);writes.push([f,buf])}
@@ -84,6 +104,48 @@ function unpack(b,a){
  }else t[j++]=b[a++]}
  return t
 }
+// English Emerald PC flash and shutdown. Both pass their tile in r2 to
+// this Thumb wrapper, which tail-calls MapGridSetMetatileIdAt.
+function orbHook(b,start){
+ const rom=0x08000000
+ function patch(site,original,move){
+  assert.equal(b.subarray(site,site+14).toString('hex'),original)
+  const at=start, literals=[]
+  function emit(v){b.writeUInt16LE(v,start);start+=2}
+  function load(r,value){literals.push([start,r,value]);emit(0)}
+  emit(0xb430) // save r4,r5
+  load(3,0x02037318) // gMapHeader.mapLayout
+  emit(0x681b)
+  for(const [layout,off,on] of [[0x08426f48,0x214,0x200],[0x08427080,0x2ae,0x2c7]]){
+   load(4,layout)
+   emit(0x42a3) // cmp r3,r4
+   emit(0xd105) // bne next
+   emit(0x2a05) // vanilla on
+   emit(0xd101)
+   load(2,on|0x400)
+   emit(0xe000)
+   load(2,off|0x400)
+   emit(layout===0x08426f48?0xe00b:0xe002)
+  }
+  emit(0x23c0);emit(0x011b);emit(0x431a) // retain collision bits
+  emit(0xbc30)
+  load(3,rom+site+15);emit(0x469e) // lr = continuation | 1
+  load(3,0x080882f1);emit(0x4718)
+  if(start%4)emit(0)
+  for(const [pos,r,value] of literals){
+   const offset=(start-((pos+4)&~3))/4
+   assert(offset>=0&&offset<256)
+   b.writeUInt16LE(0x4800+r*256+offset,pos)
+   b.writeUInt32LE(value,start);start+=4
+  }
+  b.writeUInt16LE(move,site)
+  b.writeUInt16LE(0x4b00,site+2)
+  b.writeUInt16LE(0x4718,site+4)
+  b.writeUInt32LE(rom+at+1,site+6)
+ }
+ patch(0x138e02,'c0242401221c13431a1c4ff770fa',0x1c1a)
+ patch(0x138e9e,'c0231b011a1c1443221c4ff722fa',0x1c22)
+}
 function gba(file,out){
  let b=fs.readFileSync(file)
  assert.equal(digest(b),'a9dec84dfe7f62ab2220bafaef7479da0929d066ece16a6885f6226db19085af','Expected unmodified English Emerald')
@@ -103,6 +165,7 @@ function gba(file,out){
   assert.deepEqual(unpack(b,start),t)
  }
  layouts(b)
+ orbHook(b,pos)
  fs.writeFileSync(out,b,{flag:'wx'})
  console.log('Created '+out)
 }

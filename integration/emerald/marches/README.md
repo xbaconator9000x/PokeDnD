@@ -1,8 +1,8 @@
-# Marches 20 • Town interiors
+# Marches 21 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 19 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 20 and includes their outdoor work.
 Revision 20 replaces the plain backing under the crystal ball with matching wall and floor tiles in the standard inn layouts. The original PC interaction remains.
-Known limitation: activating the original PC can restore its plain background until the layout reloads.
+Revision 21 preserves both backgrounds during PC activation and shutdown. Two alternate orb tiles pulse with the native PC effect and remain lit until dismissal. Only the standard inn layouts receive these replacements. PC text and menus remain unchanged. The English Emerald preview was tested on both floors in mGBA. Expansion source compilation remains unverified.
  
 Revision 19 narrows inn wall shadows, grounds the scrying tables and candle stands, redraws low bookcases and raises the reception desk across the attendant. Both routes were replayed in mGBA.
 
@@ -32,7 +32,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches20.gba"
+    node install.cjs gba "Emerald.gba" "Marches21.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
