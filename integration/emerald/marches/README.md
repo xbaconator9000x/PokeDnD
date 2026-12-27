@@ -1,6 +1,8 @@
-# Marches 18 • Town interiors
+# Marches 19 • Town interiors
 
-Apply to a fresh base. This replaces versions 01 through 17 and includes their outdoor work.
+Apply to a fresh base. This replaces versions 01 through 18 and includes their outdoor work.
+ 
+Revision 19 narrows inn wall shadows, grounds the scrying tables and candle stands, redraws low bookcases and raises the reception desk across the attendant. Both routes were replayed in mGBA.
 
 Revised furniture, stonework and casks use separate top and front shading and short cast shadows. These are static tiles. The tavern has a black perimeter and three corrected furniture collisions. The inn landing has two cleared floor cells, two walkable mats and rearranged furnishings. The shop counter obscures the clerk’s feet.
 The guild pillars sit on the original blocked footprints. Stone courses repeat across the maze junctions. Freestanding tables have legs and a thin lip. The inn landing has raised windows, books, chests, candles and rugs. Cask.png is transparent. Other new furniture extracts show their installed backgrounds.
@@ -28,7 +30,7 @@ The installer checks original file hashes before writing. Continue with the norm
 
 ## Local preview
 
-    node install.cjs gba "Emerald.gba" "Marches18.gba"
+    node install.cjs gba "Emerald.gba" "Marches19.gba"
 
 Use an unmodified English Emerald file and a new output filename. This tests the graphical replacement on the original game. The combat engine is separate.
 
