@@ -42,11 +42,19 @@ function layouts(rom,root,writes){
   if(!rom)writes.push([f,data])
  }
 }
+function attributes(s,b,start=0){
+ for(const [id,value] of Object.entries(s.attributes||{})){
+  const offset=start+2*Number(id)
+  assert.equal(b.readUInt16LE(offset),0)
+  b.writeUInt16LE(value,offset)
+ }
+}
 function source(root,check){
  let writes=[]
  layouts(null,root,writes)
  for(let [d,s] of Object.entries(pack)){
   let dir=path.join(root,'data/tilesets',d)
+  if(s.attributes){let f=path.join(dir,"metatile_attributes.bin"),buf=fs.readFileSync(f);attributes(s,buf);writes.push([f,buf])}
   if(s.colors){let file=path.join(dir,s.palFile);assert.equal(digest(fs.readFileSync(file)),s.hash[s.palFile]);writes.push([file,["JASC-PAL","0100","16",...s.colors.map(c=>Buffer.from(c,"hex").join(" "))].join("\r\n")+"\r\n"])}
   for(let file of ['tiles.png','metatiles.bin']){
    let f=path.join(dir,file),b=fs.readFileSync(f)
@@ -83,6 +91,7 @@ function gba(file,out){
  assert(b.subarray(pos).every(x=>x===255))
  for(let s of Object.values(pack)){
   let header=s.address,old=unpack(b,b.readUInt32LE(header+4)-0x8000000)
+  if(s.attributes)attributes(s,b,b.readUInt32LE(header+16)-0x8000000)
   if(s.colors)s.colors.forEach((c,j)=>b.writeUInt16LE(Buffer.from(c,"hex").reduce((v,k,i)=>v|((k>>3)<<(5*i)),0),b.readUInt32LE(header+8)-0x8000000+s.slot*32+2*j))
   let t=Buffer.alloc(Math.max(old.length,32*(1+Math.max(...Object.keys(s.data)))))
   old.copy(t)
