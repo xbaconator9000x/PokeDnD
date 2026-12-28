@@ -1,0 +1,17 @@
+Unique layout addresses: 16 NPC placements: 44 unique sprites: 41
+Tavern PASS map transitions 0 > 401 > 0 positions 18
+Shop PASS map transitions 0 > 402 > 0 positions 15
+Inn PASS map transitions 0 > 202 > 0 positions 16
+Guild PASS map transitions 0 > 108 > 0 positions 15
+Westgate PASS map transitions 0 > 1 > 0 positions 16
+Hearth PASS map transitions 0 > 101 > 0 positions 16
+Smith PASS map transitions 0 > 201 > 0 positions 16
+Orchard PASS map transitions 0 > 301 > 0 positions 16
+Ferryman PASS map transitions 0 > 2 > 0 positions 16
+Herbalist PASS map transitions 0 > 102 > 0 positions 16
+Loft PASS map transitions 0 > 202 > 302 > 202 > 0 positions 37
+Council PASS map transitions 0 > 108 > 3 > 108 > 0 positions 33
+Training PASS map transitions 0 > 108 > 4 > 108 > 0 positions 33
+Green PASS map transitions 0 > 108 > 4 > 503 > 4 > 108 > 0 positions 57
+Stone PASS map transitions 0 > 108 > 4 > 30b > 4 > 108 > 0 positions 59
+Native mGBA routes enter, explore and return from all 15 interiors. Westgate dialogue independently confirmed on video. BPS roundtrip byte-identical to tested image.
