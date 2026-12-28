@@ -1,5 +1,5 @@
-# Cinderford
+# Cinderford R2
 
-Original town layout, 48 by 34 cells, 16-pixel grid. Collision value 1 means impassable, 0 means walkable. Actor coordinates, routes, door approaches and tree foot anchors are cell coordinates. Routes are waypoint loops and require adapter pathfinding. Native object event and tile/palette compilation is pending. Private asset bank and playable preview are delivered separately. No proprietary artwork, ROMs or saves are included in this folder.
+Original 48 x 34 settlement, 16-pixel cells. Collision 1 = impassable, 0 = walkable. Map has revised cottage placement, garden and stall crops, board and bridge rail collision and dock edge. Actor and door coordinates are cell coordinates. Route waypoints are designed for the portable preview; the private native test uses Emerald wandering.
 
-The private preview QA executed 200 seconds with all 16 NPCs moving in four directions, checked occupancy and collision, crossed the bridge and exercised the four doorway transitions. This is web-runtime evidence only. Native mGBA acceptance remains pending.
+Native English Emerald private binary patch tested in mGBA with 16 D&D object graphics, 539 8x8 tile entries, 229 metatiles, 13 background palette banks and eight paired NPC palette banks. See verification.txt for observed coordinate traces. All 1,632 installed collision cells match authored data. Native warp/event integration for the pinned expansion build is pending. The temporary test substituted a single stock map slot and does not establish a campaign-ready native build. Private patch, preview and artwork are not included in public source.
